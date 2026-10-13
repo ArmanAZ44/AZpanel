@@ -1,0 +1,18 @@
+{
+  "name": "az-panel",
+  "version": "1.0.0",
+  "description": "AZ - multi-protocol proxy and web panel",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.7",
+    "express": "^4.21.0"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "author": "AZ (https://t.me/ArmanAZPC)",
+  "license": "MIT"
+}
