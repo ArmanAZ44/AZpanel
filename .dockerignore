@@ -15,5 +15,8 @@ bin
 !.env.example
 test
 assets/banner.svg
+assets/banner.png
+assets/showcase.png
+assets/architecture.png
 assets/social-preview.png
 assets/screenshots

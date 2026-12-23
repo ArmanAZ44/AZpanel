@@ -1,5 +1,12 @@
 # Security Policy
 
+## Supported Versions
+
+| Version | Supported |
+| :--- | :---: |
+| `2.2.x` | Yes |
+| `< 2.2.0` | Upgrade recommended |
+
 ## Reporting a Vulnerability
 
 If you discover a security issue in **AZ Panel**, please **do not** open a public issue with exploit details. Reach out directly via Telegram:

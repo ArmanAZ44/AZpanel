@@ -1,134 +1,187 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420" role="img" aria-label="AZ Panel — Multi-Protocol Proxy &amp; Web Management Panel">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 440" width="1280" height="440" role="img" aria-label="AZ Panel v2.2.0 — Multi-Protocol Proxy Multiplexer &amp; Web Management Panel">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#07080b"/>
-      <stop offset="52%" stop-color="#0b1019"/>
-      <stop offset="100%" stop-color="#07090e"/>
+      <stop offset="0%" stop-color="#05070c"/>
+      <stop offset="50%" stop-color="#090e1a"/>
+      <stop offset="100%" stop-color="#060912"/>
     </linearGradient>
-    <radialGradient id="glow1" cx="76%" cy="22%" r="55%">
-      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.28"/>
-      <stop offset="55%" stop-color="#1d4ed8" stop-opacity="0.08"/>
-      <stop offset="100%" stop-color="#07080b" stop-opacity="0"/>
+    <radialGradient id="glow1" cx="78%" cy="22%" r="54%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.30"/>
+      <stop offset="55%" stop-color="#1d4ed8" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="glow2" cx="20%" cy="88%" r="50%">
-      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.18"/>
-      <stop offset="60%" stop-color="#0e7490" stop-opacity="0.05"/>
-      <stop offset="100%" stop-color="#07080b" stop-opacity="0"/>
+    <radialGradient id="glow2" cx="15%" cy="88%" r="48%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#0e7490" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="glow3" cx="56%" cy="95%" r="42%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#05070c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="beamTop" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0"/>
+      <stop offset="30%" stop-color="#3b82f6" stop-opacity="0.9"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.95"/>
+      <stop offset="80%" stop-color="#818cf8" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0"/>
+    </linearGradient>
     <linearGradient id="shieldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#93c5fd"/>
-      <stop offset="50%" stop-color="#5b8dd6"/>
+      <stop offset="0%" stop-color="#bae6fd"/>
+      <stop offset="48%" stop-color="#60a5fa"/>
       <stop offset="100%" stop-color="#38bdf8"/>
     </linearGradient>
     <linearGradient id="shieldFill" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#5b8dd6" stop-opacity="0.24"/>
-      <stop offset="100%" stop-color="#1e293b" stop-opacity="0.10"/>
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.14"/>
     </linearGradient>
-    <linearGradient id="accentLine" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#5b8dd6" stop-opacity="0"/>
-      <stop offset="35%" stop-color="#5b8dd6" stop-opacity="0.85"/>
-      <stop offset="70%" stop-color="#38bdf8" stop-opacity="0.65"/>
-      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#93c5fd"/>
+      <stop offset="48%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
     </linearGradient>
-    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
-      <circle cx="1.5" cy="1.5" r="1.1" fill="#ffffff" fill-opacity="0.055"/>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111a2c" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#0a0f1c" stop-opacity="0.95"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.05" fill="#94a3b8" fill-opacity="0.13"/>
     </pattern>
-    <pattern id="grid" width="112" height="112" patternUnits="userSpaceOnUse">
-      <path d="M 112 0 L 0 0 0 112" fill="none" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1"/>
+    <pattern id="grid" width="96" height="96" patternUnits="userSpaceOnUse">
+      <path d="M 96 0 L 0 0 0 96" fill="none" stroke="#ffffff" stroke-opacity="0.025" stroke-width="1"/>
     </pattern>
-    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="12" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
+    <radialGradient id="maskFade" cx="50%" cy="46%" r="54%">
+      <stop offset="40%" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.05"/>
+    </radialGradient>
+    <mask id="gridMask">
+      <rect width="1280" height="440" fill="url(#maskFade)"/>
+    </mask>
+    <filter id="emblemGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="14" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="wireGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
 
-  <!-- Background -->
-  <rect width="1280" height="420" rx="20" fill="url(#bg)"/>
-  <rect width="1280" height="420" rx="20" fill="url(#glow1)"/>
-  <rect width="1280" height="420" rx="20" fill="url(#glow2)"/>
-  <rect width="1280" height="420" rx="20" fill="url(#dots)"/>
-  <rect width="1280" height="420" rx="20" fill="url(#grid)"/>
+  <!-- Canvas -->
+  <rect width="1280" height="440" rx="22" fill="url(#bg)"/>
+  <rect width="1280" height="440" rx="22" fill="url(#glow1)"/>
+  <rect width="1280" height="440" rx="22" fill="url(#glow2)"/>
+  <rect width="1280" height="440" rx="22" fill="url(#glow3)"/>
+  <g mask="url(#gridMask)">
+    <rect width="1280" height="440" rx="22" fill="url(#dots)"/>
+    <rect width="1280" height="440" rx="22" fill="url(#grid)"/>
+  </g>
+  <rect x="0.75" y="0.75" width="1278.5" height="438.5" rx="21.5" fill="none" stroke="#ffffff" stroke-opacity="0.11" stroke-width="1.5"/>
+  <rect x="102" y="0" width="1076" height="2.4" rx="1.2" fill="url(#beamTop)"/>
 
-  <!-- Top hairline & frame -->
-  <rect x="0.75" y="0.75" width="1278.5" height="418.5" rx="19.5" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="1.5"/>
-  <rect x="120" y="0" width="1040" height="2.5" rx="1.25" fill="url(#accentLine)"/>
-
-  <!-- Decorative subtle network paths on right -->
-  <g opacity="0.22" stroke="#60a5fa" stroke-width="1.2" fill="none">
-    <path d="M 880 110 C 970 110, 990 190, 1085 190"/>
-    <path d="M 880 210 L 1085 190"/>
-    <path d="M 880 310 C 970 310, 990 190, 1085 190"/>
-    <path d="M 1085 190 L 1185 140"/>
-    <path d="M 1085 190 L 1185 245"/>
-    <circle cx="880" cy="110" r="4" fill="#38bdf8" stroke="none"/>
-    <circle cx="880" cy="210" r="4" fill="#5b8dd6" stroke="none"/>
-    <circle cx="880" cy="310" r="4" fill="#818cf8" stroke="none"/>
-    <circle cx="1085" cy="190" r="7" fill="#5b8dd6" stroke="#bfdbfe" stroke-width="1.5"/>
-    <circle cx="1185" cy="140" r="3.5" fill="#38bdf8" stroke="none"/>
-    <circle cx="1185" cy="245" r="3.5" fill="#34d399" stroke="none"/>
+  <!-- Left: Shield Emblem -->
+  <g transform="translate(66, 152)" filter="url(#emblemGlow)">
+    <rect width="136" height="136" rx="34" fill="url(#cardGrad)" stroke="url(#shieldStroke)" stroke-opacity="0.46" stroke-width="1.5"/>
+    <path d="M68 25 L34 41.5 V67.5 C34 89.5 48.8 104 68 109.5 C87.2 104 102 89.5 102 67.5 V41.5 Z"
+          fill="url(#shieldFill)" stroke="url(#shieldStroke)" stroke-width="3.8" stroke-linejoin="round"/>
+    <path d="M68 34 L42.5 46.5 V66.5 C42.5 83 53.5 94.5 68 99.5 C82.5 94.5 93.5 83 93.5 66.5 V46.5 Z"
+          fill="none" stroke="#93c5fd" stroke-opacity="0.22" stroke-width="1.2"/>
+    <path d="M54 68 L63.5 77.5 L84 56" fill="none" stroke="#f0f9ff" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 
-  <!-- Right-side protocol node cards (subtle floating glass hints) -->
-  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="600">
-    <rect x="850" y="92" width="128" height="36" rx="10" fill="#10151f" fill-opacity="0.88" stroke="#38bdf8" stroke-opacity="0.32"/>
-    <circle cx="868" cy="110" r="3.5" fill="#38bdf8"/>
-    <text x="881" y="115" fill="#cbd5e1">REALITY v4</text>
+  <!-- Center: Brand & Summary -->
+  <g transform="translate(236, 0)">
+    <rect x="0" y="96" width="290" height="29" rx="14.5" fill="#3b82f6" fill-opacity="0.14" stroke="#7dd3fc" stroke-opacity="0.30"/>
+    <circle cx="17" cy="110.5" r="3.8" fill="#34d399"/>
+    <text x="30" y="115" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600" fill="#dbeafe">v2.2.0  •  sing-box 1.14  •  Xray 26</text>
 
-    <rect x="850" y="192" width="128" height="36" rx="10" fill="#10151f" fill-opacity="0.88" stroke="#5b8dd6" stroke-opacity="0.35"/>
-    <circle cx="868" cy="210" r="3.5" fill="#60a5fa"/>
-    <text x="881" y="215" fill="#cbd5e1">XHTTP-TLS</text>
+    <text x="0" y="200" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="72" font-weight="800" fill="#f8fafc" letter-spacing="-2.4">
+      AZ <tspan fill="url(#titleGrad)">Panel</tspan>
+    </text>
 
-    <rect x="850" y="292" width="128" height="36" rx="10" fill="#10151f" fill-opacity="0.88" stroke="#818cf8" stroke-opacity="0.32"/>
-    <circle cx="868" cy="310" r="3.5" fill="#a78bfa"/>
-    <text x="881" y="315" fill="#cbd5e1">gRPC · WS</text>
+    <text x="2" y="242" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="20.5" font-weight="600" fill="#e2e8f0">
+      One port. Many paths. Zero compromise.
+    </text>
 
-    <rect x="1034" y="164" width="102" height="52" rx="13" fill="#0f172a" fill-opacity="0.92" stroke="#60a5fa" stroke-opacity="0.5"/>
-    <text x="1085" y="187" fill="#93c5fd" text-anchor="middle" font-size="11">SINGLE</text>
-    <text x="1085" y="205" fill="#f8fafc" text-anchor="middle" font-size="13">PORT :443</text>
+    <text x="2" y="274" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="14.5" font-weight="400" fill="#94a3b8">
+      Single-port multi-protocol proxy multiplexer &amp; Persian-first web panel
+    </text>
+
+    <g transform="translate(0, 304)" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="600">
+      <rect x="0" y="0" width="132" height="31" rx="10" fill="#0f172a" fill-opacity="0.82" stroke="#ffffff" stroke-opacity="0.10"/>
+      <circle cx="15" cy="15.5" r="2.8" fill="#38bdf8"/>
+      <text x="25" y="19.5" fill="#e2e8f0">Reality Mesh ×4</text>
+
+      <rect x="142" y="0" width="106" height="31" rx="10" fill="#0f172a" fill-opacity="0.82" stroke="#ffffff" stroke-opacity="0.10"/>
+      <circle cx="157" cy="15.5" r="2.8" fill="#60a5fa"/>
+      <text x="167" y="19.5" fill="#e2e8f0">XHTTP-TLS</text>
+
+      <rect x="258" y="0" width="124" height="31" rx="10" fill="#0f172a" fill-opacity="0.82" stroke="#ffffff" stroke-opacity="0.10"/>
+      <circle cx="273" cy="15.5" r="2.8" fill="#a78bfa"/>
+      <text x="283" y="19.5" fill="#e2e8f0">Jalali &amp; Quota</text>
+
+      <rect x="392" y="0" width="104" height="31" rx="10" fill="#0f172a" fill-opacity="0.82" stroke="#ffffff" stroke-opacity="0.10"/>
+      <circle cx="407" cy="15.5" r="2.8" fill="#34d399"/>
+      <text x="417" y="19.5" fill="#e2e8f0">Offline QR</text>
+    </g>
   </g>
 
-  <!-- Main Shield Emblem -->
-  <g transform="translate(92, 128)" filter="url(#softGlow)">
-    <rect x="0" y="0" width="144" height="144" rx="34" fill="#101622" fill-opacity="0.9" stroke="url(#shieldStroke)" stroke-opacity="0.45" stroke-width="1.5"/>
-    <path d="M72 26 L34 45 v34 c0 24.5 16.5 41 38 46.5 c21.5 -5.5 38 -22 38 -46.5 V45 Z"
-          fill="url(#shieldFill)" stroke="url(#shieldStroke)" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M55 72 L67 84 L91 58" fill="none" stroke="#e0f2fe" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
+  <!-- Right: Multiplexer Topology -->
+  <g transform="translate(806, 57)">
+    <g filter="url(#wireGlow)" fill="none" stroke-width="2">
+      <path d="M 124 163 C 156 163, 152 54, 188 54" stroke="#38bdf8" stroke-opacity="0.9"/>
+      <path d="M 124 163 C 154 163, 156 127, 188 127" stroke="#60a5fa" stroke-opacity="0.9"/>
+      <path d="M 124 163 C 154 163, 156 200, 188 200" stroke="#a78bfa" stroke-opacity="0.88"/>
+      <path d="M 124 163 C 156 163, 152 273, 188 273" stroke="#34d399" stroke-opacity="0.88"/>
+    </g>
+    <circle cx="124" cy="163" r="4.5" fill="#93c5fd" stroke="#0f172a" stroke-width="2"/>
+    <circle cx="188" cy="54" r="3.5" fill="#38bdf8"/>
+    <circle cx="188" cy="127" r="3.5" fill="#60a5fa"/>
+    <circle cx="188" cy="200" r="3.5" fill="#a78bfa"/>
+    <circle cx="188" cy="273" r="3.5" fill="#34d399"/>
 
-  <!-- Main Title & Tagline -->
-  <g transform="translate(274, 0)">
-    <rect x="0" y="102" width="218" height="28" rx="14" fill="#5b8dd6" fill-opacity="0.14" stroke="#5b8dd6" stroke-opacity="0.34"/>
-    <circle cx="16" cy="116" r="4" fill="#34d399"/>
-    <text x="29" y="121" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12" font-weight="600" fill="#bfdbfe" letter-spacing="0.4">sing-box 1.14  ·  Xray-core 26</text>
+    <!-- Hub -->
+    <rect x="0" y="114" width="124" height="98" rx="18" fill="url(#cardGrad)" stroke="#60a5fa" stroke-opacity="0.54" stroke-width="1.3"/>
+    <text x="62" y="139" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5" font-weight="700" fill="#93c5fd" text-anchor="middle" letter-spacing="1.2">TCP MUX</text>
+    <text x="62" y="170" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="24" font-weight="800" fill="#ffffff" text-anchor="middle">:443</text>
+    <rect x="20" y="182" width="84" height="19" rx="9.5" fill="#3b82f6" fill-opacity="0.16" stroke="#93c5fd" stroke-opacity="0.24"/>
+    <text x="62" y="195" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="9.5" font-weight="600" fill="#cbd5e1" text-anchor="middle">SNI · ALPN</text>
 
-    <text x="0" y="198" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="68" font-weight="800" fill="#f8fafc" letter-spacing="-1.8">
-      AZ <tspan fill="#7db0f5">Panel</tspan>
-    </text>
+    <!-- Cards -->
+    <g transform="translate(188, 24)">
+      <rect width="228" height="58" rx="14" fill="url(#cardGrad)" stroke="#38bdf8" stroke-opacity="0.34"/>
+      <circle cx="18" cy="29" r="4" fill="#38bdf8"/>
+      <text x="32" y="26" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#f1f5f9">REALITY Mesh</text>
+      <text x="32" y="43" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.2" fill="#94a3b8">TLS 1.3 · Vision · 4 SNIs</text>
+      <rect x="187" y="18" width="28" height="22" rx="7" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.10"/>
+      <text x="201" y="33" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10" font-weight="700" fill="#cbd5e1" text-anchor="middle">×4</text>
+    </g>
 
-    <text x="2" y="242" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="21" font-weight="500" fill="#cbd5e1">
-      One port. Many paths. Stream Without Limits.
-    </text>
+    <g transform="translate(188, 97)">
+      <rect width="228" height="58" rx="14" fill="url(#cardGrad)" stroke="#60a5fa" stroke-opacity="0.36"/>
+      <circle cx="18" cy="29" r="4" fill="#60a5fa"/>
+      <text x="32" y="26" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#f1f5f9">XHTTP-TLS</text>
+      <text x="32" y="43" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.2" fill="#94a3b8">packet-up · xmux · Anti-DPI</text>
+      <rect x="175" y="18" width="40" height="22" rx="7" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.10"/>
+      <text x="195" y="33" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10" font-weight="700" fill="#cbd5e1" text-anchor="middle">Xray</text>
+    </g>
 
-    <text x="2" y="276" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="16" font-weight="400" fill="#94a3b8">
-      Multi-protocol proxy multiplexer &amp; Persian-first management panel
-    </text>
+    <g transform="translate(188, 170)">
+      <rect width="228" height="58" rx="14" fill="url(#cardGrad)" stroke="#a78bfa" stroke-opacity="0.34"/>
+      <circle cx="18" cy="29" r="4" fill="#a78bfa"/>
+      <text x="32" y="26" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#f1f5f9">gRPC · WS-TLS</text>
+      <text x="32" y="43" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.2" fill="#94a3b8">VLESS · VMess · Trojan</text>
+      <rect x="178" y="18" width="37" height="22" rx="7" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.10"/>
+      <text x="196.5" y="33" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10" font-weight="700" fill="#cbd5e1" text-anchor="middle">CDN</text>
+    </g>
 
-    <!-- Bottom pill highlights -->
-    <g transform="translate(0, 306)" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" font-weight="600">
-      <rect x="0" y="0" width="128" height="30" rx="8" fill="#131926" stroke="#ffffff" stroke-opacity="0.09"/>
-      <text x="64" y="19.5" fill="#e2e8f0" text-anchor="middle">Reality Mesh ×4</text>
-
-      <rect x="140" y="0" width="126" height="30" rx="8" fill="#131926" stroke="#ffffff" stroke-opacity="0.09"/>
-      <text x="203" y="19.5" fill="#e2e8f0" text-anchor="middle">Multi-User Quota</text>
-
-      <rect x="278" y="0" width="120" height="30" rx="8" fill="#131926" stroke="#ffffff" stroke-opacity="0.09"/>
-      <text x="338" y="19.5" fill="#e2e8f0" text-anchor="middle">Jalali Calendar</text>
-
-      <rect x="410" y="0" width="110" height="30" rx="8" fill="#131926" stroke="#ffffff" stroke-opacity="0.09"/>
-      <text x="465" y="19.5" fill="#e2e8f0" text-anchor="middle">Offline QR</text>
+    <g transform="translate(188, 243)">
+      <rect width="228" height="58" rx="14" fill="url(#cardGrad)" stroke="#34d399" stroke-opacity="0.34"/>
+      <circle cx="18" cy="29" r="4" fill="#34d399"/>
+      <text x="32" y="26" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="13" font-weight="700" fill="#f1f5f9">Web Panel &amp; Sub</text>
+      <text x="32" y="43" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10.2" fill="#94a3b8">RTL UI · /u/:token · QR</text>
+      <rect x="181" y="18" width="34" height="22" rx="7" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.10"/>
+      <text x="198" y="33" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="10" font-weight="700" fill="#cbd5e1" text-anchor="middle">API</text>
     </g>
   </g>
 </svg>

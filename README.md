@@ -1,16 +1,17 @@
 <div align="center">
 
-<img src="./assets/banner.svg" alt="AZ Panel — Multi-Protocol Proxy & Web Management Panel" width="100%">
+<img src="./assets/banner.png" alt="AZ Panel — Single-Port Multi-Protocol Proxy Multiplexer &amp; Web Management Panel" width="100%">
 
 <br>
 
-**یک پورت، چندین مسیر امن — مالتی‌پلکسر پروکسی و پنل مدیریت حرفه‌ای بر پایه sing-box و Xray-core**
+**یک پورت، چندین مسیر امن — مالتی‌پلکسر پروکسی چندپروتکله و پنل مدیریت حرفه‌ای بر پایه `sing-box` 1.14 و `Xray-core` 26**
 
-*One port. Many paths. A sleek multi-protocol proxy multiplexer and Persian-first management panel powered by `sing-box` 1.14 & `Xray-core` 26.*
+*One port. Many paths. Zero compromise. A self-contained proxy multiplexer and Persian-first management panel with zero external database.*
 
-[![Version](https://img.shields.io/badge/version-2.2.0-5b8dd6?style=flat-square)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/release-v2.2.0-5b8dd6?style=flat-square&logo=github&logoColor=white)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
 [![CI](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%E2%89%A518-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Express](https://img.shields.io/badge/express-5.x-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com)
 [![sing-box](https://img.shields.io/badge/sing--box-1.14.x-0ea5e9?style=flat-square)](https://github.com/SagerNet/sing-box)
 [![Xray-core](https://img.shields.io/badge/Xray--core-26.x-8b5cf6?style=flat-square)](https://github.com/XTLS/Xray-core)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)](./Dockerfile)
@@ -20,47 +21,78 @@
 
 <br>
 
-**🇮🇷 [فارسی](#persian)** &nbsp;·&nbsp; **🇬🇧 [English](#english)**
+**🇮🇷 [فارسی](#persian)** &nbsp;·&nbsp; **🇬🇧 [English](#english)** &nbsp;·&nbsp; **🖼️ [تصاویر / Gallery](#gallery)** &nbsp;·&nbsp; **🏗️ [معماری / Architecture](#architecture)**
 
 </div>
 
 ---
 
-## 🖼️ پیش‌نمایش / Screenshots
+<a id="gallery"></a>
+
+## 🖼️ پیش‌نمایش رابط کاربری / Interface Showcase
 
 <div align="center">
 
-<img src="./assets/screenshots/home-dark.png" alt="AZ Panel — Dashboard (Dark Mode)" width="100%">
-
-<br><br>
-
-<img src="./assets/screenshots/subscriber-portal.png" alt="AZ Panel — Subscriber Portal" width="100%">
+<img src="./assets/showcase.png" alt="AZ Panel — Admin Dashboard, Traffic Analytics, and Subscriber Portal Showcase" width="100%">
 
 </div>
 
 <details>
-<summary><b>مشاهده همه‌ی تصاویر پنل / View more screenshots</b></summary>
+<summary><b>مشاهده همه‌ی تصاویر پنل (۱۰ نما) / View all 10 screenshots</b></summary>
 
 <br>
 
-| حالت روشن (Light Mode) | مدیریت کاربران (Users) |
+| داشبورد تاریک (Dark Mode) | حالت روشن (Light Mode) |
 | :---: | :---: |
-| <img src="./assets/screenshots/home-light.png" alt="Dashboard Light Mode" width="100%"> | <img src="./assets/screenshots/users.png" alt="Users Management" width="100%"> |
+| <img src="./assets/screenshots/home-dark.png" alt="Dashboard Dark Mode" width="100%"> | <img src="./assets/screenshots/home-light.png" alt="Dashboard Light Mode" width="100%"> |
 
-| پروتکل‌ها و قدرت (Protocols) | ظاهر ساب و پیش‌نمایش زنده (Branding) |
+| مصرف ترافیک (Traffic Analytics) | مدیریت کاربران (Users) |
 | :---: | :---: |
-| <img src="./assets/screenshots/protocols.png" alt="Protocols and Power" width="100%"> | <img src="./assets/screenshots/branding.png" alt="Branding and Live Preview" width="100%"> |
+| <img src="./assets/screenshots/usage.png" alt="Traffic Usage" width="100%"> | <img src="./assets/screenshots/users.png" alt="Users Management" width="100%"> |
 
-| کانفیگ‌ها (Nodes) | مصرف ترافیک (Traffic) |
+| پروتکل‌ها و قدرت (Protocols) | کانفیگ‌ها (Nodes) |
 | :---: | :---: |
-| <img src="./assets/screenshots/nodes.png" alt="Nodes List" width="100%"> | <img src="./assets/screenshots/usage.png" alt="Traffic Usage" width="100%"> |
+| <img src="./assets/screenshots/protocols.png" alt="Protocols and Power" width="100%"> | <img src="./assets/screenshots/nodes.png" alt="Nodes List" width="100%"> |
+
+| ظاهر ساب و پیش‌نمایش زنده (Branding) | پورتال اختصاصی کاربر (Subscriber Portal) |
+| :---: | :---: |
+| <img src="./assets/screenshots/branding.png" alt="Branding and Live Preview" width="100%"> | <img src="./assets/screenshots/subscriber-portal.png" alt="Subscriber Portal" width="100%"> |
+
+| سلامت، تست واقعی و لاگ‌ها (Health & Logs) | صفحه ورود امن (Login) |
+| :---: | :---: |
+| <img src="./assets/screenshots/health.png" alt="Health and Logs" width="100%"> | <img src="./assets/screenshots/login.png" alt="AZ Panel Login" width="100%"> |
+
+</details>
+
+---
+
+<a id="architecture"></a>
+
+## 🏗️ معماری تک‌پورت / Single-Port Architecture
 
 <div align="center">
-<table><tr>
-<td align="center" width="50%"><b>سلامت و لاگ‌ها (Health & Logs)</b><br><img src="./assets/screenshots/health.png" alt="Health and Logs" width="100%"></td>
-<td align="center" width="50%"><b>ورود امن (Login)</b><br><img src="./assets/screenshots/login.png" alt="AZ Panel Login" width="100%"></td>
-</tr></table>
+
+<img src="./assets/architecture.png" alt="AZ Panel — Single-Port TCP/TLS/H2 Multiplexer Architecture" width="100%">
+
 </div>
+
+<details>
+<summary><b>مشاهده دیاگرام متنی (Mermaid) / View Mermaid source diagram</b></summary>
+
+```mermaid
+flowchart LR
+    C["Clients / Browser"] -->|"Single Public Port (443 / 8080)"| M["Node.js TCP Multiplexer"]
+    M -->|"SNI Match (Reality)"| R["sing-box Reality Mesh ×4"]
+    M -->|"ALPN h2 (gRPC)"| G["sing-box VLESS-gRPC"]
+    M -->|"TLS Terminator"| H["Internal HTTPS / H2 Router"]
+    H -->|"WebSocket"| S["sing-box WS Inbounds"]
+    H -->|"XHTTP Streaming"| X["Xray-core 26"]
+    H -->|"Panel / Subscriptions"| P["Express 5 Panel & API"]
+    R --> O["Direct Outbound"]
+    G --> O
+    S --> O
+    X --> O
+```
 
 </details>
 
@@ -68,33 +100,32 @@
 
 <a id="persian"></a>
 
-## 🇮🇷 فارسی
+## 🇮🇷 راهنمای فارسی
 
 <table>
-<tr><td>
+<tr><td valign="top" width="52%">
 
-**📑 فهرست**
+**📑 فهرست مطالب**
 
 - [✨ ویژگی‌های کلیدی](#fa-features)
-- [🏗️ معماری سیستم](#fa-arch)
-- [🔌 پروتکل‌ها و خروجی‌ها](#fa-protocols)
-- [🚀 نصب و راه‌اندازی](#fa-deploy)
+- [🔌 پروتکل‌ها و سیاست امنیتی](#fa-protocols)
+- [🚀 مقایسه روش‌های نصب و راه‌اندازی](#fa-deploy)
 - [⚙️ متغیرهای محیطی](#fa-env)
 - [🔐 امنیت و بهینه‌سازی](#fa-security)
 - [📁 ساختار پروژه](#fa-structure)
-- [❓ پرسش‌های متداول](#fa-faq)
-- [📜 مجوز و ارتباط](#fa-license)
+- [❓ پرسش‌های متداول و عیب‌یابی](#fa-faq)
 
-</td><td>
+</td><td valign="top" width="48%">
 
 **🔗 پیوندهای سریع**
 
-- [🐳 Docker Compose](#fa-docker)
+- [🐳 نصب با Docker Compose](#fa-docker)
+- [🖥️ اجرای مستقیم با Node.js](#fa-node)
 - [🚂 استقرار در Railway](#fa-railway)
 - [☁️ استقرار در Replit](#fa-replit)
-- [🧪 تغییرات نسخه ۲.۰.۱](./CHANGELOG.md)
+- [🧪 تاریخچه تغییرات (v2.2.0)](./CHANGELOG.md)
 - [🛡️ سیاست امنیتی](./SECURITY.md)
-- [💬 کانال تلگرام](https://t.me/ArmanAZPC)
+- [💬 کانال تلگرام ArmanAZPC](https://t.me/ArmanAZPC)
 
 </td></tr>
 </table>
@@ -105,52 +136,44 @@
 
 | ویژگی | توضیح |
 | :--- | :--- |
-| **مالتی‌پلکسر تک‌پورت** | تمام پروتکل‌های Reality، WebSocket، gRPC، XHTTP و پنل وب روی **یک پورت عمومی** مسیریابی می‌شوند. |
+| **مالتی‌پلکسر تک‌پورت هوشمند** | مسیریابی Reality، WebSocket، gRPC، XHTTP و پنل وب روی **یک پورت عمومی** با تحلیل بسته‌های TLS ClientHello (`SNI` و `ALPN`). |
 | **Reality Mesh ×4** | اجرای هم‌زمان تا ۶ مقصد مستقل TLS 1.3 + HTTP/2 با `shortId` و uTLS اختصاصی (پیش‌فرض: Microsoft، Samsung، Apple، Google). |
-| **نام‌گذاری هوشمند ساب** | نام ساب به‌صورت «پرچم کشور سرور + AZ + تگ کاربر + 📦 حجم باقی‌مانده + ⏳ روز باقی‌مانده» (مثلاً `🇺🇸 AZ Ali \| 📦 32.5 GB left \| ⏳ 21d`) و نام کانفیگ‌ها بدون نام پروتکل ساخته می‌شود. |
-| **مدیریت کامل کاربران** | ساخت، ویرایش، انتخاب گروهی، سهمیه حجمی، تقویم شمسی (جلالی)، چرخش رمز و قطع آنی اتصال‌ها روی تمام پروتکل‌ها. |
-| **پورتال اختصاصی کاربر** | داشبورد فارسی و ریسپانسیو (`/u/:token`) با گیج دایره‌ای حجم و زمان، تم‌های آماده، QR آفلاین و ایمپورت یک‌کلیک. |
-| **تنظیمات زنده (Zero-Restart)** | روشن/خاموش‌کردن پروتکل‌ها، تغییر مسیرها، TLS Fragment، DNS، Routing، Clean IPها و برندینگ بدون ری‌استارت نود. |
-| **تست واقعی End-to-End** | اجرای کلاینت واقعی `sing-box` و `Xray` علیه پورت عمومی پنل برای بررسی سلامت و پینگ دقیق هر کانفیگ. |
-| **QR کاملاً آفلاین** | تولید SVG محلی برای تمام لینک‌ها و کانفیگ‌ها (بدون ارسال اطلاعات به سرویس‌های خارجی). |
-| **خروجی چندفرمته هوشمند** | تولید Base64، Clash Meta (Mihomo)، Sing-box JSON و Xray JSON (با Fragment واقعی TLS و XHTTP) همراه با `ETag/304`. |
-
-<a id="fa-arch"></a>
-
-### 🏗️ معماری سیستم
-
-```mermaid
-flowchart LR
-    C["کلاینت‌ها / مرورگر"] -->|"یک پورت عمومی (443 / 8080)"| M["Node TCP Multiplexer"]
-    M -->|"SNI Match (Reality)"| R["sing-box Reality Mesh ×4"]
-    M -->|"ALPN h2 (gRPC)"| G["sing-box VLESS-gRPC"]
-    M -->|"TLS Terminator"| H["Internal HTTPS / H2 Router"]
-    H -->|"WS"| S["sing-box Inbounds"]
-    H -->|"XHTTP Streaming"| X["Xray-core 26"]
-    H -->|"پنل / اشتراک"| P["Express Web Panel & API"]
-    R --> O["Direct Outbound"]
-    G --> O
-    S --> O
-    X --> O
-```
+| **نام‌گذاری هوشمند با پرچم و ایموجی** | عنوان ساب به‌صورت «پرچم کشور + برند + کاربر + 📦 حجم باقی‌مانده + ⏳ روز باقی‌مانده» (مثلاً `🇩🇪 AZ Ali \| 📦 32.5 GB left \| ⏳ 21d`)؛ نام کانفیگ‌ها بدون نام پروتکل ساخته می‌شود و پرچم با `SERVER_FLAG` یا `SERVER_COUNTRY` قابل تنظیم است. |
+| **مدیریت کامل و گروهی کاربران** | ساخت، ویرایش، انتخاب گروهی، سهمیه حجمی، تقویم شمسی (جلالی)، چرخش رمز، خروجی CSV/JSON امن و قطع آنی اتصال روی تمام پروتکل‌ها. |
+| **پورتال اختصاصی کاربر (`/u/:token`)** | داشبورد فارسی و ریسپانسیو با گیج دایره‌ای حجم و انقضا، ۸ تم آماده، حالت تاریک/روشن، QR آفلاین و ایمپورت یک‌کلیک. |
+| **تنظیمات زنده (Zero-Restart)** | مدیریت پروتکل‌ها، مسیرها، TLS Fragment، DNS، Routing، Clean IPها، برندینگ و نودهای دستی بدون نیاز به ری‌استارت کامل. |
+| **ری‌لود هوشمند و لاگ‌های تمیز** | مقایسه کانفیگ قبل از ری‌لود برای جلوگیری از ری‌استارت‌های بی‌دلیل Xray/sing-box؛ فیلترکردن پیام‌های عادی خاموشی/پروب محلی در شمارنده خطاها (همراه با نگه‌داشتن لاگ خام در فیلتر «همه»). |
+| **تست واقعی End-to-End** | اجرای کلاینت واقعی `sing-box` و `Xray` علیه پورت عمومی سرور برای گزارش پینگ واقعی HTTP 204 هر کانفیگ. |
+| **QR آفلاین و خروجی چندفرمته** | تولید محلی SVG QR (بدون سرویس خارجی) و خروجی Base64، Clash Meta (Mihomo)، Sing-box JSON و Xray JSON (با TLS Fragment واقعی و `ETag/304`). |
+| **نصب خودکار و راستی‌آزمایی موتورها** | دانلود خودکار `sing-box` و `Xray-core` در اولین اجرا (همراه با بررسی SHA-256 برای Xray) بدون نیاز به دیتابیس خارجی. |
 
 <a id="fa-protocols"></a>
 
-### 🔌 پروتکل‌ها و خروجی‌ها
+### 🔌 پروتکل‌ها و سیاست امنیتی
 
-> تنها پروتکل‌هایی فعال می‌مانند که دارای هویت مستقل برای هر کاربر هستند تا قطع سهمیه/انقضا به‌صورت واقعی عمل کند.
+> تنها پروتکل‌هایی فعال می‌مانند که دارای **هویت مستقل برای هر کاربر** باشند تا قطع سهمیه و انقضا روی تمام مسیرها به‌صورت واقعی عمل کند.
 
-| پروتکل | موتور | لایه انتقال | وضعیت |
-| :--- | :--- | :--- | :---: |
-| **VLESS-REALITY** (×4 SNI) | `sing-box` | TCP + Vision + TLS 1.3 | ✅ فعال |
-| **VLESS-XHTTP-TLS** | `Xray-core` | XHTTP (`packet-up` / `xmux`) | ✅ فعال |
-| **VLESS-WS-TLS / VMess-WS-TLS / Trojan-WS-TLS** | `sing-box` | WebSocket + TLS (CDN-ready) | ✅ فعال |
-| **VLESS-gRPC-TLS** | `sing-box` | gRPC (ALPN `h2`) | ✅ فعال |
-| Shadowsocks / ShadowTLS / UDP Tunnels | — | کلید مشترک / نیازمند پورت UDP | 🔒 غیرفعال (سیاست امنیتی) |
+| پروتکل | موتور | لایه انتقال | تعداد پیش‌فرض | وضعیت |
+| :--- | :--- | :--- | :---: | :---: |
+| **VLESS-REALITY** | `sing-box` | TCP + Vision + TLS 1.3 | ۴ SNI مستقل | ✅ فعال |
+| **VLESS-XHTTP-TLS** | `Xray-core` | SplitHTTP (`packet-up` / `xmux`) | ۱ | ✅ فعال |
+| **VLESS-WS-TLS** | `sing-box` | WebSocket + TLS (CDN-ready) | ۱ | ✅ فعال |
+| **VMess-WS-TLS** | `sing-box` | WebSocket + TLS (CDN-ready) | ۱ | ✅ فعال |
+| **Trojan-WS-TLS** | `sing-box` | WebSocket + TLS (CDN-ready) | ۱ | ✅ فعال |
+| **VLESS-gRPC-TLS** | `sing-box` | gRPC (ALPN `h2`) | ۱ | ✅ فعال |
+| Trojan-gRPC-TLS | `sing-box` | gRPC (ALPN `h2` مشترک) | — | ⚠️ غیرفعال هم‌زمان با VLESS-gRPC |
+| Shadowsocks / ShadowTLS / UDP | — | رمز مشترک / نیازمند پورت UDP | — | 🔒 غیرفعال (سیاست امنیتی) |
 
 <a id="fa-deploy"></a>
 
 ### 🚀 نصب و راه‌اندازی
+
+| روش | مناسب برای | ماندگاری داده | TLS |
+| :--- | :--- | :--- | :--- |
+| **Docker Compose** | VPS لینوکس (پیشنهادی) | Volume محلی `/data` | داخلی (`443`) یا پشت Nginx/Caddy |
+| **Node.js مستقیم** | سرورهای سبک یا دیباگ | `BK_DATA_DIR` | داخلی یا Reverse Proxy |
+| **Railway** | استقرار سریع بدون VPS | Railway Volume روی `/data` | خودکار روی دامنه Railway |
+| **Replit** | اجرای ابری و آزمایشی | Secrets + فضای پروژه | خودکار روی دامنه Publish |
 
 <a id="fa-docker"></a>
 
@@ -164,6 +187,8 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
+<a id="fa-node"></a>
+
 #### 2) اجرای مستقیم با Node.js (≥ 18)
 
 ```bash
@@ -173,40 +198,46 @@ npm ci --omit=dev
 PORT=8080 PANEL_PASSWORD="YourStrongPassword" npm start
 ```
 
-> باینری‌های `sing-box` و `Xray-core` در اولین اجرا به‌صورت خودکار (همراه با راستی‌آزمایی SHA-256 برای Xray) دانلود می‌شوند.
+> سپس در مرورگر به `http://localhost:8080/az` (یا `https://your.domain.com/az`) بروید.
 
 <a id="fa-railway"></a>
 
 #### 3) استقرار در Railway
 
-1. مخزن را در Railway ایمپورت کنید (فایل [railway.json](./railway.json) و [Dockerfile](./Dockerfile) به‌صورت خودکار شناسایی می‌شوند).
+1. مخزن را در Railway ایمپورت کنید (فایل‌های [railway.json](./railway.json) و [Dockerfile](./Dockerfile) به‌صورت خودکار شناسایی می‌شوند).
 2. یک **Volume** به مسیر `/data` متصل کنید تا کاربران، رمز پنل و کلیدها بین ری‌دیپلوی‌ها حفظ شوند.
-3. از بخش Networking دامنه بسازید و به آدرس `https://<your-domain>/az` بروید.
+3. از بخش **Networking** دامنه عمومی بسازید و به آدرس `https://<your-domain>/az` وارد شوید.
 
 <a id="fa-replit"></a>
 
 #### 4) استقرار در Replit
 
-1. مخزن را از GitHub در Replit ایمپورت کنید و گزینه **Publish** را بزنید.
-2. برای ثابت ماندن کلیدها بین Publishها، متغیرهای `UUID`، `PANEL_PASSWORD` و `SUB_TOKEN` را در Secrets اضافه کنید.
+1. مخزن را از GitHub در Replit ایمپورت کنید و دکمه **Publish** را بزنید.
+2. برای ثابت ماندن کلیدها بین Publishها، متغیرهای `UUID`، `PANEL_PASSWORD` و `SUB_TOKEN` را در **Secrets** ثبت کنید.
 
 <a id="fa-env"></a>
 
 ### ⚙️ متغیرهای محیطی پرکاربرد
 
-> فهرست کامل و توضیح‌داده‌شده در فایل [.env.example](./.env.example) قرار دارد.
+> فهرست کامل همراه با توضیحات در فایل [.env.example](./.env.example) قرار دارد. تمام متغیرها اختیاری‌اند.
 
 | متغیر | پیش‌فرض | توضیح |
 | :--- | :--- | :--- |
 | `PORT` | `8080` | پورت عمومی مالتی‌پلکسر (برای VPS توصیه: `443`). |
 | `PANEL_PATH` | `az` | مسیر وب‌پنل (مثال: `/az`). |
 | `PANEL_PASSWORD` | — | رمز مدیر (حداقل ۸ کاراکتر). اگر خالی باشد در اولین ورود ساخته می‌شود. |
+| `SETUP_KEY` | — | کلید اختیاری برای محافظت از صفحه تنظیم رمز اولیه. |
+| `RESET_PANEL_PASSWORD` | `false` | اگر موقتاً `true` شود، رمز پنل ریست می‌شود (بعد از ساخت رمز جدید حذف کنید). |
 | `BK_DATA_DIR` | `/data` | مسیر ذخیره پایدار `state.json`، `users.json`، `settings.json` و باینری‌ها. |
-| `DOMAIN` / `FORCE_HOST` | خودکار | دامنه یا IP عمومی برای لینک‌های خروجی. |
-| `REALITY_TARGETS` | 4 مقصد تأییدشده | فهرست دامنه‌های SNI برای Reality (جداشده با کاما، حداکثر ۶ مورد). |
-| `TRUST_PROXY` | `false` | فقط پشت پراکسی معتبر (Nginx/Caddy/Cloudflare) روی `true` قرار دهید. |
+| `DOMAIN` / `FORCE_HOST` | خودکار | دامنه یا IP عمومی برای لینک‌های خروجی (یا `CFIP` برای Clean Host). |
+| `FORCE_HTTPS` | خودکار | اجبار تولید لینک‌های اشتراک روی HTTPS پشت دامنه یا Reverse Proxy. |
+| `TRUST_PROXY` | `false` | فقط پشت پراکسی معتبر (Cloudflare / Nginx / Caddy) روی `true` قرار دهید. |
+| `NODE_PREFIX` | `AZ - ` | پیشوند برند برای نام‌گذاری اشتراک و نودها. |
+| `SERVER_FLAG` / `SERVER_COUNTRY` | تشخیص خودکار | تعیین دستی پرچم (مثال: `🇩🇪`) یا کد دوحرفی کشور (`DE`) برای عنوان ساب. |
+| `REALITY_TARGETS` | ۴ مقصد تأییدشده | دامنه‌های SNI برای Reality (جداشده با کاما، حداکثر ۶ مورد). |
 | `EXPORT_PLAINTEXT` | `false` | پیش‌فرض فقط کانفیگ‌های رمزنگاری‌شده صادر می‌شوند. |
 | `SINGBOX_VERSION` | `1.14.4` | نسخه `sing-box` برای دانلود خودکار. |
+| `XRAY_VERSION` | آخرین پایدار | نسخه دلخواه `Xray-core` (در صورت خالی‌بودن، آخرین نسخه تأییدشده). |
 | `TRAFFIC_LIMIT_GB` | — | سقف هشدار مصرف ماهانه (GiB). |
 
 <a id="fa-security"></a>
@@ -217,8 +248,9 @@ PORT=8080 PANEL_PASSWORD="YourStrongPassword" npm start
 - محافظت CSRF با هدر `X-BK-Req: 1` روی تمام APIهای تغییردهنده وضعیت.
 - محدودسازی نرخ تلاش‌های ناموفق ورود بدون امکان دور زدن با جعل `X-Forwarded-For` در حالت Self-hosted.
 - عدم افشای `subToken`، `ownerToken` و اطلاعات سیستم در `/health?token=...`.
-- محافظت SSRF روی ابزار تست SNI (`bkProbeSniTarget`) و خنثی‌سازی CSV Formula Injection.
-- محافظت از حساب مالک در برابر حذف، چرخش رمز و غیرفعال‌سازی تصادفی.
+- محافظت SSRF روی ابزار تست SNI (`bkProbeSniTarget`) و خنثی‌سازی CSV Formula Injection در خروجی کاربران.
+- محافظت کامل از حساب مالک در برابر حذف، چرخش رمز و غیرفعال‌سازی تصادفی.
+- نوشتن اتمی فایل‌های کانفیگ و پایگاه JSON برای جلوگیری از خراب‌شدن داده هنگام قطع ناگهانی.
 
 <a id="fa-structure"></a>
 
@@ -228,11 +260,16 @@ PORT=8080 PANEL_PASSWORD="YourStrongPassword" npm start
 AZpanel/
 ├── index.js                  # هسته مالتی‌پلکسر، موتورها، API و دارایی‌های تعبیه‌شده (همگام‌سازی‌شده)
 ├── assets/
-│   ├── banner.svg            # بنر برداری مخزن
+│   ├── banner.png            # بنر اصلی باکیفیت Retina برای README
+│   ├── banner.svg            # نسخه برداری بنر اصلی
+│   ├── showcase.png          # شوکیس ترکیبی داشبورد، ترافیک و پورتال کاربر
+│   ├── architecture.png      # دیاگرام معماری تک‌پورت
+│   ├── social-preview.png    # تصویر OpenGraph / Social Preview (1280×640)
+│   ├── screenshots/          # ۱۰ اسکرین‌شات زنده از تمام بخش‌های پنل
 │   ├── panel-index.html      # ساختار HTML پنل مدیریت
 │   ├── panel-app.css         # استایل سیستم طراحی AZ Panel
 │   ├── panel-app.js          # منطق فرانت‌اند پنل (QR آفلاین، کاربران، پروتکل‌ها، برندینگ)
-│   ├── app-enhancements.css  # لایه پولیش و عملیات گروهی کاربران
+│   ├── app-enhancements.css  # لایه پولیش بصری V2.2 و انیمیشن‌های ظریف
 │   └── app-enhancements.js   # نوار بینش کاربران و پروفایل‌های آماده ضد DPI
 ├── scripts/
 │   └── sync-assets.js        # همگام‌سازی خودکار assets/ به داخل index.js
@@ -241,23 +278,43 @@ AZpanel/
 ├── Dockerfile                # ایمیج سبک Alpine همراه با Volume /data
 ├── compose.yaml              # استقرار سریع با Docker Compose
 ├── railway.json              # پیکربندی استقرار در Railway
-└── .env.example              # الگوی کامل متغیرهای محیطی
+├── .env.example              # الگوی کامل متغیرهای محیطی
+├── CHANGELOG.md              # تاریخچه نسخه‌ها و تغییرات
+├── CONTRIBUTING.md           # راهنمای مشارکت
+├── CODE_OF_CONDUCT.md        # مرام‌نامه رفتار
+└── SECURITY.md               # سیاست گزارش آسیب‌پذیری و نکات امنیتی
 ```
 
 <a id="fa-faq"></a>
 
-### ❓ پرسش‌های متداول
+### ❓ پرسش‌های متداول و عیب‌یابی
 
 <details>
 <summary><b>تفاوت <code>index.js</code> و پوشه <code>assets/</code> چیست؟</b></summary>
 <br>
-<code>assets/</code> سورس قابل ویرایش رابط کاربری است و اسکریپت <code>npm run sync-assets</code> آن را داخل <code>index.js</code> تعبیه می‌کند تا چه کل مخزن و چه اجرای تک‌فایل همیشه جدیدترین نسخه UI را سرو کنند.
+<code>assets/</code> سورس قابل ویرایش رابط کاربری است و اسکریپت <code>npm run sync-assets</code> آن را داخل <code>index.js</code> تعبیه می‌کند تا هم اجرای کل مخزن و هم اجرای تک‌فایل همیشه جدیدترین نسخه UI را سرو کنند.
+</details>
+
+<details>
+<summary><b>معنی خطاهای <code>EOF</code> در <code>sing-box</code> و <code>http: Server closed</code> در <code>xray</code> چیست؟</b></summary>
+<br>
+این دو خط نشان‌دهنده کرش یا مشکل سرور نیستند:
+<ul>
+<li><code>xray ... splithttp: failed to serve HTTP for XHTTP &gt; http: Server closed</code> هنگام توقف یا ری‌لود تمیز Xray (دریافت <code>SIGTERM</code>) ثبت می‌شود. از نسخه <b>۲.۲.۰</b>، ری‌لودهای غیرضروری هنگام بی‌تغییربودن کانفیگ حذف شده‌اند.</li>
+<li><code>sing-box ... inbound/vless[vless-reality-in*]: process connection from 127.0.0.1:*: EOF</code> معمولاً از بسته‌شدن زودهنگام اتصال یا پروب محلی روی مالتی‌پلکسر است. از نسخه <b>۲.۲.۰</b> این خطوط عادی در شمارنده خطا و کارت «آخرین خطاها» فیلتر می‌شوند (اما در فیلتر «همه» لاگ همچنان قابل مشاهده‌اند) و پروب استارتاپ Reality دیگر اتصال خام جعلی باز نمی‌کند.</li>
+</ul>
 </details>
 
 <details>
 <summary><b>چرا Trojan-gRPC-TLS هم‌زمان با VLESS-gRPC-TLS فعال نمی‌شود؟</b></summary>
 <br>
-هر دو از ALPN <code>h2</code> روی یک پورت مشترک استفاده می‌کنند؛ بنابراین پنل به‌صورت هوشمند یکی را برای جلوگیری از لینک غیرقابل اتصال فعال نگه می‌دارد.
+هر دو از ALPN <code>h2</code> روی یک پورت مشترک استفاده می‌کنند؛ بنابراین پنل به‌صورت هوشمند یکی را فعال نگه می‌دارد تا لینک غیرقابل اتصال صادر نشود.
+</details>
+
+<details>
+<summary><b>بعد از اجرا، sing-box با خطای <code>bind: address already in use</code> مدام ری‌استارت می‌شود؟</b></summary>
+<br>
+این باگ در نسخه <b>۲.۰.۱</b> برطرف شد (تخصیص پورت‌های داخلی اکنون یکتا و با مجموعه رزرو مشترک انجام می‌شود). کافی است پروژه را به آخرین نسخه به‌روزرسانی کنید (<code>git pull</code> یا آپدیت ایمیج) و دوباره اجرا کنید.
 </details>
 
 <details>
@@ -266,57 +323,54 @@ AZpanel/
 متغیر <code>RESET_PANEL_PASSWORD=true</code> را موقتاً ست کنید، سرویس را ری‌استارت بزنید، رمز جدید بسازید و سپس متغیر را حذف کنید.
 </details>
 
-<details>
-<summary><b>معنی خطاهای <code>EOF</code> در <code>sing-box</code> و <code>http: Server closed</code> در <code>xray</code> چیست؟</b></summary>
-<br>
-این دو خط نشان‌دهنده کرش یا مشکل سرور نیستند:
-<ul>
-<li><code>xray ... splithttp: failed to serve HTTP for XHTTP &gt; http: Server closed</code> هنگام توقف یا ری‌لود تمیز Xray (دریافت <code>SIGTERM</code>) ثبت می‌شود. در نسخه <b>۲.۲.۰</b>، ری‌لودهای غیرضروری هنگام بی‌تغییربودن کانفیگ حذف شدند.</li>
-<li><code>sing-box ... inbound/vless[vless-reality-in*]: process connection from 127.0.0.1:*: EOF</code> معمولاً از بسته‌شدن زودهنگام اتصال/پروب محلی روی مالتی‌پلکسر است. از نسخه <b>۲.۲.۰</b> این خطوط عادی در شمارنده خطا و کارت «آخرین خطاها» فیلتر می‌شوند (اما در فیلتر «همه» لاگ همچنان قابل مشاهده‌اند) و پروب استارتاپ Reality دیگر اتصال خام جعلی باز نمی‌کند.</li>
-</ul>
-</details>
-
-<details>
-<summary><b>بعد از اجرا، sing-box با خطای <code>bind: address already in use</code> مدام ری‌استارت می‌شود؟</b></summary>
-<br>
-این باگ در نسخه <b>۲.۰.۱</b> برطرف شد؛ پیش‌تر تخصیص پورت‌های داخلی می‌توانست یک پورت را به دو Inbound بدهد (مثلاً <code>vless-reality-in</code> و <code>vless-grpc-in</code> روی یک پورت). کافی است پروژه را به آخرین نسخه به‌روزرسانی کنید (<code>git pull</code> یا آپدیت ایمیج) و دوباره اجرا کنید.
-</details>
-
-<a id="fa-license"></a>
-
-### 📜 مجوز و ارتباط
-
-منتشرشده تحت مجوز [MIT](./LICENSE) — ساخته شده توسط [Arman Az](https://github.com/ArmanAZ44) · کانال تلگرام: [@ArmanAZPC](https://t.me/ArmanAZPC) · [مرام‌نامه رفتار](./CODE_OF_CONDUCT.md)
-
 ---
 
 <a id="english"></a>
 
-## 🇬🇧 English
+## 🇬🇧 English Documentation
 
 ### Overview
 
-**AZ Panel** is a self-contained, single-port multi-protocol proxy multiplexer and web management panel built on **Node.js**, **`sing-box` 1.14**, and **`Xray-core` 26**. It routes **Reality Mesh (×4 SNI)**, **VLESS-XHTTP-TLS**, **WebSocket-TLS**, **gRPC-TLS**, and the full admin/subscriber web UI through a single public port — with zero external database required.
+**AZ Panel** is a self-contained, single-port multi-protocol proxy multiplexer and web management panel powered by **Node.js (≥ 18)**, **Express 5**, **`sing-box` 1.14**, and **`Xray-core` 26**. It routes **Reality Mesh (×4 SNI)**, **VLESS-XHTTP-TLS**, **WebSocket-TLS**, **gRPC-TLS**, and the full admin/subscriber web UI through a single public port — with **zero external database** required.
 
 ### Highlights
 
-- **Single-port TCP/TLS/H2 multiplexer** with packet-reassembled ClientHello SNI & ALPN parsing.
-- **Reality Mesh (×4 default SNI targets)** — `www.microsoft.com`, `www.samsung.com`, `www.apple.com`, and `dl.google.com` (all live-verified end-to-end against `sing-box` 1.14.4).
-- **Per-user revocable protocols only** — instant socket termination and engine reload when quota expires, deadline passes, or an account is disabled.
-- **Flag-based subscription naming** — subscription titles use the server country flag + brand + user tag + remaining volume + remaining days with clean emojis (e.g. `🇺🇸 AZ Ali | 📦 32.5 GB left | ⏳ 21d`), and node names stay free of protocol names (`… | 01`). Override detection with `SERVER_FLAG` / `SERVER_COUNTRY` if needed.
-- **Persian-first RTL Admin Panel & Subscriber Portal** (`/u/:token`) with circular usage/expiry gauges, Jalali calendar picker, bulk user actions, 8 themes, offline SVG QR generation, and one-click app imports.
-- **Live Zero-Restart Configuration** — toggle protocols, tune TLS fragmentation, DNS, routing, clean CDN hosts, custom nodes, branding, and custom transport paths live.
-- **Real End-to-End Self-Test** — launches `sing-box` / `Xray` as actual clients against your public port and reports real HTTP 204 latency per config.
-- **Smart Export Formats** — Base64, Clash Meta (Mihomo), Sing-box JSON, and Xray JSON (with real TLS Fragment `dialerProxy`) with `ETag/304` caching.
-- **Auto-Verified Engine Bootstrapping** — downloads `sing-box` and `Xray-core` automatically (with SHA-256 verification for Xray and binary integrity checks).
+- **Single-port TCP/TLS/H2 multiplexer** — packet-reassembled ClientHello SNI & ALPN inspection on one public port.
+- **Reality Mesh (×4 verified defaults)** — `www.microsoft.com`, `www.samsung.com`, `www.apple.com`, and `dl.google.com` (up to 6 custom targets via `REALITY_TARGETS`).
+- **Strictly per-user revocable protocols** — instant socket termination and engine reload when quota runs out, expiry passes, or an account is disabled.
+- **Flag & emoji subscription naming** — titles format as `{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}` (e.g. `🇩🇪 AZ Ali | 📦 32.5 GB left | ⏳ 21d`), keeping node names clean and protocol-free. Override server flag detection with `SERVER_FLAG` or `SERVER_COUNTRY`.
+- **Persian-first RTL Admin Panel & Subscriber Portal** (`/u/:token`) — circular quota/expiry gauges, Jalali calendar picker, bulk user management, 8 themes, Dark/Light mode, offline SVG QR, and one-click app imports.
+- **Live Zero-Restart Configuration** — toggle protocols, tune TLS fragmentation, DNS, routing, clean CDN hosts, custom nodes, branding, and custom transport paths without restarting the server.
+- **Smart Reloads & Clean Telemetry** — skips restarting engines when rendered configs are unchanged and filters benign shutdown/probe log lines from error counters (while keeping raw logs under **All**).
+- **Real End-to-End Self-Test** — launches real `sing-box` / `Xray` clients against your public port and measures HTTP 204 latency per config.
+- **Multi-Format Exports** — Base64, Clash Meta (Mihomo), Sing-box JSON, and Xray JSON (with real TLS Fragment `dialerProxy`) plus `ETag/304` caching.
+- **Auto-Verified Engine Bootstrapping** — downloads `sing-box` and `Xray-core` automatically on first boot (with SHA-256 verification for Xray).
+
+### Active Protocols
+
+| Protocol | Engine | Transport | Default Nodes | Status |
+| :--- | :--- | :--- | :---: | :---: |
+| **VLESS-REALITY** | `sing-box` | TCP + Vision + TLS 1.3 | 4 SNIs | Active |
+| **VLESS-XHTTP-TLS** | `Xray-core` | SplitHTTP (`packet-up` / `xmux`) | 1 | Active |
+| **VLESS-WS-TLS / VMess-WS-TLS / Trojan-WS-TLS** | `sing-box` | WebSocket + TLS (CDN-ready) | 3 | Active |
+| **VLESS-gRPC-TLS** | `sing-box` | gRPC (ALPN `h2`) | 1 | Active |
+| Shadowsocks / ShadowTLS / UDP Tunnels | — | Shared secret / UDP port required | — | Disabled by policy |
 
 ### Quick Start
+
+| Method | Best For | Persistence | TLS |
+| :--- | :--- | :--- | :--- |
+| **Docker Compose** | Linux VPS (recommended) | Local `/data` volume | Built-in (`443`) or reverse proxy |
+| **Node.js (≥ 18)** | Bare-metal / local dev | `BK_DATA_DIR` | Built-in or reverse proxy |
+| **Railway** | Managed PaaS deploy | Railway Volume at `/data` | Managed HTTPS domain |
+| **Replit** | Quick cloud hosting | Secrets + workspace | Managed HTTPS domain |
 
 ```bash
 # Docker Compose (recommended)
 git clone https://github.com/ArmanAZ44/AZpanel.git
 cd AZpanel
 cp .env.example .env
+# Edit .env: set PANEL_PASSWORD, DOMAIN, and PORT=443
 docker compose up -d --build
 ```
 
@@ -328,20 +382,31 @@ PORT=8080 PANEL_PASSWORD="YourStrongPassword" npm start
 
 Open `http://localhost:8080/az` (or `https://your.domain.com/az`).
 
-### Troubleshooting
+### Key Environment Variables
 
-- **`xray ... splithttp: failed to serve HTTP for XHTTP > http: Server closed`** — expected graceful shutdown log emitted by Xray-core on `SIGTERM` during reloads (not a crash). **v2.2.0** skips restarting Xray/sing-box whenever the generated config is unchanged and filters this benign message out of error counters.
-- **`sing-box ... inbound/vless[vless-reality-in*]: process connection from 127.0.0.1:*: EOF`** — benign aborted or unauthenticated local mux/probe connection. **v2.2.0** stops opening raw TCP probes against Reality inbounds on boot and filters benign `127.0.0.1` Reality `EOF` / `processed invalid connection` lines from error summaries while keeping raw entries visible under the **All** log filter.
-- **`sing-box ... bind: address already in use` restart loop** — fixed in **v2.0.1** (two internal inbounds could receive the same loopback port). Update to the latest release and restart; no manual config change is needed.
+See [.env.example](./.env.example) for the complete annotated template.
 
-### Development & Testing
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `PORT` | `8080` | Public multiplexer port (`443` recommended on VPS). |
+| `PANEL_PATH` | `az` | Custom admin panel route (e.g. `/az`). |
+| `PANEL_PASSWORD` | — | Admin password (min 8 chars). Created interactively on first visit if unset. |
+| `BK_DATA_DIR` | `/data` | Persistent directory for state, users, settings, and downloaded binaries. |
+| `DOMAIN` / `FORCE_HOST` | auto | Public domain or IP used in exported subscription links. |
+| `TRUST_PROXY` | `false` | Enable only behind a trusted reverse proxy (Cloudflare / Nginx / Caddy). |
+| `SERVER_FLAG` / `SERVER_COUNTRY` | auto-detect | Override detected country flag emoji (e.g. `🇩🇪`) or ISO code (`DE`). |
+| `REALITY_TARGETS` | 4 verified SNIs | Comma-separated Reality SNI targets (up to 6). |
+| `EXPORT_PLAINTEXT` | `false` | Keep `false` to export encrypted configs only. |
+| `RESET_PANEL_PASSWORD` | `false` | Set `true` temporarily to reset admin password, then remove. |
 
-```bash
-npm run check           # Syntax-check server, client, and build scripts
-npm run sync-assets     # Bundle ./assets/* into EMBEDDED_ASSETS inside index.js
-npm run verify-assets   # Verify EMBEDDED_ASSETS matches ./assets/*
-npm test                # Run built-in node:test unit & security test suite
-```
+### Security & Hardening
+
+- **scrypt** password hashing + **HMAC-SHA256** signed cookies (`HttpOnly`, `SameSite=Lax`, `timingSafeEqual`).
+- CSRF protection via `X-BK-Req: 1` on all state-mutating endpoints.
+- Proxy-aware login rate limiting that ignores spoofed `X-Forwarded-For` headers when self-hosted.
+- Scoped `GET /health?token=...` endpoint (strips `subToken`, `ownerToken`, and host telemetry).
+- SSRF guard on SNI probing (`bkProbeSniTarget`), CSV formula-injection neutralization, and owner account delete/disable/rotate protection.
+- Atomic write-then-rename persistence for engine configs and JSON stores.
 
 ### API Summary
 
@@ -349,13 +414,36 @@ npm test                # Run built-in node:test unit & security test suite
 | :--- | :---: | :--- |
 | `GET/POST /:panelPath/login` | Public | First-time setup & scrypt password sign-in |
 | `GET /health` | Session / Token | Panel overview & node list (secrets stripped for `?token=`) |
-| `GET/POST /:panelPath/api/users/*` | Session | Create, update, reset, rotate, kick, delete, CSV/JSON export |
+| `GET/POST /:panelPath/api/users/*` | Session | Create, update, bulk actions, reset, rotate, kick, delete, CSV/JSON export |
 | `GET/POST /:panelPath/api/settings/*` | Session | Live branding, protocol toggles, TLS/XHTTP/tuning, reset |
 | `POST /:panelPath/api/health/test` | Session | Real end-to-end client probe across exported configs |
 | `POST /:panelPath/api/protocols/probe-sni` | Session | TLS 1.3 + ALPN `h2` SNI probe (SSRF-guarded) |
 | `GET /sub/:token[/(clash\|sb\|xray\|qr\|info)]` | User Token | Per-user subscriptions, offline SVG QR, live stats |
 | `GET /u/:token` | User Token | Dedicated subscriber portal dashboard |
 
-### License & Links
+### Troubleshooting
 
-Released under the [MIT License](./LICENSE). Maintained by **Arman Az** ([@ArmanAZ44](https://github.com/ArmanAZ44)) · Telegram: [@ArmanAZPC](https://t.me/ArmanAZPC) · [Code of Conduct](./CODE_OF_CONDUCT.md)
+- **`xray ... splithttp: failed to serve HTTP for XHTTP > http: Server closed`** — expected `http.ErrServerClosed` log emitted on `SIGTERM` during clean reload/shutdown (not a crash). **v2.2.0** skips reloading unchanged configs and filters this benign line from error counters.
+- **`sing-box ... inbound/vless[vless-reality-in*]: process connection from 127.0.0.1:*: EOF`** — benign aborted/unauthenticated local mux or probe connection. **v2.2.0** verifies Reality startup from engine logs instead of opening raw TCP probes and filters benign `127.0.0.1` Reality lines from error summaries (raw lines remain under **All**).
+- **`sing-box ... bind: address already in use` restart loop** — fixed in **v2.0.1** (internal loopback ports are allocated in a single reserved batch with a duplicate-port guard). Update to the latest release and restart.
+
+### Development & Testing
+
+```bash
+npm run check           # Syntax-check server, client, and build scripts
+npm run sync-assets     # Bundle ./assets/* into EMBEDDED_ASSETS inside index.js
+npm run verify-assets   # Verify EMBEDDED_ASSETS matches ./assets/*
+npm test                # Run built-in node:test unit & security suite
+```
+
+---
+
+<div align="center">
+
+**AZ Panel** is released under the [MIT License](./LICENSE).
+
+Maintained by **Arman Az** ([@ArmanAZ44](https://github.com/ArmanAZ44)) · Telegram: [@ArmanAZPC](https://t.me/ArmanAZPC)
+
+[Changelog](./CHANGELOG.md) · [Contributing](./CONTRIBUTING.md) · [Code of Conduct](./CODE_OF_CONDUCT.md) · [Security Policy](./SECURITY.md) · [Report a Bug](https://github.com/ArmanAZ44/AZpanel/issues/new?template=bug_report.yml)
+
+</div>

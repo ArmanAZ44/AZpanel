@@ -25,3 +25,6 @@ npm test
    npm run check && npm run verify-assets && npm test
    ```
 4. Never commit `.env`, `bk-data/`, `data/`, `.debug-*`, engine binaries, certificates, or user databases.
+5. Please avoid re-introducing deprecated shared-secret protocols or HTTPUpgrade (removed in `v2.1.0`).
+
+See [CHANGELOG.md](./CHANGELOG.md) for release history and [SECURITY.md](./SECURITY.md) for security reporting.

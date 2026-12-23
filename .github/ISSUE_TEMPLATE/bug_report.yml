@@ -46,7 +46,7 @@ body:
     attributes:
       label: Versions
       description: AZ Panel, Node.js, sing-box, Xray-core versions (from Health tab)
-      placeholder: AZ Panel 2.0.0 · Node 22 · sing-box 1.14.4 · Xray 26.12.22
+      placeholder: AZ Panel 2.2.0 · Node 22 · sing-box 1.14.4 · Xray 26.12.22
 
   - type: textarea
     id: logs
