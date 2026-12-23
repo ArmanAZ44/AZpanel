@@ -1,4 +1,4 @@
-/* AZ Panel local enhancements. Kept separate so the embedded bundle remains a safe fallback. */
+/* AZ Panel local enhancements: protocol presets, topbar updates popover, user detail sheet & top consumers. */
 (function () {
   'use strict';
 
@@ -115,30 +115,20 @@
     });
   }
 
-  function enhanceAccessibility() {
-    document.querySelectorAll('#azSwatches .az-swatch').forEach(function (el) {
-      if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', el.getAttribute('title') || 'رنگ پنل');
-    });
-  }
-
   function boot() {
     syncDirtyBar();
     mountProtocolPresets();
-    enhanceAccessibility();
     var bar = document.getElementById('azDirtyBar');
     if (bar && window.MutationObserver) new MutationObserver(syncDirtyBar).observe(bar, { attributes: true, attributeFilter: ['class'] });
-    window.addEventListener('hashchange', function () { syncDirtyBar(); mountProtocolPresets(); enhanceAccessibility(); });
+    window.addEventListener('hashchange', function () { syncDirtyBar(); mountProtocolPresets(); });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
 
-/* User insight strip & quick filters are now rendered directly inside panel-app.js
-   from the single authoritative /api/users poll to eliminate duplicate requests. */
-
 /* ==========================================================================
-   AZ PANEL v3 — Core Updates UI, User Detail Sheet, Top Consumers & Alerts
+   AZ PANEL — Topbar Updates Popover, User Detail Sheet, Top Consumers
    ========================================================================== */
 (function () {
   'use strict';
@@ -148,9 +138,10 @@
   function faNum(x) { return String(x == null ? '' : x).replace(/[0-9]/g, function (d) { return faD[d]; }); }
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); }); }
   function fmtB(bytes) {
-    var b = Number(bytes) || 0, u = ['بایت', 'کیلوبایت', 'مگابایت', 'گیگابایت', 'ترابایت'], i = 0;
+    if (typeof window.bkFmtBytes === 'function') return window.bkFmtBytes(bytes);
+    var b = Number(bytes) || 0, u = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
     while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
-    return faNum(i === 0 ? b.toFixed(0) : b.toFixed(b >= 100 ? 0 : b >= 10 ? 1 : 2)) + ' ' + u[i];
+    return (i === 0 ? b.toFixed(0) : b.toFixed(b >= 100 ? 0 : b >= 10 ? 1 : 2)) + '\u00A0' + u[i];
   }
   async function reqJson(url, opts) {
     var o = opts || {};
@@ -172,160 +163,233 @@
     if (el) { el.textContent = msg; el.className = 'cinema-toast show ' + (tone || 'info'); setTimeout(function () { el.classList.remove('show'); }, 2600); }
   }
 
-  /* ---------- Core Updates (Section 7.1) ---------- */
-  var corePoll = null;
-  var lastCoreData = null;
+  /* ---------- Topbar Updates Popover (Strictly 2 rows: Panel & Cores) ---------- */
+  var updState = null;
+  var updPoll = null;
+  var waitingRestart = false;
+  var prevPanelVer = '';
 
-  function renderCores(d) {
-    lastCoreData = d;
-    var grid = document.getElementById('azCoresGrid');
-    var meta = document.getElementById('azCoresMeta');
-    var prog = document.getElementById('azCoresProgress');
-    var hist = document.getElementById('azCoresHistory');
-    if (!grid || !d) return;
+  function setUpdStatus(msg, tone) {
+    var st = document.getElementById('azUpdStatus');
+    if (!st) return;
+    if (!msg) { st.hidden = true; st.textContent = ''; st.className = 'az-upd-status'; return; }
+    st.hidden = false;
+    st.textContent = msg;
+    st.className = 'az-upd-status' + (tone === 'err' ? ' is-err' : (tone === 'ok' ? ' is-ok' : ''));
+  }
 
-    if (meta) {
-      meta.textContent = d.lastCheckAt
-        ? ('آخرین بررسی: ' + new Date(d.lastCheckAt).toLocaleString('fa-IR') + (d.lastCheckError ? ' · خطا در برخی منابع' : ''))
-        : 'هنوز بررسی انجام نشده است. روی «بررسی به‌روزرسانی» کلیک کنید.';
-    }
-    if (prog) {
-      var p = d.progress || {};
-      if (p.active || p.step === 'failed' || p.step === 'done') {
-        prog.hidden = false;
-        prog.className = 'azc-prog' + (p.step === 'failed' ? ' is-err' : '');
-        prog.textContent = p.message || '';
-      } else {
-        prog.hidden = true;
-      }
-    }
+  function renderUpdates(data) {
+    updState = data;
+    var dot = document.getElementById('azUpdDot');
+    var pVer = document.getElementById('azUpdPanelVer');
+    var pBtn = document.getElementById('azUpdPanelBtn');
+    var cVer = document.getElementById('azUpdCoresVer');
+    var cBtn = document.getElementById('azUpdCoresBtn');
+    if (!data || !pVer || !cVer) return;
 
-    grid.innerHTML = (d.cores || []).map(function (c) {
-      var opts = (c.releases || []).map(function (r) {
-        var lbl = 'v' + r.version + (r.prerelease ? ' (آزمایشی)' : '') + (r.version === c.installed ? ' — فعلی' : '');
-        return '<option value="' + esc(r.version) + '"' + (r.version === c.latestStable ? ' selected' : '') + '>' + esc(lbl) + '</option>';
-      }).join('');
-      var instTxt = c.installed ? ('v' + c.installed) : 'نامشخص';
-      var latTxt = c.latestStable ? ('v' + c.latestStable) : 'نامشخص';
-      var badge = c.updateAvailable
-        ? '<span class="az-tag az-tag--accent">نسخه جدید</span>'
-        : '<span class="az-tag az-tag--muted">به‌روز</span>';
-      var au = c.autoUpdate || { enabled: false, windowStart: '03:00', windowEnd: '05:00' };
-      return '<article class="azc-card" data-core="' + esc(c.id) + '">' +
-        '<div class="azc-head"><div><h4>' + esc(c.label) + '</h4><p>' + esc(c.desc) + '</p></div>' + badge + '</div>' +
-        '<div class="azc-vers">' +
-          '<div class="azc-ver"><span>نسخه نصب‌شده</span><b dir="ltr">' + esc(instTxt) + '</b></div>' +
-          '<div class="azc-ver"><span>آخرین نسخه پایدار</span><b dir="ltr">' + esc(latTxt) + '</b></div>' +
-        '</div>' +
-        (opts
-          ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
-              '<select class="azc-ver-sel" data-core-sel="' + esc(c.id) + '" style="flex:1;height:40px;padding-inline:10px" dir="ltr">' + opts + '</select>' +
-              '<button type="button" class="az-btn az-btn--primary az-btn--sm" data-core-install="' + esc(c.id) + '"' + (d.busy ? ' disabled' : '') + '>' + (c.updateAvailable ? ('به‌روزرسانی به v' + esc(c.latestStable)) : 'نصب نسخه') + '</button>' +
-            '</div>'
-          : '<small style="color:var(--ink-2)">برای مشاهده نسخه‌های رسمی، «بررسی به‌روزرسانی» را بزنید.</small>') +
-        '<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px">' +
-          '<a href="' + esc(c.latestNotesUrl || '#') + '" target="_blank" rel="noopener" class="az-card-link">یادداشت انتشار ←</a>' +
-        '</div>' +
-        '<div class="azc-auto">' +
-          '<label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" data-core-auto="' + esc(c.id) + '"' + (au.enabled ? ' checked' : '') + '><span>به‌روزرسانی خودکار (فقط پایدار)</span></label>' +
-          '<div style="display:flex;gap:6px;align-items:center" dir="ltr">' +
-            '<input type="time" data-core-ws="' + esc(c.id) + '" value="' + esc(au.windowStart || '03:00') + '" style="height:34px;padding-inline:8px">' +
-            '<span>–</span>' +
-            '<input type="time" data-core-we="' + esc(c.id) + '" value="' + esc(au.windowEnd || '05:00') + '" style="height:34px;padding-inline:8px">' +
-          '</div>' +
-        '</div>' +
-      '</article>';
-    }).join('');
+    var panel = data.panel || {};
+    var coreArr = Array.isArray(data.cores) ? data.cores : ((data.cores && Array.isArray(data.cores.cores)) ? data.cores.cores : []);
+    var busy = !!(data.busy || panel.busy || (data.cores && data.cores.busy));
 
-    if (hist) {
-      var list = d.history || [];
-      if (!list.length) {
-        hist.innerHTML = '<tr><td colspan="5" style="color:var(--ink-2)">هنوز به‌روزرسانی ثبت نشده است.</td></tr>';
-      } else {
-        hist.innerHTML = list.map(function (h) {
-          var st = h.ok ? 'موفق' : (h.rolledBack ? 'ناموفق · بازگشت خودکار' : 'ناموفق');
-          return '<tr><td><b>' + esc(h.core) + '</b></td><td dir="ltr">' + esc((h.fromVersion || '—') + ' → ' + h.toVersion) + '</td><td>' + esc(st) + '</td><td>' + esc(h.message || '') + '</td><td>' + esc(h.at ? new Date(h.at).toLocaleString('fa-IR') : '') + '</td></tr>';
-        }).join('');
-      }
+    var panelCurVal = panel.installed || panel.currentVersion || '';
+    var panelLatVal = panel.latest || panel.latestVersion || '';
+    var panelCur = panelCurVal ? ('v' + panelCurVal) : '—';
+    if (panel.updateAvailable && panelLatVal) {
+      pVer.textContent = panelCur + ' → v' + panelLatVal;
+      pBtn.textContent = panel.busy ? 'در حال نصب…' : 'به‌روزرسانی';
+      pBtn.className = 'az-btn az-btn--primary az-btn--sm';
+      pBtn.setAttribute('data-upd-act', 'install-panel');
+      pBtn.disabled = busy;
+    } else {
+      pVer.textContent = panelLatVal ? (panelCur + ' (به‌روز)') : panelCur;
+      pBtn.textContent = 'بررسی';
+      pBtn.className = 'az-btn az-btn--ghost az-btn--sm';
+      pBtn.setAttribute('data-upd-act', 'check');
+      pBtn.disabled = busy;
     }
 
-    var pendingAlerts = (d.cores || []).filter(function (c) { return c.updateAvailable; }).map(function (c) {
-      return { id: c.id, name: 'هسته ' + c.label, reason: 'نسخه جدید v' + c.latestStable + ' موجود است', act: 'cores', tone: 'info' };
+    var coreList = coreArr.filter(function (c) { return c && (c.id === 'sing-box' || c.id === 'xray'); });
+    var outdated = coreList.filter(function (c) { return c.updateAvailable; });
+    var coreText = coreList.map(function (c) {
+      var inst = c.installed ? ('v' + c.installed) : '؟';
+      return c.id + ' ' + (c.updateAvailable && c.latestStable ? (inst + ' → v' + c.latestStable) : inst);
+    }).join(' · ');
+    cVer.textContent = coreText || 'sing-box · xray';
+    if (outdated.length > 0) {
+      cBtn.textContent = busy ? 'در حال نصب…' : 'به‌روزرسانی';
+      cBtn.className = 'az-btn az-btn--primary az-btn--sm';
+      cBtn.setAttribute('data-upd-act', 'install-core');
+      cBtn.setAttribute('data-core-id', outdated[0].id);
+      cBtn.setAttribute('data-core-ver', outdated[0].latestStable || '');
+      cBtn.disabled = busy;
+    } else {
+      cBtn.textContent = 'بررسی';
+      cBtn.className = 'az-btn az-btn--ghost az-btn--sm';
+      cBtn.setAttribute('data-upd-act', 'check');
+      cBtn.removeAttribute('data-core-id');
+      cBtn.removeAttribute('data-core-ver');
+      cBtn.disabled = busy;
+    }
+
+    var hasAnyUpdate = !!(data.hasUpdate || panel.updateAvailable || outdated.length > 0);
+    if (dot) dot.hidden = !hasAnyUpdate;
+
+    // Progress / result message
+    var pProg = panel.progress || {};
+    var cProg = (data.cores && data.cores.progress) || {};
+    if (pProg.active) setUpdStatus(pProg.message || 'در حال به‌روزرسانی پنل…', 'info');
+    else if (cProg.active) setUpdStatus(cProg.message || 'در حال به‌روزرسانی هسته…', 'info');
+    else if (pProg.step === 'failed') setUpdStatus(pProg.message || 'به‌روزرسانی پنل ناموفق بود.', 'err');
+    else if (cProg.step === 'failed') setUpdStatus(cProg.message || 'به‌روزرسانی هسته ناموفق بود.', 'err');
+    else if (panel.lastResult && panel.lastResult.message && !panel.lastResult.ok) setUpdStatus(panel.lastResult.message, 'err');
+    else if (panel.lastResult && panel.lastResult.message && panel.lastResult.ok && waitingRestart) setUpdStatus(panel.lastResult.message, 'ok');
+    else if (data.lastCheckError) setUpdStatus(data.lastCheckError, 'err');
+    else if (panel.lastCheckError) setUpdStatus(panel.lastCheckError, 'err');
+    else setUpdStatus('', '');
+
+    // Feed pending updates to Home "نیاز به توجه"
+    var pendingAlerts = [];
+    if (panel.updateAvailable && panelLatVal) {
+      pendingAlerts.push({ id: 'panel', name: 'پنل AZ', reason: 'نسخه v' + panelLatVal + ' آماده است', act: 'updates', tone: 'info' });
+    }
+    outdated.forEach(function (c) {
+      pendingAlerts.push({ id: c.id, name: 'هسته ' + c.label, reason: 'نسخه v' + c.latestStable + ' موجود است', act: 'updates', tone: 'info' });
     });
     window.__bkPendingCoreAlerts = pendingAlerts;
     if (window.__bkShell && typeof window.__bkShell.setAlerts === 'function') {
       window.__bkShell.setAlerts(window.__bkLastBaseAlerts || []);
     }
 
-    if (d.busy && !corePoll) {
-      corePoll = setInterval(function () { loadCores(false); }, 2500);
-    } else if (!d.busy && corePoll) {
-      clearInterval(corePoll); corePoll = null;
+    if (busy && !updPoll) {
+      updPoll = setInterval(function () { loadUpdates(true); }, 2200);
+    } else if (!busy && !waitingRestart && updPoll) {
+      clearInterval(updPoll); updPoll = null;
     }
   }
 
-  async function loadCores(silent) {
+  async function loadUpdates(silent) {
     try {
-      var d = await reqJson(API_ROOT + '/api/cores');
-      renderCores(d);
+      var d = await reqJson(API_ROOT + '/api/updates');
+      var curPVer = d && d.panel ? (d.panel.installed || d.panel.currentVersion || '') : '';
+      if (waitingRestart && curPVer) {
+        if (curPVer !== prevPanelVer || (d.panel.lastResult && !d.panel.busy && !(d.panel.progress && d.panel.progress.active))) {
+          waitingRestart = false;
+          if (updPoll) { clearInterval(updPoll); updPoll = null; }
+          renderUpdates(d);
+          if (curPVer !== prevPanelVer) {
+            notify('پنل با موفقیت به v' + curPVer + ' به‌روزرسانی شد.', 'ok');
+            setTimeout(function () { window.location.reload(); }, 900);
+          } else if (d.panel.lastResult && d.panel.lastResult.message) {
+            notify(d.panel.lastResult.message, d.panel.lastResult.ok ? 'ok' : 'bad');
+          }
+          return;
+        }
+      }
+      renderUpdates(d);
     } catch (err) {
-      if (!silent) notify(err.message || 'خواندن وضعیت هسته‌ها ناموفق بود.', 'bad');
+      if (waitingRestart) {
+        setUpdStatus('در حال راه‌اندازی مجدد پنل و اتصال دوباره…', 'info');
+        return;
+      }
+      if (!silent) setUpdStatus(err.message || 'خطا در خواندن وضعیت به‌روزرسانی.', 'err');
     }
+  }
+
+  async function runCheckUpdates() {
+    setUpdStatus('در حال بررسی نسخه‌های رسمی…', 'info');
+    var pBtn = document.getElementById('azUpdPanelBtn');
+    var cBtn = document.getElementById('azUpdCoresBtn');
+    if (pBtn) pBtn.disabled = true;
+    if (cBtn) cBtn.disabled = true;
+    try {
+      var d = await reqJson(API_ROOT + '/api/updates/check', { method: 'POST', body: {} });
+      renderUpdates(d);
+      if (!d.hasUpdate && !d.panel?.lastCheckError && !d.cores?.lastCheckError) {
+        setUpdStatus('همه موارد به‌روز هستند.', 'ok');
+      }
+    } catch (err) {
+      setUpdStatus(err.message || 'بررسی به‌روزرسانی ناموفق بود.', 'err');
+      if (pBtn) pBtn.disabled = false;
+      if (cBtn) cBtn.disabled = false;
+    }
+  }
+
+  function closeUpdPop() {
+    var pop = document.getElementById('azUpdPop');
+    var btn = document.getElementById('azUpdBtn');
+    if (pop) pop.hidden = true;
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
+  function toggleUpdPop(forceOpen) {
+    var pop = document.getElementById('azUpdPop');
+    var btn = document.getElementById('azUpdBtn');
+    if (!pop || !btn) return;
+    var open = forceOpen === true ? true : (forceOpen === false ? false : pop.hidden);
+    pop.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) loadUpdates(false);
   }
 
   document.addEventListener('click', async function (e) {
-    var coreTab = e.target.closest('#azbTabs button[data-btab="cores"]');
-    if (coreTab) { loadCores(true); return; }
+    if (e.target.closest('#azUpdBtn')) {
+      e.stopPropagation();
+      toggleUpdPop();
+      return;
+    }
+    var attnUpd = e.target.closest('button[data-attn-act="updates"]');
+    if (attnUpd) {
+      e.stopPropagation();
+      toggleUpdPop(true);
+      return;
+    }
+    var pop = document.getElementById('azUpdPop');
+    if (pop && !pop.hidden && !e.target.closest('#azUpdWrap')) closeUpdPop();
 
-    if (e.target.closest('#azCoresCheckBtn')) {
-      var cb = document.getElementById('azCoresCheckBtn');
-      cb.disabled = true; cb.textContent = 'در حال بررسی…';
+    var pBtn = e.target.closest('#azUpdPanelBtn');
+    if (pBtn) {
+      var pAct = pBtn.getAttribute('data-upd-act');
+      if (pAct === 'check') { await runCheckUpdates(); return; }
+      var targetVer = updState && updState.panel && (updState.panel.latest || updState.panel.latestVersion);
+      if (!targetVer) return;
+      if (!window.confirm('پنل به نسخه v' + targetVer + ' به‌روزرسانی شود؟\n\nدیتابیس، تنظیمات، کلیدها و گواهی‌ها دست‌نخورده می‌مانند. در صورت خطا، نسخه قبلی به‌طور خودکار بازمی‌گردد.')) return;
+      prevPanelVer = (updState.panel && (updState.panel.installed || updState.panel.currentVersion)) || '';
+      waitingRestart = true;
+      pBtn.disabled = true;
+      setUpdStatus('در حال دانلود و بررسی SHA-256 پنل…', 'info');
       try {
-        var d = await reqJson(API_ROOT + '/api/cores/check', { method: 'POST', body: {} });
-        renderCores(d);
-        notify(d.pendingCount > 0 ? (faNum(d.pendingCount) + ' به‌روزرسانی جدید پیدا شد.') : 'همه هسته‌ها به‌روز هستند.', 'ok');
-      } catch (err) { notify(err.message || 'بررسی ناموفق بود.', 'bad'); }
-      cb.disabled = false; cb.textContent = 'بررسی به‌روزرسانی';
+        await reqJson(API_ROOT + '/api/updates/panel', { method: 'POST', body: { version: targetVer } });
+        if (!updPoll) updPoll = setInterval(function () { loadUpdates(true); }, 2500);
+      } catch (err) {
+        waitingRestart = false;
+        pBtn.disabled = false;
+        setUpdStatus(err.message || 'شروع به‌روزرسانی پنل ناموفق بود.', 'err');
+      }
       return;
     }
 
-    var inst = e.target.closest('button[data-core-install]');
-    if (inst) {
-      var cid = inst.getAttribute('data-core-install');
-      var sel = document.querySelector('select[data-core-sel="' + cid + '"]');
-      var ver = sel ? sel.value : '';
-      if (!ver) return;
-      if (!window.confirm('آیا هسته ' + cid + ' به نسخه v' + ver + ' تغییر یابد؟\n\nراه‌اندازی مجدد این هسته باعث قطع کوتاه اتصال کاربران می‌شود. پیش از تعویض، SHA-256 و کانفیگ تست می‌شود و در صورت خطا، نسخه قبلی به‌طور خودکار بازمی‌گردد.')) return;
+    var cBtn = e.target.closest('#azUpdCoresBtn');
+    if (cBtn) {
+      var cAct = cBtn.getAttribute('data-upd-act');
+      if (cAct === 'check') { await runCheckUpdates(); return; }
+      var cid = cBtn.getAttribute('data-core-id');
+      var cver = cBtn.getAttribute('data-core-ver');
+      if (!cid || !cver) return;
+      if (!window.confirm('هسته ' + cid + ' به نسخه v' + cver + ' به‌روزرسانی شود؟\n\nراه‌اندازی مجدد این هسته باعث قطع کوتاه اتصال کاربران می‌شود. پیش از تعویض، SHA-256 و کانفیگ بررسی می‌شوند.')) return;
+      cBtn.disabled = true;
+      setUpdStatus('در حال دانلود و بررسی ' + cid + '…', 'info');
       try {
-        var r = await reqJson(API_ROOT + '/api/cores/install', { method: 'POST', body: { core: cid, version: ver } });
-        renderCores(r);
-        notify('فرآیند نصب شروع شد؛ پیشرفت را اینجا ببینید.', 'info');
-        if (!corePoll) corePoll = setInterval(function () { loadCores(true); }, 2000);
-      } catch (err) { notify(err.message || 'شروع به‌روزرسانی ناموفق بود.', 'bad'); }
-      return;
-    }
-
-    var attnCore = e.target.closest('button[data-attn-act="cores"]');
-    if (attnCore) {
-      window.location.hash = '#/cores';
-      return;
+        await reqJson(API_ROOT + '/api/cores/install', { method: 'POST', body: { core: cid, version: cver } });
+        if (!updPoll) updPoll = setInterval(function () { loadUpdates(true); }, 2200);
+      } catch (err) {
+        cBtn.disabled = false;
+        setUpdStatus(err.message || 'شروع به‌روزرسانی هسته ناموفق بود.', 'err');
+      }
     }
   });
 
-  document.addEventListener('change', async function (e) {
-    var auto = e.target.closest('[data-core-auto],[data-core-ws],[data-core-we]');
-    if (!auto) return;
-    var cid = auto.getAttribute('data-core-auto') || auto.getAttribute('data-core-ws') || auto.getAttribute('data-core-we');
-    var cb = document.querySelector('[data-core-auto="' + cid + '"]');
-    var ws = document.querySelector('[data-core-ws="' + cid + '"]');
-    var we = document.querySelector('[data-core-we="' + cid + '"]');
-    try {
-      await reqJson(API_ROOT + '/api/cores/settings', {
-        method: 'POST',
-        body: { core: cid, enabled: !!(cb && cb.checked), windowStart: ws ? ws.value : '03:00', windowEnd: we ? we.value : '05:00' }
-      });
-      notify('تنظیمات به‌روزرسانی خودکار ذخیره شد.', 'ok');
-    } catch (err) { notify(err.message || 'ذخیره ناموفق بود.', 'bad'); }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeUpdPop();
   });
 
   /* ---------- Top Consumers inside Traffic View ---------- */
@@ -344,10 +408,10 @@
       box.innerHTML = sorted.map(function (u, i) {
         var pct = Math.max(4, Math.round(((u.usedBytes || 0) / maxB) * 100));
         return '<div class="az-top-user">' +
-          '<b style="min-width:24px;color:var(--ink-2)">' + faNum(i + 1) + '</b>' +
+          '<b style="min-width:24px;color:var(--muted)">' + faNum(i + 1) + '</b>' +
           '<span style="min-width:120px;font-weight:700">' + esc(u.name || '') + '</span>' +
           '<div class="az-top-user-bar"><i style="width:' + pct + '%"></i></div>' +
-          '<b style="min-width:86px;text-align:left">' + fmtB(u.usedBytes || 0) + '</b>' +
+          '<b dir="ltr" style="min-width:86px;text-align:left;white-space:nowrap">' + fmtB(u.usedBytes || 0) + '</b>' +
         '</div>';
       }).join('');
     } catch (_) {
@@ -378,11 +442,11 @@
       body.innerHTML =
         '<div class="azu-detail-qr">' +
           '<div><img src="' + esc(qrImg) + '" alt="کد QR اشتراک" width="168" height="168"></div>' +
-          '<small style="color:var(--ink-2)">اسکن با Hiddify، v2rayNG یا Streisand</small>' +
+          '<small style="color:var(--muted)">اسکن با Hiddify، v2rayNG یا Streisand</small>' +
         '</div>' +
         '<div class="azu-detail-grid">' +
-          '<div class="azu-detail-box"><span>مصرف‌شده</span><b>' + fmtB(u.usedBytes || 0) + '</b></div>' +
-          '<div class="azu-detail-box"><span>باقی‌مانده</span><b>' + (u.quotaBytes > 0 ? fmtB(u.remainingBytes || 0) : 'نامحدود') + '</b></div>' +
+          '<div class="azu-detail-box"><span>مصرف‌شده</span><b dir="ltr">' + fmtB(u.usedBytes || 0) + '</b></div>' +
+          '<div class="azu-detail-box"><span>باقی‌مانده</span><b' + (u.quotaBytes > 0 ? ' dir="ltr">' + fmtB(u.remainingBytes || 0) : '>' + 'نامحدود') + '</b></div>' +
           '<div class="azu-detail-box"><span>تاریخ انقضا</span><b>' + esc(u.expiresAtJalali || 'نامحدود') + '</b></div>' +
           '<div class="azu-detail-box"><span>اتصال زنده</span><b>' + faNum(u.live || 0) + '</b></div>' +
         '</div>' +
@@ -397,7 +461,6 @@
       document.body.classList.add('az-sheet-open');
     } catch (_) {}
   }
-
   document.getElementById('azuDetailCloseBtn')?.addEventListener('click', closeDetailSheet);
   document.getElementById('azuDetailBackdrop')?.addEventListener('click', closeDetailSheet);
   document.getElementById('azuDetailBody')?.addEventListener('click', async function (e) {
@@ -430,29 +493,37 @@
     if (rawName) openUserDetailByName(rawName);
   });
 
-  /* ---------- Dashboard range switcher visual hook ---------- */
+  /* ---------- Dashboard chart range switcher (title + meta + value follow selected tab) ---------- */
+  function syncHomeChartTitle(range) {
+    var titleEl = document.getElementById('homeChartTitle');
+    var metaEl = document.getElementById('homeChartMeta');
+    var vals = window.__bkHomeUsageTotals || {};
+    var val = range === 'month' ? (vals.month || '—') : (range === 'day' ? (vals.day || '—') : (vals.day24 || vals.day || '—'));
+    var label = range === 'month' ? 'مصرف این ماه' : (range === 'day' ? 'مصرف امروز' : 'مصرف ۲۴ ساعت گذشته');
+    if (titleEl) {
+      titleEl.innerHTML = label + ': <bdi id="homeUsedToday" dir="ltr">' + esc(val) + '</bdi>';
+    }
+    if (metaEl) {
+      metaEl.textContent = range === 'month' ? 'نمای روند ثبت‌شده · واحد: B / KB / MB / GB'
+        : (range === 'day' ? 'نمای ترافیک امروز · بازه ۵ دقیقه‌ای' : 'بازه ۵ دقیقه‌ای · داده‌های تکمیل‌شده');
+    }
+  }
+  window.__bkSyncHomeChartTitle = syncHomeChartTitle;
   document.getElementById('homeChartRange')?.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-hrange]'); if (!b) return;
     document.querySelectorAll('#homeChartRange button').forEach(function (x) { x.classList.toggle('on', x === b); });
-    var meta = document.getElementById('homeChartMeta');
-    var r = b.getAttribute('data-hrange');
-    if (meta) {
-      meta.textContent = r === 'month' ? 'نمای ترافیک ماه جاری · واحد: بایت / مگابایت / گیگابایت'
-        : (r === 'day' ? 'نمای ترافیک امروز · واحد: بایت / مگابایت / گیگابایت'
-        : 'روند ۲۴ ساعت گذشته · واحد: بایت / مگابایت / گیگابایت');
-    }
+    window.__bkHomeChartRange = b.getAttribute('data-hrange') || '24h';
+    syncHomeChartTitle(window.__bkHomeChartRange);
   });
 
   /* ---------- Boot ---------- */
   function v3Boot() {
     if (/usage|traffic/.test(location.hash)) loadTopConsumers();
-    if (/cores/.test(location.hash)) loadCores(true);
     window.addEventListener('hashchange', function () {
       if (/usage|traffic/.test(location.hash)) loadTopConsumers();
-      if (/cores/.test(location.hash)) loadCores(true);
     });
-    // Pre-fetch core update count silently for Dashboard "نیاز به توجه"
-    loadCores(true);
+    // Single lightweight read of cached update status (no outbound check on page load)
+    loadUpdates(true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', v3Boot);
   else v3Boot();

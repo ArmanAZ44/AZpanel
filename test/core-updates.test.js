@@ -272,3 +272,203 @@ test('BkCoreUpdater handles check, success, bad checksum, incompatible config, a
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('BkCoreUpdater handles tag without v prefix (cloudflared) and friendly network/rate-limit errors', async () => {
+  const dir = tmpDir('az-cf-nov-');
+  const binDir = path.join(dir, 'bin');
+  fs.mkdirSync(binDir, { recursive: true });
+  const cfName = fakeCloudflaredName();
+  const cfBin = path.join(binDir, os.platform() === 'win32' ? 'cloudflared.exe' : 'cloudflared');
+  fs.writeFileSync(cfBin, Buffer.from('OLD-CF'));
+  const newBin = Buffer.from('NEW-CF-2026-12-2');
+  const newSha = sha256Hex(newBin);
+  const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+  cfg.paths = { dataDir: dir, singboxBin: path.join(binDir, 'sb'), xrayBin: path.join(binDir, 'xr'), cloudflaredBin: cfBin };
+  let requestedUrls = [];
+  let mode = 'ok';
+  const hooks = {
+    getVersions: () => ({ cloudflared: '2025.11.0' }),
+    getCoreConfigPath: () => '',
+    restartSingleCore: async () => ({ ok: true })
+  };
+  const fetcher = async (u) => {
+    const s = String(u);
+    requestedUrls.push(s);
+    if (mode === 'ratelimit') {
+      const e = new Error('Request failed with status code 403');
+      e.response = { status: 403, headers: { 'x-ratelimit-remaining': '0' } };
+      throw e;
+    }
+    if (mode === 'offline') {
+      const e = new Error('getaddrinfo ENOTFOUND api.github.com');
+      e.code = 'ENOTFOUND';
+      throw e;
+    }
+    if (s.includes('/releases?per_page=15')) {
+      return { status: 200, data: JSON.stringify([{ tag_name: '2026.12.2', prerelease: false, draft: false, html_url: 'https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2', assets: [{ name: cfName, browser_download_url: `https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/${cfName}`, digest: `sha256:${newSha}` }] }]) };
+    }
+    if (s.includes('/releases/tags/2026.12.2')) {
+      return { status: 200, data: JSON.stringify({ tag_name: '2026.12.2', assets: [{ name: cfName, browser_download_url: `https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/${cfName}`, digest: `sha256:${newSha}` }] }) };
+    }
+    if (s.endsWith(cfName)) return { status: 200, data: newBin };
+    throw new Error('404 for unexpected url: ' + s);
+  };
+  try {
+    az.BkCoreUpdater.init(dir, cfg, hooks, { fetcher, runner: () => ({ status: 0, stdout: 'cloudflared version 2026.12.2' }) });
+    await az.BkCoreUpdater.checkAll();
+    const res = await az.BkCoreUpdater.install('cloudflared', '2026.12.2');
+    assert.equal(res.ok, true);
+    assert.ok(requestedUrls.some((u) => u.includes('/releases/tags/2026.12.2')));
+    assert.ok(!requestedUrls.some((u) => u.includes('/releases/tags/v2026.12.2')));
+    assert.deepEqual(fs.readFileSync(cfBin), newBin);
+
+    mode = 'ratelimit';
+    await az.BkCoreUpdater.checkAll();
+    const stRl = az.BkCoreUpdater.status(cfg, hooks);
+    assert.match(stRl.lastCheckError, /Rate Limit|محدودیت/);
+
+    mode = 'offline';
+    await az.BkCoreUpdater.checkAll();
+    const stOff = az.BkCoreUpdater.status(cfg, hooks);
+    assert.match(stOff.lastCheckError, /اینترنت/);
+  } finally {
+    az.BkCoreUpdater.stopScheduler();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('BkPanelUpdater handles check, success preserving dataDir, bad checksum, failed download, and rollback', async () => {
+  const { spawnSync } = require('node:child_process');
+  const root = tmpDir('az-panel-upd-');
+  const appDir = path.join(root, 'app');
+  const dataDir = path.join(root, 'data');
+  const stageSrc = path.join(root, 'pkg-src');
+  fs.mkdirSync(path.join(appDir, 'assets'), { recursive: true });
+  fs.mkdirSync(dataDir, { recursive: true });
+  fs.mkdirSync(path.join(stageSrc, 'assets'), { recursive: true });
+
+  const oldIndex = 'module.exports = { v: "1.0.0" };\n';
+  const newIndex = 'module.exports = { v: "1.2.0" };\n';
+  const badSyntaxIndex = 'module.exports = { v: ;\n';
+  fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({ name: 'az-panel', version: '1.0.0', repository: 'https://github.com/ArmanAZ44/AZpanel.git' }));
+  fs.writeFileSync(path.join(appDir, 'index.js'), oldIndex);
+  fs.writeFileSync(path.join(appDir, 'assets', 'keep.txt'), 'old-asset');
+  // Sensitive /data files MUST never be overwritten
+  const sentinelUsers = JSON.stringify({ users: [{ id: 'u1', name: 'Ali' }] });
+  fs.writeFileSync(path.join(dataDir, 'users.json'), sentinelUsers);
+  fs.writeFileSync(path.join(dataDir, 'settings.json'), '{"secret":"keep-me"}');
+
+  function makeTarball(indexContent, pkgVer, outName) {
+    const dir = path.join(root, 'tar-' + outName);
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ name: 'az-panel', version: pkgVer }));
+    fs.writeFileSync(path.join(dir, 'index.js'), indexContent);
+    fs.writeFileSync(path.join(dir, 'assets', 'keep.txt'), 'new-asset-' + pkgVer);
+    const outTar = path.join(root, outName + '.tar.gz');
+    const r = spawnSync('tar', ['-czf', outTar, '-C', dir, '.'], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr || 'tar failed');
+    return fs.readFileSync(outTar);
+  }
+
+  const goodTar = makeTarball(newIndex, '1.2.0', 'good');
+  const goodSha = sha256Hex(goodTar);
+  const badSyntaxTar = makeTarball(badSyntaxIndex, '1.3.0', 'badsyntax');
+  const badSyntaxSha = sha256Hex(badSyntaxTar);
+
+  let mode = 'good';
+  let restartedTo = '';
+  const fakeFetch = async (url) => {
+    const s = String(url);
+    if (s.includes('/releases?per_page=10')) {
+      if (mode === 'offline') { const e = new Error('ENOTFOUND'); e.code = 'ENOTFOUND'; throw e; }
+      if (mode === 'ratelimit') { const e = new Error('403'); e.response = { status: 403, headers: { 'x-ratelimit-remaining': '0' } }; throw e; }
+      const isBadSyn = mode === 'badsyntax';
+      const sha = isBadSyn ? badSyntaxSha : goodSha;
+      const ver = isBadSyn ? '1.3.0' : '1.2.0';
+      return {
+        status: 200,
+        data: JSON.stringify([
+          { tag_name: 'v2.0.0-beta.1', prerelease: true, draft: false, assets: [] },
+          {
+            tag_name: `v${ver}`, prerelease: false, draft: false,
+            html_url: `https://github.com/ArmanAZ44/AZpanel/releases/tag/v${ver}`,
+            assets: [
+              { name: `az-panel-v${ver}.tar.gz`, browser_download_url: `https://github.com/ArmanAZ44/AZpanel/releases/download/v${ver}/az-panel-v${ver}.tar.gz`, digest: `sha256:${sha}` },
+              { name: `az-panel-v${ver}.tar.gz.sha256`, browser_download_url: `https://github.com/ArmanAZ44/AZpanel/releases/download/v${ver}/az-panel-v${ver}.tar.gz.sha256` }
+            ]
+          }
+        ])
+      };
+    }
+    if (s.endsWith('.sha256')) return { status: 200, data: `${goodSha}  az-panel-v1.2.0.tar.gz\n` };
+    if (s.endsWith('.tar.gz')) {
+      if (mode === 'badsha') return { status: 200, data: Buffer.from('CORRUPT-TAR') };
+      if (mode === 'badsyntax') return { status: 200, data: badSyntaxTar };
+      if (mode === 'dlfail') { const e = new Error('ECONNRESET'); e.code = 'ECONNRESET'; throw e; }
+      return { status: 200, data: goodTar };
+    }
+    throw new Error('unexpected url: ' + s);
+  };
+
+  try {
+    // 1. Offline & rate limit error mapping
+    az.BkPanelUpdater.init(dataDir, { appDir, fetcher: fakeFetch, restartFn: async (v) => { restartedTo = v; } });
+    mode = 'offline';
+    const stOff = await az.BkPanelUpdater.check();
+    assert.match(stOff.lastCheckError, /اینترنت/);
+    mode = 'ratelimit';
+    const stRl = await az.BkPanelUpdater.check();
+    assert.match(stRl.lastCheckError, /Rate Limit|محدودیت/);
+
+    // 2. Stable semver ignores pre-release
+    mode = 'good';
+    const st = await az.BkPanelUpdater.check();
+    assert.equal(st.installed, '1.0.0');
+    assert.equal(st.latest, '1.2.0');
+    assert.equal(st.updateAvailable, true);
+
+    // 3. Bad checksum aborts without touching app files
+    mode = 'badsha';
+    const rBad = await az.BkPanelUpdater.install();
+    assert.equal(rBad.ok, false);
+    assert.match(rBad.error, /SHA-256/);
+    assert.equal(fs.readFileSync(path.join(appDir, 'index.js'), 'utf8'), oldIndex);
+
+    // 4. Failed download aborts safely
+    mode = 'dlfail';
+    const rDl = await az.BkPanelUpdater.install();
+    assert.equal(rDl.ok, false);
+    assert.match(rDl.error, /اینترنت/);
+    assert.equal(fs.readFileSync(path.join(appDir, 'index.js'), 'utf8'), oldIndex);
+
+    // 5. Invalid syntax in archive rejected before replace
+    mode = 'badsyntax';
+    await az.BkPanelUpdater.check();
+    const rSyn = await az.BkPanelUpdater.install();
+    assert.equal(rSyn.ok, false);
+    assert.match(rSyn.error, /نحو/);
+    assert.equal(fs.readFileSync(path.join(appDir, 'index.js'), 'utf8'), oldIndex);
+
+    // 6. Success replaces app files, triggers restart, preserves /data, and confirms health on re-init
+    mode = 'good';
+    await az.BkPanelUpdater.check();
+    const rOk = await az.BkPanelUpdater.install();
+    assert.equal(rOk.ok, true);
+    assert.equal(rOk.restarting, true);
+    assert.equal(restartedTo, '1.2.0');
+    assert.equal(fs.readFileSync(path.join(appDir, 'index.js'), 'utf8'), newIndex);
+    assert.equal(fs.readFileSync(path.join(appDir, 'assets', 'keep.txt'), 'utf8'), 'new-asset-1.2.0');
+    assert.equal(fs.readFileSync(path.join(dataDir, 'users.json'), 'utf8'), sentinelUsers);
+    assert.equal(fs.readFileSync(path.join(dataDir, 'settings.json'), 'utf8'), '{"secret":"keep-me"}');
+
+    // Simulate post-restart boot confirming pendingHealth
+    az.BkPanelUpdater.init(dataDir, { appDir, fetcher: fakeFetch });
+    const afterBoot = az.BkPanelUpdater.status();
+    assert.equal(afterBoot.installed, '1.2.0');
+    assert.equal(afterBoot.lastResult && afterBoot.lastResult.ok, true);
+    assert.match(afterBoot.lastResult.message, /1\.2\.0/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
