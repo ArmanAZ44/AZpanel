@@ -1,0 +1,17 @@
+node_modules
+.git
+.github
+.debug-data
+.debug-visual-*
+bk-data
+data
+bin
+*.exe
+*.log
+*.pem
+*.key
+*.env
+.env.*
+!.env.example
+test
+assets/banner.svg

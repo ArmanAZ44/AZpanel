@@ -1,0 +1,18 @@
+services:
+  azpanel:
+    build: .
+    container_name: azpanel
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:${PORT:-8080}"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - PORT=${PORT:-8080}
+      - BK_DATA_DIR=/data
+    volumes:
+      - az-data:/data
+
+volumes:
+  az-data:
