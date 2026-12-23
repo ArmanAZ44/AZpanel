@@ -1793,17 +1793,18 @@ async function allocatePorts(count = 1, options = {}) {
   const held = [];
   const ports = [];
   let attempts = 0;
+  let consecutiveErrors = 0;
 
   const bindOne = () => new Promise((resolve) => {
     const srv = net.createServer();
     srv.unref();
-    const onError = () => { try { srv.close(); } catch (_) {} resolve(null); };
+    const onError = (err) => { try { srv.close(); } catch (_) {} resolve({ error: err }); };
     srv.once('error', onError);
     srv.listen(0, '127.0.0.1', () => {
       srv.removeListener('error', onError);
       const address = srv.address();
       const port = typeof address === 'object' && address ? address.port : null;
-      if (!port) { try { srv.close(); } catch (_) {} return resolve(null); }
+      if (!port) { try { srv.close(); } catch (_) {} return resolve({ error: new Error('no ephemeral port assigned') }); }
       resolve({ srv, port });
     });
   });
@@ -1814,7 +1815,13 @@ async function allocatePorts(count = 1, options = {}) {
         throw new Error(`allocatePorts: could not find ${want} unique free port(s) after ${maxAttempts} attempts`);
       }
       const bound = await bindOne();
-      if (!bound) continue;
+      if (!bound || bound.error) {
+        if (++consecutiveErrors >= 10) {
+          throw new Error(`allocatePorts: loopback bind failed: ${bound && bound.error ? bound.error.message : 'unknown error'}`);
+        }
+        continue;
+      }
+      consecutiveErrors = 0;
       if (exclude.has(bound.port)) {
         await new Promise((resolve) => bound.srv.close(() => resolve()));
         continue;
