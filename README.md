@@ -8,7 +8,7 @@
 
 *One port. Many paths. A sleek multi-protocol proxy multiplexer and Persian-first management panel powered by `sing-box` 1.14 & `Xray-core` 26.*
 
-[![Version](https://img.shields.io/badge/version-2.0.1-5b8dd6?style=flat-square)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.2.0-5b8dd6?style=flat-square)](./CHANGELOG.md)
 [![CI](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%E2%89%A518-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![sing-box](https://img.shields.io/badge/sing--box-1.14.x-0ea5e9?style=flat-square)](https://github.com/SagerNet/sing-box)
@@ -51,12 +51,15 @@
 | :---: | :---: |
 | <img src="./assets/screenshots/protocols.png" alt="Protocols and Power" width="100%"> | <img src="./assets/screenshots/branding.png" alt="Branding and Live Preview" width="100%"> |
 
-| کانفیگ‌ها (Nodes) | سلامت و لاگ‌ها (Health & Logs) |
+| کانفیگ‌ها (Nodes) | مصرف ترافیک (Traffic) |
 | :---: | :---: |
-| <img src="./assets/screenshots/nodes.png" alt="Nodes List" width="100%"> | <img src="./assets/screenshots/health.png" alt="Health and Logs" width="100%"> |
+| <img src="./assets/screenshots/nodes.png" alt="Nodes List" width="100%"> | <img src="./assets/screenshots/usage.png" alt="Traffic Usage" width="100%"> |
 
 <div align="center">
-<img src="./assets/screenshots/login.png" alt="AZ Panel Login" width="68%">
+<table><tr>
+<td align="center" width="50%"><b>سلامت و لاگ‌ها (Health & Logs)</b><br><img src="./assets/screenshots/health.png" alt="Health and Logs" width="100%"></td>
+<td align="center" width="50%"><b>ورود امن (Login)</b><br><img src="./assets/screenshots/login.png" alt="AZ Panel Login" width="100%"></td>
+</tr></table>
 </div>
 
 </details>
@@ -264,6 +267,16 @@ AZpanel/
 </details>
 
 <details>
+<summary><b>معنی خطاهای <code>EOF</code> در <code>sing-box</code> و <code>http: Server closed</code> در <code>xray</code> چیست؟</b></summary>
+<br>
+این دو خط نشان‌دهنده کرش یا مشکل سرور نیستند:
+<ul>
+<li><code>xray ... splithttp: failed to serve HTTP for XHTTP &gt; http: Server closed</code> هنگام توقف یا ری‌لود تمیز Xray (دریافت <code>SIGTERM</code>) ثبت می‌شود. در نسخه <b>۲.۲.۰</b>، ری‌لودهای غیرضروری هنگام بی‌تغییربودن کانفیگ حذف شدند.</li>
+<li><code>sing-box ... inbound/vless[vless-reality-in*]: process connection from 127.0.0.1:*: EOF</code> معمولاً از بسته‌شدن زودهنگام اتصال/پروب محلی روی مالتی‌پلکسر است. از نسخه <b>۲.۲.۰</b> این خطوط عادی در شمارنده خطا و کارت «آخرین خطاها» فیلتر می‌شوند (اما در فیلتر «همه» لاگ همچنان قابل مشاهده‌اند) و پروب استارتاپ Reality دیگر اتصال خام جعلی باز نمی‌کند.</li>
+</ul>
+</details>
+
+<details>
 <summary><b>بعد از اجرا، sing-box با خطای <code>bind: address already in use</code> مدام ری‌استارت می‌شود؟</b></summary>
 <br>
 این باگ در نسخه <b>۲.۰.۱</b> برطرف شد؛ پیش‌تر تخصیص پورت‌های داخلی می‌توانست یک پورت را به دو Inbound بدهد (مثلاً <code>vless-reality-in</code> و <code>vless-grpc-in</code> روی یک پورت). کافی است پروژه را به آخرین نسخه به‌روزرسانی کنید (<code>git pull</code> یا آپدیت ایمیج) و دوباره اجرا کنید.
@@ -273,7 +286,7 @@ AZpanel/
 
 ### 📜 مجوز و ارتباط
 
-منتشرشده تحت مجوز [MIT](./LICENSE) — ساخته شده توسط [Arman Az](https://github.com/ArmanAZ44) · کانال تلگرام: [@ArmanAZPC](https://t.me/ArmanAZPC)
+منتشرشده تحت مجوز [MIT](./LICENSE) — ساخته شده توسط [Arman Az](https://github.com/ArmanAZ44) · کانال تلگرام: [@ArmanAZPC](https://t.me/ArmanAZPC) · [مرام‌نامه رفتار](./CODE_OF_CONDUCT.md)
 
 ---
 
@@ -317,6 +330,8 @@ Open `http://localhost:8080/az` (or `https://your.domain.com/az`).
 
 ### Troubleshooting
 
+- **`xray ... splithttp: failed to serve HTTP for XHTTP > http: Server closed`** — expected graceful shutdown log emitted by Xray-core on `SIGTERM` during reloads (not a crash). **v2.2.0** skips restarting Xray/sing-box whenever the generated config is unchanged and filters this benign message out of error counters.
+- **`sing-box ... inbound/vless[vless-reality-in*]: process connection from 127.0.0.1:*: EOF`** — benign aborted or unauthenticated local mux/probe connection. **v2.2.0** stops opening raw TCP probes against Reality inbounds on boot and filters benign `127.0.0.1` Reality `EOF` / `processed invalid connection` lines from error summaries while keeping raw entries visible under the **All** log filter.
 - **`sing-box ... bind: address already in use` restart loop** — fixed in **v2.0.1** (two internal inbounds could receive the same loopback port). Update to the latest release and restart; no manual config change is needed.
 
 ### Development & Testing

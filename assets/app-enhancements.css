@@ -266,3 +266,185 @@ html[data-theme="light"] .az-enhance-toolbar {
 .azu-select input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .azu-select input:disabled + span { opacity: .3; cursor: not-allowed; }
 .azu-name { gap: 6px; }
+
+
+/* ==========================================================================
+   V2.2 PRECISION VISUAL ELEVATION
+   Refined specular glass depth, glowing active nav rail, tabular numerals,
+   subtle live pulse, protocol-aware hover accents, and dual-theme crispness.
+   ========================================================================== */
+@keyframes azLivePulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 45%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ok) 0%, transparent); }
+}
+
+.az-dot.ok {
+  animation: azLivePulse 2.6s ease-in-out infinite;
+}
+
+/* Specular top highlight + ambient depth on main surfaces */
+.az-card,
+.az-hero,
+.az-stat,
+.node-item-card,
+.az-quick-item,
+.az-sys-card {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent),
+    0 12px 32px -24px rgba(0, 0, 0, .72);
+}
+
+html[data-theme="light"] .az-card,
+html[data-theme="light"] .az-hero,
+html[data-theme="light"] .az-stat,
+html[data-theme="light"] .node-item-card,
+html[data-theme="light"] .az-quick-item,
+html[data-theme="light"] .az-sys-card {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .9),
+    0 1px 2px rgba(15, 23, 42, .04),
+    0 10px 26px -18px rgba(15, 23, 42, .12);
+}
+
+/* Elevated Hero card with refined ambient glow */
+.az-hero {
+  position: relative;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--line));
+  background:
+    radial-gradient(620px 260px at 88% -20%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 68%),
+    radial-gradient(460px 220px at 8% 120%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 70%),
+    var(--surface);
+}
+
+.az-hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 14%;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 85%, #ffffff), transparent);
+  opacity: .75;
+  pointer-events: none;
+}
+
+/* Crisp glowing rail indicator for active sidebar item */
+.az-nav-item {
+  position: relative;
+}
+
+.az-nav-item.active {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--accent) 7%, transparent));
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.az-nav-item.active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1px;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+
+/* Tabular numeric precision across KPIs, stats, and badges */
+.az-stat-v,
+.azh-fact-v,
+.az-nav-count,
+.az-node-lat,
+.az-orb-val,
+.az-sys-top b,
+.bku-card-v {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Elevated KPI & quick-access hover choreography */
+.az-stat,
+.az-quick-item,
+.az-switch-card,
+.node-item-card {
+  transition: transform .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease), background-color .18s var(--ease);
+}
+
+.az-stat:hover,
+.az-quick-item:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--line-2));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 8%, transparent),
+    0 18px 36px -24px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+
+.az-switch-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line-2));
+}
+
+.az-switch-card:has(input:checked) {
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--line));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 7%, var(--surface-2)), var(--surface-2));
+}
+
+/* Subtle top-accent hover on node cards */
+.node-item-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line-2));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 8%, transparent),
+    0 16px 34px -24px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Engine-distinct pills inside Health Error Cards */
+.azh-err-line {
+  padding: 7px 9px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--bad) 18%, var(--line));
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+}
+
+.azh-err-eng[data-eng="sing-box"] {
+  color: #38bdf8;
+  border-color: rgba(56, 189, 248, .32);
+  background: rgba(56, 189, 248, .12);
+}
+
+.azh-err-eng[data-eng="xray"] {
+  color: #a78bfa;
+  border-color: rgba(167, 139, 250, .32);
+  background: rgba(167, 139, 250, .12);
+}
+
+/* Health probe table alignment (fix RTL + LTR latency column jam) */
+.azh-table th:nth-child(2),
+.azh-table td:nth-child(2),
+.azh-table th:nth-child(3),
+.azh-table td:nth-child(3),
+.azh-table th:nth-child(4),
+.azh-table td:nth-child(4) {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.azh-table td:nth-child(3) {
+  unicode-bidi: isolate;
+}
+
+/* Primary button subtle polish */
+.az-btn--primary {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .24),
+    0 10px 24px -12px color-mix(in srgb, var(--accent) 85%, transparent);
+}
+
+.az-btn--primary:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .3),
+    0 14px 28px -12px color-mix(in srgb, var(--accent) 92%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .az-dot.ok { animation: none !important; }
+  .az-stat:hover, .az-quick-item:hover, .node-item-card:hover { transform: none !important; }
+}

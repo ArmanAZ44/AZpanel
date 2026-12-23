@@ -2799,7 +2799,8 @@ window.BkJalaliPicker = function (opts) {
     var box = $('azhSystem'); if (!box || !sys) return;
     var pct = sys.mem ? Math.min(100, Math.max(0, sys.mem.pct || 0)) : 0;
     var memTone = pct >= 85 ? 'bad' : (pct >= 70 ? 'warn' : 'ok');
-    var loadStr = (Array.isArray(sys.load) && sys.load.length) ? (' · Load: ' + faNum(Number(sys.load[0] || 0).toFixed(2))) : '';
+    var loads = Array.isArray(sys.loadAvg) ? sys.loadAvg : (Array.isArray(sys.load) ? sys.load : []);
+    var loadStr = loads.length ? (' · Load: ' + faNum(Number(loads[0] || 0).toFixed(2))) : '';
     box.innerHTML =
       '<div class="az-sys-card">' +
         '<div class="az-sys-top"><span>مصرف رم سرور</span><b dir="ltr">' + faNum(pct) + '%</b></div>' +
@@ -2826,18 +2827,21 @@ window.BkJalaliPicker = function (opts) {
     box.classList.toggle('is-advice-only', !list.length);
     box.innerHTML = html;
   }
+  function isBenignLogLine(text) {
+    return /is deprecated|Please migrate|transport\/internet\/splithttp:\s*failed to serve HTTP for XHTTP\s*>\s*http:\s*Server closed|inbound\/vless\[vless-reality-in(?:-\d+)?\]:\s*process connection from 127\.0\.0\.1:\d+:\s*(?:EOF|connection reset by peer|TLS handshake:\s*REALITY:\s*processed invalid connection)/i.test(String(text || ''));
+  }
   function renderEngineErrors(d) {
     var box = $('azhEngineErrors'); if (!box) return;
     var ee = (d && d.checks && d.checks.engineErrors) || {};
     var items = [];
     (ee.singbox || []).slice(-4).forEach(function (l) { items.push({ eng: 'sing-box', text: l }); });
     (ee.xray || []).slice(-4).forEach(function (l) { items.push({ eng: 'xray', text: l }); });
-    items = items.filter(function (it) { return !/deprecated|Please migrate|processed invalid connection/i.test(it.text); });
+    items = items.filter(function (it) { return !isBenignLogLine(it.text); });
     if (!items.length) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
-    box.innerHTML = '<div class="azh-errors-head"><b>آخرین خطاهای موتورها</b><small>خطوط تکراری/بی‌اهمیت حذف شده‌اند</small></div>' +
+    box.innerHTML = '<div class="azh-errors-head"><b>آخرین خطاهای موتورها</b><small>خطوط ری‌لود عادی و پروب‌های لغوشده فیلتر شده‌اند</small></div>' +
       items.slice(-5).map(function (it) {
-        return '<div class="azh-err-line"><span class="azh-err-eng">' + escapeHtml(it.eng) + '</span><code dir="ltr">' + escapeHtml(String(it.text).slice(0, 260)) + '</code></div>';
+        return '<div class="azh-err-line"><span class="azh-err-eng" data-eng="' + escapeHtml(it.eng) + '">' + escapeHtml(it.eng) + '</span><code dir="ltr">' + escapeHtml(String(it.text).slice(0, 260)) + '</code></div>';
       }).join('');
   }
   function pill(ok, text) {
@@ -2883,13 +2887,13 @@ window.BkJalaliPicker = function (opts) {
       return;
     }
     var filtered = lastLogLines.filter(function (line) {
-      if (logLevel === 'err') return /FATAL|ERROR|panic|failed/i.test(line);
-      if (logLevel === 'warn') return /WARN|FATAL|ERROR|panic|failed/i.test(line);
+      if (logLevel === 'err') return /FATAL|ERROR|panic|failed/i.test(line) && !isBenignLogLine(line);
+      if (logLevel === 'warn') return /WARN|FATAL|ERROR|panic|failed/i.test(line) && !isBenignLogLine(line);
       return true;
     });
     if (!filtered.length) { box.textContent = 'موردی با این فیلتر پیدا نشد.'; return; }
     box.innerHTML = filtered.map(function (line) {
-      var cls = /FATAL|ERROR|panic|failed/i.test(line) ? 'err' : (/WARN/i.test(line) ? 'warn' : (/INFO/i.test(line) ? 'info' : ''));
+      var cls = (!isBenignLogLine(line) && /FATAL|ERROR|panic|failed/i.test(line)) ? 'err' : ((!isBenignLogLine(line) && /WARN/i.test(line)) ? 'warn' : (/INFO/i.test(line) ? 'info' : ''));
       return cls ? '<span class="' + cls + '">' + escapeHtml(line) + '</span>' : escapeHtml(line);
     }).join('\n');
     box.scrollTop = box.scrollHeight;

@@ -2,6 +2,21 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [2.2.0] — 2026-12-23
+
+### Bug Fixes & Engine Stability
+- **Diagnosed & silenced benign reload / probe log noise (`bkIsBenignEngineLog`)** across stdout mirroring, `/api/logs` error counters, `/api/health` engine error cards, and the Health UI log filters:
+  - `xray ... splithttp: failed to serve HTTP for XHTTP > http: Server closed` — Xray-core's normal `http.ErrServerClosed` message on `SIGTERM` during graceful reload or shutdown.
+  - `sing-box ... inbound/vless[vless-reality-in*]: process connection from 127.0.0.1:*: EOF` / `connection reset by peer` / `REALITY: processed invalid connection` — canceled or unauthenticated local mux probes; real bind, auth, TLS, and runtime errors still surface immediately.
+- **Skip-unchanged live reloads** — `SingBoxEngine.reload()` and `XrayEngine.reload()` now compare the newly rendered JSON config against the running config on disk and skip sending `SIGTERM` when nothing changed (eliminating unnecessary XHTTP connection drops and `http: Server closed` log entries). Manual restarts pass `{ force: true }`.
+- **Clean Reality inbound readiness check** — `_probeInbounds()` now verifies Reality inbounds from `sing-box`'s own `tcp server started at 127.0.0.1:<port>` startup log line instead of opening raw sockets without a TLS ClientHello (eliminating 4 fake `REALITY: processed invalid connection` errors on every boot/reload).
+- **Fixed `sys.loadAvg` mismatch in Health UI** — the panel previously read `sys.load` instead of `sys.loadAvg`, hiding live CPU load averages.
+- **Faster recovery from transient GeoIP errors** — failed/fallback server location lookups retry after 1 minute instead of caching `Global` for 30 minutes.
+
+### Visual Craft & GitHub Polish
+- **Elevated V2.2 panel UI** — added specular top-edge glass highlights, ambient hero glow, glowing active sidebar rail indicator, subtle pulsing live status dots, tabular numerals across KPIs/counters, protocol-aware hover states, color-coded engine badges (`sing-box` cyan / `xray` violet) in the Health error card, and crisp dual-theme shadows (respecting `prefers-reduced-motion`).
+- Added Traffic Usage screenshot (`assets/screenshots/usage.png`), refreshed live screenshots for all views, updated README troubleshooting & version badge, and added tests for benign log filtering and skip-unchanged engine reloads.
+
 ## [2.1.1] — 2026-12-23
 
 ### Features

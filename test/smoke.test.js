@@ -484,3 +484,62 @@ test('HTTP panel auth, owner protections, Jalali API validation, and security gu
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('bkIsBenignEngineLog filters expected shutdown/probe noise without hiding real errors', () => {
+  assert.equal(
+    az.bkIsBenignEngineLog('2026/12/23 15:08:21.528325 [Error] transport/internet/splithttp: failed to serve HTTP for XHTTP > http: Server closed'),
+    true
+  );
+  assert.equal(
+    az.bkIsBenignEngineLog('+0000 2026-12-23 15:16:57 ERROR [1598448406 262ms] inbound/vless[vless-reality-in-2]: process connection from 127.0.0.1:46260: EOF'),
+    true
+  );
+  assert.equal(
+    az.bkIsBenignEngineLog('+0000 2026-12-23 15:16:57 ERROR [123 200ms] inbound/vless[vless-reality-in]: process connection from 127.0.0.1:50000: TLS handshake: REALITY: processed invalid connection'),
+    true
+  );
+  assert.equal(az.bkIsBenignEngineLog('FATAL[0000] start service: bind: address already in use'), false);
+  assert.equal(az.bkIsBenignEngineLog('ERROR inbound/vless[vless-reality-in]: authentication failed'), false);
+  assert.equal(az.bkIsBenignEngineLog('2026/12/23 15:00:00 [Error] app/proxyman/inbound: failed to listen on port'), false);
+});
+
+test('XrayEngine.reload and SingBoxEngine.reload skip restart when config is unchanged', () => {
+  const dir = tmpDataDir('az-reload-');
+  try {
+    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+    cfg.paths = {
+      dataDir: dir,
+      xrayBin: path.join(dir, 'xray'),
+      xrayConfig: path.join(dir, 'xray.json'),
+      singboxBin: path.join(dir, 'sing-box'),
+      singboxConfig: path.join(dir, 'sing-box.json'),
+      certPath: path.join(dir, 'cert.pem'),
+      keyPath: path.join(dir, 'key.pem')
+    };
+    fs.writeFileSync(cfg.paths.xrayBin, 'stub');
+    fs.writeFileSync(cfg.paths.singboxBin, 'stub');
+
+    az.BkSettings.init(dir, cfg);
+    const stateManager = { state: { uuid: '11111111-2222-4333-8444-555555555555' }, save() {} };
+
+    let killed = 0;
+    const xr = new az.XrayEngine(cfg, stateManager, { xhttp: 45123 });
+    xr.running = () => true;
+    xr.process = { kill() { killed++; } };
+    fs.writeFileSync(cfg.paths.xrayConfig, JSON.stringify(xr.buildConfig(), null, 2), 'utf8');
+    assert.equal(xr.reload(), true);
+    assert.equal(killed, 0, 'Xray must not restart when config JSON is unchanged');
+
+    let sbKilled = 0;
+    const sb = new az.SingBoxEngine(cfg, stateManager, { vlessWs: 45124 });
+    sb.running = () => true;
+    sb.process = { kill() { sbKilled++; } };
+    sb.generateRealityKeys = () => {};
+    sb.validateAndSanitize = (c) => c;
+    fs.writeFileSync(cfg.paths.singboxConfig, JSON.stringify(sb.buildJsonConfig(), null, 2), 'utf8');
+    assert.equal(sb.reload(), true);
+    assert.equal(sbKilled, 0, 'sing-box must not restart when config JSON is unchanged');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
