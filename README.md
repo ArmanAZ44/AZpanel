@@ -342,4 +342,4 @@ npm test                # Run built-in node:test unit & security test suite
 
 ### License & Links
 
-Released under the [MIT License](./LICENSE). Maintained by **Arman Az** ([@ArmanAZ44](https://github.com/ArmanAZ44)) · Telegram: [@ArmanAZPC](https://t.me/ArmanAZPC)
+Released under the [MIT License](./LICENSE). Maintained by **Arman Az** ([@ArmanAZ44](https://github.com/ArmanAZ44)) · Telegram: [@ArmanAZPC](https://t.me/ArmanAZPC) · [Code of Conduct](./CODE_OF_CONDUCT.md)
