@@ -102,8 +102,9 @@
 
 | ویژگی | توضیح |
 | :--- | :--- |
-| **مالتی‌پلکسر تک‌پورت** | تمام پروتکل‌های Reality، WebSocket، HTTPUpgrade، gRPC، XHTTP و پنل وب روی **یک پورت عمومی** مسیریابی می‌شوند. |
+| **مالتی‌پلکسر تک‌پورت** | تمام پروتکل‌های Reality، WebSocket، gRPC، XHTTP و پنل وب روی **یک پورت عمومی** مسیریابی می‌شوند. |
 | **Reality Mesh ×4** | اجرای هم‌زمان تا ۶ مقصد مستقل TLS 1.3 + HTTP/2 با `shortId` و uTLS اختصاصی (پیش‌فرض: Microsoft، Samsung، Apple، Google). |
+| **نام‌گذاری هوشمند ساب** | نام ساب به‌صورت «پرچم کشور سرور + AZ + تگ کاربر» و نام کانفیگ‌ها بدون نام پروتکل ساخته می‌شود. |
 | **مدیریت کامل کاربران** | ساخت، ویرایش، انتخاب گروهی، سهمیه حجمی، تقویم شمسی (جلالی)، چرخش رمز و قطع آنی اتصال‌ها روی تمام پروتکل‌ها. |
 | **پورتال اختصاصی کاربر** | داشبورد فارسی و ریسپانسیو (`/u/:token`) با گیج دایره‌ای حجم و زمان، تم‌های آماده، QR آفلاین و ایمپورت یک‌کلیک. |
 | **تنظیمات زنده (Zero-Restart)** | روشن/خاموش‌کردن پروتکل‌ها، تغییر مسیرها، TLS Fragment، DNS، Routing، Clean IPها و برندینگ بدون ری‌استارت نود. |
@@ -121,7 +122,7 @@ flowchart LR
     M -->|"SNI Match (Reality)"| R["sing-box Reality Mesh ×4"]
     M -->|"ALPN h2 (gRPC)"| G["sing-box VLESS-gRPC"]
     M -->|"TLS Terminator"| H["Internal HTTPS / H2 Router"]
-    H -->|"WS / HTTPUpgrade"| S["sing-box Inbounds"]
+    H -->|"WS"| S["sing-box Inbounds"]
     H -->|"XHTTP Streaming"| X["Xray-core 26"]
     H -->|"پنل / اشتراک"| P["Express Web Panel & API"]
     R --> O["Direct Outbound"]
@@ -141,7 +142,6 @@ flowchart LR
 | **VLESS-REALITY** (×4 SNI) | `sing-box` | TCP + Vision + TLS 1.3 | ✅ فعال |
 | **VLESS-XHTTP-TLS** | `Xray-core` | XHTTP (`packet-up` / `xmux`) | ✅ فعال |
 | **VLESS-WS-TLS / VMess-WS-TLS / Trojan-WS-TLS** | `sing-box` | WebSocket + TLS (CDN-ready) | ✅ فعال |
-| **VLESS / VMess / Trojan HTTPUpgrade-TLS** | `sing-box` | HTTPUpgrade + TLS | ✅ فعال |
 | **VLESS-gRPC-TLS** | `sing-box` | gRPC (ALPN `h2`) | ✅ فعال |
 | Shadowsocks / ShadowTLS / UDP Tunnels | — | کلید مشترک / نیازمند پورت UDP | 🔒 غیرفعال (سیاست امنیتی) |
 
@@ -283,13 +283,14 @@ AZpanel/
 
 ### Overview
 
-**AZ Panel** is a self-contained, single-port multi-protocol proxy multiplexer and web management panel built on **Node.js**, **`sing-box` 1.14**, and **`Xray-core` 26**. It routes **Reality Mesh (×4 SNI)**, **VLESS-XHTTP-TLS**, **WebSocket-TLS**, **HTTPUpgrade-TLS**, **gRPC-TLS**, and the full admin/subscriber web UI through a single public port — with zero external database required.
+**AZ Panel** is a self-contained, single-port multi-protocol proxy multiplexer and web management panel built on **Node.js**, **`sing-box` 1.14**, and **`Xray-core` 26**. It routes **Reality Mesh (×4 SNI)**, **VLESS-XHTTP-TLS**, **WebSocket-TLS**, **gRPC-TLS**, and the full admin/subscriber web UI through a single public port — with zero external database required.
 
 ### Highlights
 
 - **Single-port TCP/TLS/H2 multiplexer** with packet-reassembled ClientHello SNI & ALPN parsing.
 - **Reality Mesh (×4 default SNI targets)** — `www.microsoft.com`, `www.samsung.com`, `www.apple.com`, and `dl.google.com` (all live-verified end-to-end against `sing-box` 1.14.4).
 - **Per-user revocable protocols only** — instant socket termination and engine reload when quota expires, deadline passes, or an account is disabled.
+- **Flag-based subscription naming** — subscription titles use the server country flag + brand + user tag (e.g. `🇩🇪 AZ Ali`), and node names stay free of protocol names (`🇩🇪 AZ Ali 01`). Override detection with `SERVER_FLAG` / `SERVER_COUNTRY` if needed.
 - **Persian-first RTL Admin Panel & Subscriber Portal** (`/u/:token`) with circular usage/expiry gauges, Jalali calendar picker, bulk user actions, 8 themes, offline SVG QR generation, and one-click app imports.
 - **Live Zero-Restart Configuration** — toggle protocols, tune TLS fragmentation, DNS, routing, clean CDN hosts, custom nodes, branding, and custom transport paths live.
 - **Real End-to-End Self-Test** — launches `sing-box` / `Xray` as actual clients against your public port and reports real HTTP 204 latency per config.

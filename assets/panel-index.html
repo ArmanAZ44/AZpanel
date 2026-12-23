@@ -268,7 +268,6 @@
                 <div class="az-proto-snap off"><span>Reality Vision</span><b>—</b></div>
                 <div class="az-proto-snap off"><span>VLESS XHTTP</span><b>—</b></div>
                 <div class="az-proto-snap off"><span>WS TLS</span><b>—</b></div>
-                <div class="az-proto-snap off"><span>HTTPUpgrade</span><b>—</b></div>
                 <div class="az-proto-snap off"><span>gRPC TLS</span><b>—</b></div>
                 <div class="az-proto-snap off"><span>TLS Fragment</span><b>—</b></div>
               </div>
@@ -468,7 +467,6 @@
                 <button type="button" class="az-chipbtn" data-proto="VMESS">VMess</button>
                 <button type="button" class="az-chipbtn" data-proto="TROJAN">Trojan</button>
                 <button type="button" class="az-chipbtn" data-proto="WS">WS</button>
-                <button type="button" class="az-chipbtn" data-proto="HTTPUPGRADE">HTTPUpgrade</button>
                 <button type="button" class="az-chipbtn" data-proto="GRPC">gRPC</button>
                 <button type="button" class="az-chipbtn" data-proto="XHTTP">XHTTP</button>
                 <button type="button" class="az-chipbtn" data-proto="CUSTOM">دستی</button>
@@ -667,7 +665,7 @@
                   <input type="text" id="azpTlsSni" dir="ltr" placeholder="example.com">
                 </div>
                 <div class="az-field">
-                  <label>بازنویسی هدر Host (WS/HU/XHTTP)</label>
+                  <label>بازنویسی هدر Host (WS/XHTTP)</label>
                   <input type="text" id="azpTlsHost" dir="ltr" placeholder="example.com">
                 </div>
                 <div class="az-field">
@@ -740,7 +738,7 @@
               <div class="az-subsec">
                 <div class="az-subsec-head">
                   <h4>آی‌پی‌های تمیز CDN / دامنه‌های کمکی (Multi-Host Cloning)</h4>
-                  <small>برای هر آدرس، از کانفیگ‌های TLS (WS / HU / XHTTP / gRPC) یک نسخه اضافه با حفظ SNI اصلی ساخته می‌شود.</small>
+                  <small>برای هر آدرس، از کانفیگ‌های TLS (WS / XHTTP / gRPC) یک نسخه اضافه با حفظ SNI اصلی ساخته می‌شود.</small>
                 </div>
                 <div id="azpCleanHostsList" class="az-repeat-list"></div>
                 <div class="az-add-row">
@@ -804,7 +802,7 @@
               </div>
 
               <div class="az-subsec">
-                <div class="az-subsec-head"><h4>Multiplex (WS / HTTPUpgrade) و سوکت سرور</h4></div>
+                <div class="az-subsec-head"><h4>Multiplex (WS) و سوکت سرور</h4></div>
                 <div class="az-form-grid">
                   <div class="az-field">
                     <label>پروتکل Mux</label>
@@ -885,9 +883,6 @@
                 <div class="az-field"><label>مسیر VLESS WebSocket</label><input type="text" id="azpPathVlessWs" dir="ltr" placeholder="/my-vless-ws" autocomplete="off"></div>
                 <div class="az-field"><label>مسیر VMess WebSocket</label><input type="text" id="azpPathVmessWs" dir="ltr" placeholder="/my-vmess-ws" autocomplete="off"></div>
                 <div class="az-field"><label>مسیر Trojan WebSocket</label><input type="text" id="azpPathTrojanWs" dir="ltr" placeholder="/my-trojan-ws" autocomplete="off"></div>
-                <div class="az-field"><label>مسیر VLESS HTTPUpgrade</label><input type="text" id="azpPathVlessHu" dir="ltr" placeholder="/my-vless-hu" autocomplete="off"></div>
-                <div class="az-field"><label>مسیر VMess HTTPUpgrade</label><input type="text" id="azpPathVmessHu" dir="ltr" placeholder="/my-vmess-hu" autocomplete="off"></div>
-                <div class="az-field"><label>مسیر Trojan HTTPUpgrade</label><input type="text" id="azpPathTrojanHu" dir="ltr" placeholder="/my-trojan-hu" autocomplete="off"></div>
                 <div class="az-field"><label>مسیر VLESS XHTTP (Xray)</label><input type="text" id="azpPathXhttp" dir="ltr" placeholder="/my-xhttp" autocomplete="off"></div>
                 <div class="az-field"><label>نام سرویس gRPC</label><input type="text" id="azpPathGrpc" dir="ltr" placeholder="my-grpc-service" autocomplete="off"></div>
               </div>
@@ -937,7 +932,7 @@
                   <div class="az-field"><label>نام برند / سرویس</label><input type="text" id="azbBrandName" placeholder="AZ"></div>
                   <div class="az-field"><label>عنوان تب مرورگر پنل</label><input type="text" id="azbPanelTitle" placeholder="AZ | پنل مدیریت"></div>
                   <div class="az-field az-col-2"><label>شعار / توضیح کوتاه پنل</label><input type="text" id="azbPanelTagline" placeholder="مدیریت حرفه‌ای و بدون محدودیت"></div>
-                  <div class="az-field"><label>عنوان صفحه ساب (خالی = برند · نام کاربر)</label><input type="text" id="azbSubTitle" placeholder="خودکار"></div>
+                  <div class="az-field"><label>عنوان صفحه ساب (خالی = پرچم · برند · نام کاربر)</label><input type="text" id="azbSubTitle" placeholder="خودکار"></div>
                   <div class="az-field"><label>بازه آپدیت ساب (ساعت)</label><input type="number" id="azbUpdateInterval" min="1" max="168" dir="ltr" value="12"></div>
                   <div class="az-field"><label>زیرعنوان صفحه ساب</label><input type="text" id="azbSubSubtitle" placeholder="اشتراک اختصاصی پرسرعت"></div>
                   <div class="az-field"><label>حرف یا ایموجی لوگو</label><input type="text" id="azbLogoText" maxlength="6" placeholder="AZ یا ⚡"></div>
@@ -966,8 +961,9 @@
                 <div class="az-form-grid">
                   <div class="az-field az-col-2">
                     <label>قالب اسم ساب در اپلیکیشن‌ها (<code>Profile-Title</code> در v2rayNG / Hiddify / Clash)</label>
-                    <input type="text" id="azbSubTitleTpl" dir="ltr" placeholder="{brand} · {user} | {remaining} · {days}">
+                    <input type="text" id="azbSubTitleTpl" dir="ltr" placeholder="{flag} {brand} {user}">
                     <div class="az-preset-row">
+                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{flag}">{flag}</button>
                       <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{brand}">{brand}</button>
                       <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{user}">{user}</button>
                       <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{subName}">{subName}</button>
@@ -982,8 +978,9 @@
                   <div class="az-field"><label>قالب نام فایل دانلود اشتراک</label><input type="text" id="azbSubFileTpl" dir="ltr" placeholder="{brand}-{user}"></div>
                   <div class="az-field az-col-2">
                     <label>قالب نام زنده کانفیگ‌ها (Remark Template)</label>
-                    <input type="text" id="azbRemarkTpl" dir="ltr" placeholder="{type} · {brand} · {user} | {remaining} · {days}">
+                    <input type="text" id="azbRemarkTpl" dir="ltr" placeholder="{flag} {brand} {user} {index}">
                     <div class="az-preset-row">
+                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{flag}">{flag}</button>
                       <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{type}">{type}</button>
                       <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{index}">{index}</button>
                       <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{prefix}">{prefix}</button>

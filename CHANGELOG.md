@@ -2,6 +2,19 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [2.1.0] — 2026-12-23
+
+### Breaking Changes
+- **Removed HTTPUpgrade completely** — VLESS/VMess/Trojan HTTPUpgrade toggles, paths, sing-box inbounds, link generators, routing rules, Clash/sing-box/Xray export paths, traffic buckets, panel controls and environment variables (`ENABLE_HTTPUPGRADE`, `ENABLE_VMESS_HTTPUPGRADE`, `ENABLE_TROJAN_HTTPUPGRADE`) are gone. Custom nodes that use `type=httpupgrade` are rejected, and saved settings with old HTTPUpgrade keys are sanitized on load.
+
+### Features
+- **Flag-based subscription naming** — the server's country flag is detected automatically (freeipapi with a Cloudflare trace fallback, persisted in state; override with `SERVER_FLAG` or `SERVER_COUNTRY`) and exposed as the new `{flag}` placeholder.
+- **New default naming** — subscription title (`Profile-Title` / portal title) is now `{flag} {brand} {user}` (e.g. `🇩🇪 AZ Ali`) and node remarks default to `{flag} {brand} {user} {index}` (e.g. `🇩🇪 AZ Ali 01`), so protocol names no longer appear in subscriptions or the subscriber portal. Legacy default templates in existing `settings.json` files are migrated automatically.
+- **Cleaner subscriber portal** — protocol-family chips and per-config protocol badges were removed from the public subscription page; configs are listed only by their live names.
+
+### Tests
+- Added coverage for HTTPUpgrade removal/migration (settings, links, Clash/sing-box output, custom-node parsing) and flag-based subscription/node naming.
+
 ## [2.0.1] — 2026-12-23
 
 ### Bug Fixes

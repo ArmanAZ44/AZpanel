@@ -53,21 +53,18 @@
     var presets = {
       balanced: {
         reality: true, vlessXhttp: true, vlessWsTls: true, vmessWsTls: true,
-        trojanWsTls: true, vlessHttpUpgrade: true, vmessHttpUpgrade: true,
-        trojanHttpUpgrade: true, vlessGrpcTls: true, vlessWs: true, vmessWs: true,
+        trojanWsTls: true, vlessGrpcTls: true, vlessWs: true, vmessWs: true,
         trojanWs: true, vlessGrpc: true
       },
       compatibility: {
         reality: true, vlessXhttp: true, vlessWsTls: true, vmessWsTls: true,
-        trojanWsTls: true, vlessHttpUpgrade: true, vmessHttpUpgrade: true,
-        trojanHttpUpgrade: true, vlessGrpcTls: true, vlessWs: true, vmessWs: true,
+        trojanWsTls: true, vlessGrpcTls: true, vlessWs: true, vmessWs: true,
         trojanWs: true, vlessGrpc: true
       },
       stealth: {
-        reality: true, vlessXhttp: true, vlessWsTls: true, vlessHttpUpgrade: true,
+        reality: true, vlessXhttp: true, vlessWsTls: true,
         vlessGrpcTls: true, vlessWs: false, vmessWs: false, trojanWs: false,
-        vlessGrpc: false, vmessWsTls: false, trojanWsTls: false,
-        vmessHttpUpgrade: false, trojanHttpUpgrade: false
+        vlessGrpc: false, vmessWsTls: false, trojanWsTls: false
       }
     };
     var p = presets[name];

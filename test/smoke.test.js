@@ -62,6 +62,117 @@ test('BkSettings honors REALITY_TARGETS and uses verified default targets', () =
   }
 });
 
+test('HTTPUpgrade protocols are fully removed from defaults, links, settings and engine config', () => {
+  const dir = tmpDataDir('az-nohu-');
+  try {
+    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+    cfg.domain = 'panel.example.com';
+    cfg.publicPort = 26139;
+    cfg.paths = { dataDir: dir, certPath: path.join(dir, 'none.pem'), keyPath: path.join(dir, 'none.pem'), singboxBin: path.join(dir, 'missing-sing-box') };
+    az.BkSettings.init(dir, cfg);
+
+    const defs = az.BkSettings.defaults(cfg);
+    for (const k of ['vlessHttpUpgrade', 'vmessHttpUpgrade', 'trojanHttpUpgrade']) {
+      assert.equal(k in defs.protocols.enable, false);
+      assert.equal(k in defs.protocols.paths, false);
+      assert.equal(k in cfg.enable, false);
+    }
+
+    // Legacy settings.json (old templates + HTTPUpgrade toggles) is migrated on load.
+    fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({
+      v: 1,
+      branding: {
+        subTitleTemplate: '{brand} · {user} | {remaining} · {days}',
+        remarkTemplate: '{type} · {brand} · {user} | {remaining} · {days}'
+      },
+      protocols: { enable: { vlessHttpUpgrade: true, vmessHttpUpgrade: true, trojanHttpUpgrade: true } }
+    }), 'utf8');
+    az.BkSettings.init(dir, cfg);
+    const branding = az.BkSettings.getBranding();
+    assert.equal(branding.subTitleTemplate, '{flag} {brand} {user}');
+    assert.equal(branding.remarkTemplate, '{flag} {brand} {user} {index}');
+    assert.equal('vlessHttpUpgrade' in az.BkSettings.getProtocols().enable, false);
+
+    const state = {
+      uuid: '11111111-2222-4333-8444-555555555555',
+      realityPublicKey: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ',
+      realityPrivateKey: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ',
+      realityShortIds: ['a1b2c3d4', 'b2c3d4e5', 'c3d4e5f6', 'd4e5f607'],
+      realityShortId: 'a1b2c3d4'
+    };
+    const lg = new az.LinkGenerator(cfg, state, 'panel.example.com');
+    const nodes = lg.getAllNodes({ compat: 'full', allowLocalHostLinks: true });
+    assert.ok(nodes.length > 0);
+    for (const n of nodes) {
+      assert.equal(/httpupgrade/i.test(String(n.type || '')), false);
+      assert.equal(/httpupgrade/i.test(String(n.uri || '')), false);
+      assert.equal(/httpupgrade/i.test(JSON.stringify(n.singboxOutbound || [])), false);
+      assert.equal(/httpupgrade/i.test(JSON.stringify(n.clash || {})), false);
+    }
+
+    const engine = new az.SingBoxEngine(cfg, { state, save() {} }, {
+      vlessWs: 34855, vlessWsTls: 33051, vmessWs: 34856, trojanGrpcTls: 34857,
+      vlessGrpc: 42411, vlessGrpcTls: 37997, trojanWs: 35913, reality: 42412,
+      realityExtra: [42607, 46123, 38187, 38188]
+    });
+    const built = engine.buildJsonConfig();
+    assert.equal(/httpupgrade/i.test(JSON.stringify(built)), false);
+    assert.equal(built.inbounds.some((ib) => /-hu-in$/.test(ib.tag)), false);
+
+    assert.equal(az.bkParseCustomNode({ uri: 'vless://11111111-2222-4333-8444-555555555555@example.com:443?security=tls&type=httpupgrade&path=%2F#hu' }), null);
+    assert.equal(az.bkParseCustomNode({ uri: 'trojan://pass@example.com:443?security=tls&type=httpupgrade#hu' }), null);
+    const vmessUri = 'vmess://' + Buffer.from(JSON.stringify({ v: '2', ps: 'hu', add: 'example.com', port: '443', id: '11111111-2222-4333-8444-555555555555', net: 'httpupgrade', path: '/' })).toString('base64');
+    assert.equal(az.bkParseCustomNode({ uri: vmessUri }), null);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Subscription and node names use server flag + AZ + user tag without protocol names', () => {
+  const dir = tmpDataDir('az-name-');
+  const prevFlag = az.bkCurrentFlag();
+  try {
+    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+    cfg.domain = '127.0.0.1';
+    cfg.paths = { dataDir: dir, certPath: path.join(dir, 'none.pem'), keyPath: path.join(dir, 'none.pem') };
+    az.BkSettings.init(dir, cfg);
+    az.bkSetServerLocation({ countryCode: 'DE', countryName: 'Germany', city: 'Frankfurt' });
+    assert.equal(az.bkCountryFlag('DE'), '🇩🇪');
+    assert.equal(az.bkCountryFlag('ir'), '🇮🇷');
+    assert.equal(az.bkCountryFlag('bad'), '');
+    assert.equal(az.bkNormalizeFlag('🇩🇪'), '🇩🇪');
+
+    const user = { name: 'Ali', quotaBytes: 0, usedUp: 0, usedDown: 0, expiresAt: 0, enabled: true, subName: '', nodePrefix: '' };
+    assert.equal(az.bkSubTitle(user), '🇩🇪 AZ Ali');
+
+    const state = {
+      uuid: '11111111-2222-4333-8444-555555555555',
+      realityPublicKey: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ',
+      realityPrivateKey: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ',
+      realityShortIds: ['a1b2c3d4', 'b2c3d4e5', 'c3d4e5f6', 'd4e5f607'],
+      realityShortId: 'a1b2c3d4'
+    };
+    const lg = new az.LinkGenerator(cfg, state, '127.0.0.1');
+    const raw = lg.getAllNodes({ compat: 'full', allowLocalHostLinks: true });
+    const relabeled = az.bkLiveNodes(raw, user);
+    relabeled.forEach((n, i) => {
+      const expected = '🇩🇪 AZ Ali ' + String(i + 1).padStart(2, '0');
+      assert.equal(n.name, expected);
+      assert.equal(/reality|vless|vmess|trojan|xhttp|grpc|\bws\b|tls/i.test(n.name), false);
+    });
+    assert.ok(relabeled[0].uri.endsWith('#' + encodeURIComponent('🇩🇪 AZ Ali 01')));
+
+    const sb = JSON.parse(lg.buildSingBoxClientJson(relabeled));
+    assert.ok(sb.outbounds.some((o) => o.tag === '🇩🇪 AZ Ali 01'));
+    assert.equal(sb.outbounds.some((o) => /vless|vmess|trojan|reality|xhttp|grpc|\bws\b|tls/i.test(String(o.tag || ''))), false);
+    const clash = lg.buildClashMetaYaml(relabeled);
+    assert.ok(clash.includes('name: "🇩🇪 AZ Ali 01"'));
+  } finally {
+    az.bkSetServerLocation(prevFlag ? { flag: prevFlag } : null);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('BkSafeHeaderValue encodes UTF-8 safely without CRLF', () => {
   assert.equal(az.bkSafeHeaderValue('AZ Panel'), 'AZ Panel');
   const encoded = az.bkSafeHeaderValue('AZ · علی\r\nInjected: bad');
@@ -170,8 +281,7 @@ test('SingBoxEngine never emits two inbounds on the same loopback port', () => {
     // Reproduce the production collision: reality and vless-grpc both on :42411.
     const ports = {
       vlessWs: 34855, vlessWsTls: 33051, vmessWs: 34856, trojanGrpcTls: 34857,
-      vlessHu: 38615, vlessGrpc: 42411, vlessGrpcTls: 37997, vmessHu: 46879,
-      trojanHu: 33043, trojanWs: 35913, reality: 42411,
+      vlessGrpc: 42411, vlessGrpcTls: 37997, trojanWs: 35913, reality: 42411,
       realityExtra: [42607, 46123, 38187, 38188]
     };
     const engine = new az.SingBoxEngine(cfg, stateManager, ports);
@@ -205,7 +315,7 @@ test('LinkGenerator emits valid encrypted IPv4/IPv6 configs, Clash YAML, Sing-bo
 
     const lg = new az.LinkGenerator(cfg, state, '2001:db8::1');
     const nodes = lg.getAllNodes({ compat: 'full', allowLocalHostLinks: true });
-    assert.ok(nodes.length >= 10);
+    assert.ok(nodes.length >= 9);
     assert.ok(nodes.some((n) => n.type === 'VLESS-REALITY'));
     assert.ok(nodes.some((n) => n.type === 'VLESS-XHTTP-TLS'));
     for (const n of nodes) {

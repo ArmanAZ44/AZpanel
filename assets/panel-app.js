@@ -787,8 +787,7 @@ function renderNodes(nodes, locationStr) {
     else tags.push('VLESS');
 
     let transportBadge = '';
-    if (lt.includes('httpupgrade')) { transportBadge = '<span class="node-badge-tag">HTTPUpgrade</span>'; tags.push('HTTPUPGRADE'); }
-    else if (lt.includes('ws')) { transportBadge = '<span class="node-badge-tag">WS</span>'; tags.push('WS'); }
+    if (lt.includes('ws')) { transportBadge = '<span class="node-badge-tag">WS</span>'; tags.push('WS'); }
     else if (lt.includes('grpc')) { transportBadge = '<span class="node-badge-tag">gRPC</span>'; tags.push('GRPC'); }
     else if (lt.includes('xhttp')) { transportBadge = '<span class="node-badge-tag">XHTTP</span>'; tags.push('XHTTP'); }
 
@@ -1075,14 +1074,12 @@ document.addEventListener('DOMContentLoaded', () => {
     'ShadowTLS-VLESS': 'ShadowTLS VLESS',
     'VLESS-WS': 'VLESS WS', 'VMess-WS': 'VMess WS', 'Trojan-WS': 'Trojan WS',
     'VLESS-XHTTP': 'VLESS XHTTP',
-    'VLESS-HTTPUpgrade': 'VLESS HTTPUpgrade', 'VMess-HTTPUpgrade': 'VMess HTTPUpgrade', 'Trojan-HTTPUpgrade': 'Trojan HTTPUpgrade',
     'VLESS-gRPC': 'VLESS gRPC', 'Shadowsocks-WS': 'Shadowsocks WS', 'Other': 'سایر'
   };
   const COLORS = {
     'REALITY': '#38bdf8', 'ShadowTLS-VLESS': '#c084fc',
     'VLESS-WS': '#60a5fa', 'VMess-WS': '#a78bfa', 'Trojan-WS': '#f9a8d4',
-    'VLESS-XHTTP': '#2dd4bf', 'VLESS-HTTPUpgrade': '#fcd34d', 'VMess-HTTPUpgrade': '#c4b5fd',
-    'Trojan-HTTPUpgrade': '#fda4af', 'VLESS-gRPC': '#86efac', 'Shadowsocks-WS': '#fdba74', 'Other': '#94a3b8'
+    'VLESS-XHTTP': '#2dd4bf', 'VLESS-gRPC': '#86efac', 'Shadowsocks-WS': '#fdba74', 'Other': '#94a3b8'
   };
   const fmt = (b) => {
     b = Number(b) || 0; const neg = b < 0; b = Math.abs(b);
@@ -1537,13 +1534,10 @@ window.BkJalaliPicker = function (opts) {
     { key: 'reality',          label: 'VLESS Reality Vision',  desc: 'قوی‌ترین ضد فیلتر مستقیم (TCP + XTLS-Vision)' },
     { key: 'vlessXhttp',       label: 'VLESS XHTTP TLS',       desc: 'مقاوم در برابر فیلترینگ جدید (Xray-core)' },
     { key: 'vlessWsTls',       label: 'VLESS WS TLS',          desc: 'سازگار با CDN و Cloudflare' },
-    { key: 'vlessHttpUpgrade', label: 'VLESS HTTPUpgrade TLS', desc: 'سریع‌تر از WebSocket روی CDN' },
     { key: 'vlessGrpcTls',     label: 'VLESS gRPC TLS',        desc: 'چندمسیره HTTP/2 (مجزا از Trojan-gRPC)' },
     { key: 'trojanGrpcTls',    label: 'Trojan gRPC TLS',       desc: 'جایگزین gRPC با پروتکل Trojan' },
     { key: 'vmessWsTls',       label: 'VMess WS TLS',          desc: 'سازگار با کلاینت‌های قدیمی‌تر' },
-    { key: 'vmessHttpUpgrade', label: 'VMess HTTPUpgrade TLS', desc: 'VMess روی HTTPUpgrade' },
     { key: 'trojanWsTls',      label: 'Trojan WS TLS',         desc: 'Trojan روی WebSocket TLS' },
-    { key: 'trojanHttpUpgrade',label: 'Trojan HTTPUpgrade TLS',desc: 'Trojan روی HTTPUpgrade' },
     { key: 'vlessWs',          label: 'VLESS WS (بدون TLS)',   desc: 'فقط برای پشت پروکسی/تونل خارجی' },
     { key: 'vmessWs',          label: 'VMess WS (بدون TLS)',   desc: 'فقط برای پشت پروکسی/تونل خارجی' },
     { key: 'trojanWs',         label: 'Trojan WS (بدون TLS)',  desc: 'فقط برای پشت پروکسی/تونل خارجی' },
@@ -1743,7 +1737,6 @@ window.BkJalaliPicker = function (opts) {
     var pa = p.paths || {};
     var pathMap = {
       azpPathVlessWs: 'vlessWs', azpPathVmessWs: 'vmessWs', azpPathTrojanWs: 'trojanWs',
-      azpPathVlessHu: 'vlessHu', azpPathVmessHu: 'vmessHu', azpPathTrojanHu: 'trojanHu',
       azpPathXhttp: 'xhttp'
     };
     Object.keys(pathMap).forEach(function (id) { var el = $(id); if (el) el.value = pa[pathMap[id]] || ''; });
@@ -1826,9 +1819,6 @@ window.BkJalaliPicker = function (opts) {
         vlessWs: ($('azpPathVlessWs')?.value || '').trim(),
         vmessWs: ($('azpPathVmessWs')?.value || '').trim(),
         trojanWs: ($('azpPathTrojanWs')?.value || '').trim(),
-        vlessHu: ($('azpPathVlessHu')?.value || '').trim(),
-        vmessHu: ($('azpPathVmessHu')?.value || '').trim(),
-        trojanHu: ($('azpPathTrojanHu')?.value || '').trim(),
         xhttp: ($('azpPathXhttp')?.value || '').trim(),
         grpcService: ($('azpPathGrpc')?.value || '').trim()
       },
@@ -1876,7 +1866,6 @@ window.BkJalaliPicker = function (opts) {
       ['Reality Vision', !!en.reality],
       ['VLESS XHTTP', !!en.vlessXhttp],
       ['WS TLS', !!(en.vlessWsTls || en.vmessWsTls || en.trojanWsTls)],
-      ['HTTPUpgrade', !!(en.vlessHttpUpgrade || en.vmessHttpUpgrade || en.trojanHttpUpgrade)],
       ['gRPC TLS', !!(en.vlessGrpcTls || en.trojanGrpcTls)],
       ['TLS Fragment', tu.fragmentEnabled !== false]
     ];
@@ -1906,7 +1895,7 @@ window.BkJalaliPicker = function (opts) {
     b.disabled = false;
   });
   $('azpPathResetBtn')?.addEventListener('click', function () {
-    ['azpPathVlessWs', 'azpPathVmessWs', 'azpPathTrojanWs', 'azpPathVlessHu', 'azpPathVmessHu', 'azpPathTrojanHu', 'azpPathXhttp', 'azpPathGrpc'].forEach(function (id) {
+    ['azpPathVlessWs', 'azpPathVmessWs', 'azpPathTrojanWs', 'azpPathXhttp', 'azpPathGrpc'].forEach(function (id) {
       var el = $(id); if (el) el.value = '';
     });
     if (window.__bkDirty) window.__bkDirty.set('protocols', true);
@@ -1990,12 +1979,9 @@ window.BkJalaliPicker = function (opts) {
     { key: 'VLESS-REALITY',     label: 'VLESS Reality Vision' },
     { key: 'VLESS-XHTTP',       label: 'VLESS XHTTP TLS' },
     { key: 'VLESS-WS-TLS',      label: 'VLESS WS TLS' },
-    { key: 'VLESS-HTTPUPGRADE', label: 'VLESS HTTPUpgrade' },
     { key: 'VLESS-GRPC-TLS',    label: 'VLESS gRPC TLS' },
     { key: 'VMESS-WS-TLS',      label: 'VMess WS TLS' },
-    { key: 'VMESS-HTTPUPGRADE', label: 'VMess HTTPUpgrade' },
     { key: 'TROJAN-WS-TLS',     label: 'Trojan WS TLS' },
-    { key: 'TROJAN-HTTPUPGRADE',label: 'Trojan HTTPUpgrade' },
     { key: 'TROJAN-GRPC-TLS',   label: 'Trojan gRPC TLS' },
     { key: 'VLESS-WS',          label: 'VLESS WS (بدون TLS)' },
     { key: 'VMESS-WS',          label: 'VMess WS (بدون TLS)' },
@@ -2033,11 +2019,12 @@ window.BkJalaliPicker = function (opts) {
 
   function formatSample(tpl, vars) {
     return String(tpl || '')
+      .replace(/\{flag\}/gi, vars.flag || '🇩🇪')
       .replace(/\{type\}/gi, vars.type || '')
       .replace(/\{rawType\}/gi, vars.rawType || '')
       .replace(/\{brand\}/gi, vars.brand || 'AZ')
       .replace(/\{user\}/gi, vars.user || 'علی')
-      .replace(/\{subName\}/gi, vars.subName || 'AZ · علی')
+      .replace(/\{subName\}/gi, vars.subName || '🇩🇪 AZ علی')
       .replace(/\{prefix\}/gi, vars.prefix || '')
       .replace(/\{remaining\}/gi, '32.4GB left')
       .replace(/\{used\}/gi, '17.6GB')
@@ -2049,30 +2036,33 @@ window.BkJalaliPicker = function (opts) {
       .replace(/\{clean\}/gi, vars.clean || '')
       .replace(/\s*\|\s*\|\s*/g, ' | ')
       .replace(/\s*·\s*·\s*/g, ' · ')
+      .replace(/\s{2,}/g, ' ')
       .replace(/^[\s|·-]+|[\s|·-]+$/g, '')
       .trim();
   }
 
   function updateRemarkPreview() {
-    var tpl = ($('azbRemarkTpl')?.value || '{type} · {brand} · {user} | {remaining} · {days}');
-    var subTpl = ($('azbSubTitleTpl')?.value || '{brand} · {user} | {remaining} · {days}');
+    var tpl = ($('azbRemarkTpl')?.value || '{flag} {brand} {user} {index}');
+    var subTpl = ($('azbSubTitleTpl')?.value || '{flag} {brand} {user}');
     var brand = ($('azbBrandName')?.value || 'AZ').trim();
     var prefix = ($('azbNodePrefix')?.value || '');
     var nn = collectNodeNames();
-    var subOut = formatSample(subTpl, { brand: brand, user: 'علی', subName: brand + ' · علی' });
+    var sampleFlag = '🇩🇪';
+    var sampleSub = sampleFlag + ' ' + brand + ' علی';
+    var subOut = formatSample(subTpl, { flag: sampleFlag, brand: brand, user: 'علی', subName: sampleSub });
     azSetText('azbSubTitlePreview', subOut || brand);
 
     var rName = nn['VLESS-REALITY'] || nn['REALITY'] || 'VLESS REALITY';
     var xName = nn['VLESS-XHTTP'] || nn['VLESS-XHTTP-TLS'] || 'VLESS XHTTP';
     var wName = nn['VLESS-WS-TLS'] || 'VLESS WS TLS';
-    var out = formatSample(tpl, { type: rName + ' microsoft.com', rawType: 'REALITY', brand: brand, prefix: prefix, index: '01', sni: 'microsoft.com', subName: brand + ' · علی' });
+    var out = formatSample(tpl, { flag: sampleFlag, type: rName + ' microsoft.com', rawType: 'REALITY', brand: brand, prefix: prefix, index: '01', sni: 'microsoft.com', subName: sampleSub });
     azSetText('azbRemarkPreview', out);
     var listEl = $('azbLiveRemarkList');
     if (listEl) {
       var samples = [
-        formatSample(tpl, { type: rName + ' microsoft.com', rawType: 'REALITY', brand: brand, prefix: prefix, index: '01', sni: 'microsoft.com', subName: brand + ' · علی' }),
-        formatSample(tpl, { type: xName, rawType: 'VLESS-XHTTP-TLS', brand: brand, prefix: prefix, index: '02', subName: brand + ' · علی' }),
-        formatSample(tpl, { type: wName + ' [104.18.1.2]', rawType: 'VLESS-WS-TLS', brand: brand, prefix: prefix, index: '03', clean: '104.18.1.2', subName: brand + ' · علی' })
+        formatSample(tpl, { flag: sampleFlag, type: rName + ' microsoft.com', rawType: 'REALITY', brand: brand, prefix: prefix, index: '01', sni: 'microsoft.com', subName: sampleSub }),
+        formatSample(tpl, { flag: sampleFlag, type: xName, rawType: 'VLESS-XHTTP-TLS', brand: brand, prefix: prefix, index: '02', subName: sampleSub }),
+        formatSample(tpl, { flag: sampleFlag, type: wName + ' [104.18.1.2]', rawType: 'VLESS-WS-TLS', brand: brand, prefix: prefix, index: '03', clean: '104.18.1.2', subName: sampleSub })
       ];
       listEl.innerHTML = samples.map(function (s) { return '<div class="az-live-chip">' + escapeHtml(s) + '</div>'; }).join('');
     }
@@ -2205,12 +2195,12 @@ window.BkJalaliPicker = function (opts) {
     $('azbPanelTitle').value = b.panelTitle || '';
     $('azbPanelTagline').value = b.panelTagline || '';
     $('azbNodePrefix').value = b.nodePrefix || '';
-    if ($('azbSubTitleTpl')) $('azbSubTitleTpl').value = b.subTitleTemplate || '{brand} · {user} | {remaining} · {days}';
+    if ($('azbSubTitleTpl')) $('azbSubTitleTpl').value = b.subTitleTemplate || '{flag} {brand} {user}';
     if ($('azbSubFileTpl')) $('azbSubFileTpl').value = b.subFileNameTemplate || '{brand}-{user}';
     curNodeNames = (b.nodeNames && typeof b.nodeNames === 'object') ? Object.assign({}, b.nodeNames) : {};
     renderProtoNamesGrid();
     $('azbUpdateInterval').value = b.subUpdateInterval || 12;
-    $('azbRemarkTpl').value = b.remarkTemplate || '';
+    $('azbRemarkTpl').value = b.remarkTemplate || '{flag} {brand} {user} {index}';
     $('azbUseLiveRemark').checked = b.useLiveRemark !== false;
     $('azbSubTitle').value = b.subPageTitle || '';
     $('azbSubSubtitle').value = b.subPageSubtitle || '';
