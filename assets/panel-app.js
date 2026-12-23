@@ -1212,13 +1212,27 @@ window.BkCal = (function () {
   var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
   function iso(v) { var j = toJalali(v); return j ? j.jy + '/' + p2(j.jm) + '/' + p2(j.jd) : ''; }
   function longFa(v) { var j = toJalali(v); return j ? faNum(j.jd) + ' ' + MONTHS[j.jm - 1] + ' ' + faNum(j.jy) : ''; }
+  function normalizeDigits(s) {
+    return String(s == null ? '' : s)
+      .replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); })
+      .replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); });
+  }
   function parseIso(s) {
     if (!s) return null;
-    s = String(s).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }).trim();
+    s = normalizeDigits(s).trim();
     var m = /^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/.exec(s);
-    return m ? toGregorian(+m[1], +m[2], +m[3]) : null;
+    if (!m) return null;
+    var jy = +m[1], jm = +m[2], jd = +m[3];
+    if (jm < 1 || jm > 12 || jd < 1 || jd > monthLength(jy, jm)) return null;
+    return toGregorian(jy, jm, jd);
   }
-  return { MONTHS: MONTHS, toJalali: toJalali, toGregorian: toGregorian, monthLength: monthLength, iso: iso, longFa: longFa, parseIso: parseIso, faNum: faNum, now: function () { return toJalali(new Date()); } };
+  function dateTimeFa(v) {
+    var d = (v instanceof Date) ? v : new Date(Number(v));
+    if (isNaN(d.getTime())) return '';
+    try { return longFa(d) + ' · ' + faNum(p2(d.getHours()) + ':' + p2(d.getMinutes())); }
+    catch (_) { return longFa(d); }
+  }
+  return { MONTHS: MONTHS, toJalali: toJalali, toGregorian: toGregorian, monthLength: monthLength, iso: iso, longFa: longFa, dateTimeFa: dateTimeFa, parseIso: parseIso, normalizeDigits: normalizeDigits, faNum: faNum, now: function () { return toJalali(new Date()); } };
 })();
 
 window.BkJalaliPicker = function (opts) {
@@ -1227,6 +1241,17 @@ window.BkJalaliPicker = function (opts) {
   var previewEl = opts.preview ? document.getElementById(opts.preview) : null;
   if (!yearEl || !monthEl || !dayEl) return null;
   var value = '';
+  var dirty = false;
+  function ensureYear(jy) {
+    if (yearEl.querySelector('option[value="' + jy + '"]')) return;
+    var optsList = Array.from(yearEl.options).map(function (x) { return +x.value; });
+    optsList.push(jy);
+    optsList.sort(function (a, b) { return a - b; });
+    yearEl.innerHTML = '';
+    optsList.forEach(function (y) {
+      var o = document.createElement('option'); o.value = y; o.textContent = faNum(y); yearEl.appendChild(o);
+    });
+  }
   function fillYears() {
     var now = BkCal.now(); yearEl.innerHTML = '';
     for (var y = now.jy - 1; y <= now.jy + 8; y++) { var o = document.createElement('option'); o.value = y; o.textContent = faNum(y); yearEl.appendChild(o); }
@@ -1246,28 +1271,63 @@ window.BkJalaliPicker = function (opts) {
     value = y + '/' + (m < 10 ? '0' : '') + m + '/' + (d < 10 ? '0' : '') + d;
     if (previewEl) {
       var dt = BkCal.parseIso(value);
-      previewEl.textContent = dt ? ('انقضا: ' + BkCal.longFa(dt) + ' — ' + faNum(Math.max(0, Math.ceil((dt.getTime() - Date.now()) / 86400000))) + ' روز مانده') : '';
+      if (!dt) { previewEl.textContent = ''; previewEl.className = 'azj-preview'; return; }
+      // Match backend bkParseExpiry: selected calendar day stays valid until end-of-day UTC.
+      var endMs = dt.getTime() + 86400000 - 1;
+      var diffMs = endMs - Date.now();
+      if (diffMs <= 0) {
+        previewEl.textContent = 'انقضا: ' + BkCal.longFa(dt) + ' — تاریخ گذشته است (فوراً منقضی می‌شود)';
+        previewEl.className = 'azj-preview is-warn';
+      } else if (diffMs < 86400000) {
+        var hrs = Math.max(1, Math.ceil(diffMs / 3600000));
+        previewEl.textContent = 'انقضا: ' + BkCal.longFa(dt) + ' — حدود ' + faNum(hrs) + ' ساعت مانده';
+        previewEl.className = 'azj-preview';
+      } else {
+        previewEl.textContent = 'انقضا: ' + BkCal.longFa(dt) + ' — ' + faNum(Math.ceil(diffMs / 86400000)) + ' روز مانده';
+        previewEl.className = 'azj-preview';
+      }
     }
   }
   fillYears(); fillMonths(); fillDays();
-  function setValue(v) {
-    if (!v) { value = ''; if (previewEl) previewEl.textContent = 'بدون تاریخ انقضا'; return; }
+  function resetSelectorsToToday() {
+    var j = BkCal.now(); if (!j) return;
+    ensureYear(j.jy);
+    yearEl.value = j.jy; monthEl.value = j.jm; fillDays(); dayEl.value = j.jd;
+  }
+  function setValue(v, markDirty) {
+    dirty = !!markDirty;
+    if (!v) {
+      value = '';
+      resetSelectorsToToday();
+      if (previewEl) { previewEl.textContent = 'بدون تاریخ انقضا'; previewEl.className = 'azj-preview'; }
+      return;
+    }
     var j = BkCal.toJalali(BkCal.parseIso(v) || new Date()); if (!j) return;
-    if (!yearEl.querySelector('option[value="' + j.jy + '"]')) { var o = document.createElement('option'); o.value = j.jy; o.textContent = faNum(j.jy); yearEl.appendChild(o); }
+    ensureYear(j.jy);
     yearEl.value = j.jy; monthEl.value = j.jm; fillDays(); dayEl.value = j.jd; sync();
   }
   function setFromDays(n) {
-    var j = BkCal.toJalali(new Date(Date.now() + n * 86400000));
-    yearEl.value = j.jy; monthEl.value = j.jm; fillDays(); dayEl.value = j.jd; sync();
+    var j = BkCal.toJalali(new Date(Date.now() + n * 86400000)); if (!j) return;
+    ensureYear(j.jy);
+    yearEl.value = j.jy; monthEl.value = j.jm; fillDays(); dayEl.value = j.jd;
+    dirty = true;
+    sync();
   }
-  [yearEl, monthEl].forEach(function (el) { el.addEventListener('change', function () { fillDays(); sync(); }); });
-  dayEl.addEventListener('change', sync);
-  if (clearEl) clearEl.addEventListener('click', function () { value = ''; if (previewEl) previewEl.textContent = 'بدون تاریخ انقضا'; });
+  [yearEl, monthEl].forEach(function (el) { el.addEventListener('change', function () { dirty = true; fillDays(); sync(); }); });
+  dayEl.addEventListener('change', function () { dirty = true; sync(); });
+  if (clearEl) clearEl.addEventListener('click', function () { setValue('', true); });
   document.querySelectorAll('.azj-quick button[data-addays]').forEach(function (b) {
     b.addEventListener('click', function () { setFromDays(+b.getAttribute('data-addays')); });
   });
+  resetSelectorsToToday();
   if (previewEl) previewEl.textContent = 'بدون تاریخ انقضا';
-  return { get: function () { return value; }, set: setValue, setFromDays: setFromDays, clear: function () { value = ''; if (previewEl) previewEl.textContent = 'بدون تاریخ انقضا'; } };
+  return {
+    get: function () { return value; },
+    set: function (v) { setValue(v, false); },
+    setFromDays: setFromDays,
+    isDirty: function () { return dirty; },
+    clear: function () { setValue('', false); }
+  };
 };
 
 // --- Users Manager View ---
@@ -1275,19 +1335,38 @@ window.BkJalaliPicker = function (opts) {
   var $ = function (id) { return document.getElementById(id); };
   if (!$('viewUsers')) return;
   var API = API_ROOT + '/api/users';
-  var users = [], editingId = '', picker = null, selected = new Set();
+  var users = [], lastTotals = null, lastMetering = null, editingId = '', picker = null, selected = new Set();
+  var reqSeq = 0, busyIds = new Set();
   var fmt = function (b) { return bkFmtBytes(b); };
   var esc = escapeHtml;
 
   async function api(path, body) {
     return bkFetchJson(API + path, body ? { method: 'POST', body: body } : undefined);
   }
+  function fmtRelative(ms) {
+    var t = Number(ms) || 0;
+    if (!t) return '—';
+    var diff = Math.max(0, Date.now() - t);
+    if (diff < 60000) return 'همین الان';
+    if (diff < 3600000) return faNum(Math.floor(diff / 60000)) + ' دقیقه پیش';
+    if (diff < 86400000) return faNum(Math.floor(diff / 3600000)) + ' ساعت پیش';
+    if (diff < 7 * 86400000) return faNum(Math.floor(diff / 86400000)) + ' روز پیش';
+    return BkCal.longFa(t);
+  }
+  function fmtExpiryLeft(u) {
+    if (!u.expiresAt) return 'بدون انقضا';
+    if (u.expired) return u.expiresAtJalaliLong + ' (منقضی)';
+    if (typeof u.hoursLeft === 'number' && u.hoursLeft > 0 && u.hoursLeft < 24) {
+      return u.expiresAtJalaliLong + ' (' + faNum(u.hoursLeft) + ' ساعت)';
+    }
+    return u.expiresAtJalaliLong + ' (' + faNum(u.daysLeft) + ' روز)';
+  }
   function tagOf(u) {
     if (!u.enabled) return '<span class="azu-tag off">غیرفعال</span>';
     if (u.expired) return '<span class="azu-tag bad">منقضی</span>';
     if (u.overQuota) return '<span class="azu-tag bad">اتمام حجم</span>';
-    if (typeof u.daysLeft === 'number' && u.daysLeft <= 3) return '<span class="azu-tag warn">نزدیک انقضا</span>';
-    if (u.percent >= 80) return '<span class="azu-tag warn">نزدیک سقف</span>';
+    if (typeof u.daysLeft === 'number' && u.daysLeft <= 7) return '<span class="azu-tag warn">نزدیک انقضا</span>';
+    if (u.quotaBytes > 0 && u.percent >= 80) return '<span class="azu-tag warn">نزدیک سقف</span>';
     return '<span class="azu-tag ok">فعال</span>';
   }
   var NEEDS_ATTENTION = { expired: 'اشتراک منقضی شده', overQuota: 'حجم تمام شده', disabled: 'دسترسی غیرفعال است' };
@@ -1296,178 +1375,324 @@ window.BkJalaliPicker = function (opts) {
       return { name: u.name || u.id, reason: NEEDS_ATTENTION[u.status] };
     });
   }
-  function renderStats(t) {
-    var el = $('azuStats'); if (!el || !t) return;
-    el.innerHTML =
-      '<div class="azu-stat"><div class="k">کاربران</div><div class="v">' + faNum(t.users) + '</div></div>' +
-      '<div class="azu-stat"><div class="k">فعال</div><div class="v">' + faNum(t.active) + '</div></div>' +
-      '<div class="azu-stat"><div class="k">مصرف کل</div><div class="v">' + fmt(t.used) + '</div></div>' +
-      '<div class="azu-stat"><div class="k">مجموع حجم</div><div class="v">' + (t.quota > 0 ? fmt(t.quota) : '∞') + '</div></div>';
-    azSetText('azuCount', faNum(t.users) + ' کاربر · ' + faNum(t.active) + ' فعال');
-    if (window.__bkShell) window.__bkShell.setUsers({ total: t.users || 0, active: t.active || 0 });
-    var sel = $('azuFilter'), opt = sel && sel.querySelector('option[value="soon"]');
-    if (opt) {
-      var n = users.filter(isSoon).length;
-      opt.textContent = n ? ('نزدیک انقضا (' + faNum(n) + ')') : 'نزدیک انقضا';
+  function isSoon(u) { return u.enabled && !u.expired && !u.overQuota && typeof u.daysLeft === 'number' && u.daysLeft <= 7; }
+  function isLow(u) { return u.enabled && !u.expired && !u.overQuota && u.quotaBytes > 0 && u.percent >= 80; }
+  function renderMeterPill(m) {
+    var pill = $('azuMeterPill'); if (!pill) return;
+    if (!m) { pill.hidden = true; return; }
+    var active = [];
+    if (m.singboxClash) active.push('sing-box');
+    if (m.xrayStats) active.push('Xray');
+    pill.hidden = false;
+    if (active.length) {
+      pill.className = 'azu-meter-pill is-ok';
+      pill.textContent = 'شمارش دقیق: ' + active.join(' + ');
+      pill.title = 'حجم مصرفی مستقیماً از موتورهای فعال (شامل Reality، gRPC، WS و XHTTP) خوانده می‌شود';
+    } else {
+      pill.className = 'azu-meter-pill is-warn';
+      pill.textContent = 'شمارش لایه سوکت';
+      pill.title = 'API شمارش موتور در دسترس نیست؛ شمارش در لایه پروکسی انجام می‌شود';
     }
   }
-  function syncBulkBar() {
-    var bar = $('azuBulk'), count = $('azuSelectedCount');
-    selected.forEach(function (id) { if (!users.some(function (u) { return u.id === id && !u.isOwner; })) selected.delete(id); });
-    if (count) count.textContent = faNum(selected.size);
-    if (bar) bar.hidden = selected.size === 0;
+  function renderStats(t) {
+    var el = $('azuStats'); if (!el || !t) return;
+    var pctAll = t.quota > 0 ? Math.min(100, (t.used / t.quota) * 100) : 0;
+    var blocked = (t.expired || 0) + (t.overQuota || 0) + (t.disabled || 0);
+    el.innerHTML =
+      '<div class="azu-stat"><div class="k">کل کاربران</div><div class="v">' + faNum(t.users || 0) + '</div><div class="s">' + (blocked ? faNum(blocked) + ' قطع‌شده' : 'همه در دسترس') + '</div></div>' +
+      '<div class="azu-stat"><div class="k">فعال / آنلاین</div><div class="v">' + faNum(t.active || 0) + '<small> / ' + faNum(t.online || 0) + '</small></div><div class="s">' + (t.liveConns > 0 ? faNum(t.liveConns) + ' اتصال زنده' : 'بدون اتصال فعال') + '</div></div>' +
+      '<div class="azu-stat"><div class="k">مصرف کل</div><div class="v">' + fmt(t.used || 0) + '</div><div class="s">↑ ' + fmt(t.up || 0) + ' · ↓ ' + fmt(t.down || 0) + '</div></div>' +
+      '<div class="azu-stat"><div class="k">مجموع سهمیه</div><div class="v">' + (t.quota > 0 ? fmt(t.quota) : 'نامحدود') + '</div>' + (t.quota > 0 ? '<div class="azu-stat-bar"><i style="width:' + pctAll.toFixed(1) + '%"></i></div>' : '<div class="s">بدون سقف کلی</div>') + '</div>';
+    azSetText('azuCount', faNum(t.users || 0) + ' کاربر · ' + faNum(t.online || 0) + ' آنلاین');
+    if (window.__bkShell) window.__bkShell.setUsers({ total: t.users || 0, active: t.active || 0 });
   }
-  function isSoon(u) { return u.enabled && !u.expired && !u.overQuota && typeof u.daysLeft === 'number' && u.daysLeft <= 7; }
+  function renderInsight(t) {
+    var box = $('azUserInsight'); if (!box || !t) return;
+    var curF = $('azuFilter') ? $('azuFilter').value : 'all';
+    var blocked = (t.expired || 0) + (t.overQuota || 0) + (t.disabled || 0);
+    var pills = [
+      { k: 'all', l: 'همه', n: t.users || 0 },
+      { k: 'active', l: 'فعال', n: t.active || 0 },
+      { k: 'online', l: 'آنلاین', n: t.online || 0 },
+      { k: 'soon', l: 'نزدیک انقضا', n: t.soon || 0 },
+      { k: 'low', l: 'بالای ۸۰٪', n: t.lowQuota || 0 },
+      { k: 'over', l: 'اتمام حجم', n: t.overQuota || 0 },
+      { k: 'expired', l: 'منقضی', n: t.expired || 0 },
+      { k: 'inactive', l: 'قطع‌شده', n: blocked }
+    ];
+    box.innerHTML =
+      '<div class="az-user-insight__copy">' +
+        '<strong>مرکز کنترل سهمیه و انقضا</strong>' +
+        '<span>' + (blocked ? faNum(blocked) + ' اشتراک قطع شده نیازمند بررسی یا تمدید است.' : 'همه‌ی اشتراک‌ها در وضعیت قابل استفاده هستند.') + '</span>' +
+      '</div>' +
+      '<div class="az-user-insight__metrics">' +
+        '<div class="az-user-insight__metric" data-tone="ok"><b>' + faNum(t.active || 0) + '</b><small>فعال</small></div>' +
+        '<div class="az-user-insight__metric" data-tone="bad"><b>' + faNum(blocked) + '</b><small>قطع‌شده</small></div>' +
+        '<div class="az-user-insight__metric" data-tone="warn"><b>' + faNum(t.soon || 0) + '</b><small>انقضای نزدیک</small></div>' +
+        '<div class="az-user-insight__metric" data-tone="warn"><b>' + faNum(t.lowQuota || 0) + '</b><small>بالای ۸۰٪</small></div>' +
+      '</div>' +
+      '<div class="az-user-insight__actions">' +
+        pills.map(function (p) {
+          return '<button type="button" data-user-filter="' + p.k + '"' + (curF === p.k ? ' class="is-on"' : '') + '>' + p.l + (p.n > 0 ? ' <em>' + faNum(p.n) + '</em>' : '') + '</button>';
+        }).join('') +
+      '</div>';
+    var sel = $('azuFilter');
+    if (sel) {
+      var optMap = { all: 'همه', active: 'فعال', online: 'آنلاین', soon: 'نزدیک انقضا', low: 'مصرف بالای ۸۰٪', over: 'اتمام حجم', expired: 'منقضی', inactive: 'قطع‌شده / غیرفعال' };
+      pills.forEach(function (p) {
+        var o = sel.querySelector('option[value="' + p.k + '"]');
+        if (o) o.textContent = optMap[p.k] + (p.n > 0 ? ' (' + faNum(p.n) + ')' : '');
+      });
+    }
+  }
   function visible() {
-    var q = ($('azuSearch') ? $('azuSearch').value : '').trim().toLowerCase();
+    var q = BkCal.normalizeDigits(($('azuSearch') ? $('azuSearch').value : '').trim().toLowerCase());
     var f = $('azuFilter') ? $('azuFilter').value : 'all';
     var s = $('azuSort') ? $('azuSort').value : 'created';
     var list = users.filter(function (u) {
-      if (q && (String(u.name) + ' ' + String(u.note) + ' ' + String(u.subName || '') + ' ' + String(u.nodePrefix || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (q) {
+        var hay = (String(u.name || '') + ' ' + String(u.note || '') + ' ' + String(u.subName || '') + ' ' + String(u.nodePrefix || '') + ' ' + String(u.uuid || '') + ' ' + String(u.uid || '') + ' ' + String(u.token || '') + ' ' + String(u.id || '')).toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
       if (f === 'active' && !u.active) return false;
+      if (f === 'online' && !u.online) return false;
       if (f === 'inactive' && u.active) return false;
       if (f === 'expired' && !u.expired) return false;
       if (f === 'over' && !u.overQuota) return false;
       if (f === 'soon' && !isSoon(u)) return false;
+      if (f === 'low' && !isLow(u)) return false;
       return true;
     });
     list.sort(function (a, b) {
       if (s === 'name') return String(a.name).localeCompare(String(b.name), 'fa');
-      if (s === 'usage') return b.usedBytes - a.usedBytes;
+      if (s === 'usage') return (b.usedBytes || 0) - (a.usedBytes || 0);
+      if (s === 'percent') return (b.percent || 0) - (a.percent || 0);
       if (s === 'expiry') return (a.expiresAt || 9e15) - (b.expiresAt || 9e15);
+      if (s === 'online') return (b.lastOnline || 0) - (a.lastOnline || 0);
       return (b.createdAt || 0) - (a.createdAt || 0);
     });
     return list;
   }
+  function syncBulkBar(visList) {
+    var bar = $('azuBulk'), count = $('azuSelectedCount'), allCb = $('azuSelectAll');
+    selected.forEach(function (id) { if (!users.some(function (u) { return u.id === id && !u.isOwner; })) selected.delete(id); });
+    if (count) count.textContent = faNum(selected.size);
+    if (bar) bar.hidden = selected.size === 0;
+    if (allCb) {
+      var selectable = (visList || visible()).filter(function (u) { return !u.isOwner; });
+      allCb.disabled = !selectable.length;
+      allCb.checked = selectable.length > 0 && selectable.every(function (u) { return selected.has(u.id); });
+      allCb.indeterminate = !allCb.checked && selectable.some(function (u) { return selected.has(u.id); });
+    }
+  }
   function render() {
     var listEl = $('azuList'), empty = $('azuEmpty'); if (!listEl) return;
+    if (lastTotals) renderInsight(lastTotals);
     var list = visible();
     if (!list.length) {
       listEl.innerHTML = '';
       if (empty) { empty.hidden = false; empty.textContent = users.length ? 'کاربری با این فیلتر پیدا نشد.' : 'هنوز کاربری ساخته نشده — با دکمه‌ی «کاربر جدید» شروع کن.'; }
-      syncBulkBar();
+      syncBulkBar(list);
       return;
     }
     if (empty) empty.hidden = true;
     listEl.innerHTML = list.map(function (u) {
+      var uidAttr = esc(u.id);
       var barClass = u.percent >= 100 ? 'over' : (u.percent >= 80 ? 'warn' : '');
       var quotaText = u.quotaBytes > 0 ? (fmt(u.usedBytes) + ' از ' + fmt(u.quotaBytes)) : (fmt(u.usedBytes) + ' / نامحدود');
-      var expiry = u.expiresAt ? (u.expiresAtJalaliLong + ' (' + faNum(u.daysLeft) + ' روز)') : 'بدون انقضا';
-      var last = u.lastOnline ? BkCal.longFa(u.lastOnline) : '—';
+      var remText = u.quotaBytes > 0 ? fmt(u.remainingBytes) : 'نامحدود';
+      var expiry = fmtExpiryLeft(u);
+      var last = fmtRelative(u.lastOnline);
+      var lastTip = u.lastOnline ? BkCal.dateTimeFa(u.lastOnline) : 'هنوز متصل نشده';
       var health = u.active
-        ? (u.quotaBytes > 0 ? 'باقی‌مانده: ' + fmt(u.remainingBytes) : 'حجم نامحدود')
+        ? (u.quotaBytes > 0 ? 'باقی‌مانده: ' + fmt(u.remainingBytes) + ' (' + faNum(Math.round(u.percent || 0)) + '٪ مصرف)' : 'حجم نامحدود')
         : (u.status === 'expired' ? 'قطع خودکار: زمان اشتراک تمام شده' : (u.status === 'overQuota' ? 'قطع خودکار: سقف ترافیک تمام شده' : 'دسترسی غیرفعال است'));
-      var healthClass = u.active ? ((u.percent >= 80 || (typeof u.daysLeft === 'number' && u.daysLeft <= 3)) ? ' warn' : '') : ' bad';
-      return '<div class="azu-card' + (u.enabled ? '' : ' is-off') + (u.active ? '' : ' is-blocked') + '" data-state="' + esc(u.status || '') + '">' +
+      var healthClass = u.active ? (((u.quotaBytes > 0 && u.percent >= 80) || (typeof u.daysLeft === 'number' && u.daysLeft <= 7)) ? ' warn' : '') : ' bad';
+      var busyDis = busyIds.has(u.id) ? ' disabled' : '';
+      return '<div class="azu-card' + (u.enabled ? '' : ' is-off') + (u.active ? '' : ' is-blocked') + (selected.has(u.id) ? ' is-selected' : '') + '" data-state="' + esc(u.status || '') + '">' +
         '<div class="azu-head">' +
-          '<div class="azu-name"><label class="azu-select" title="' + (u.isOwner ? 'مالک اصلی قابل انتخاب گروهی نیست' : 'انتخاب کاربر') + '"><input type="checkbox" data-user-select data-id="' + esc(u.id) + '"' + (u.isOwner ? ' disabled' : '') + (selected.has(u.id) ? ' checked' : '') + '><span></span></label><span class="azu-avatar">' + esc((u.name || 'ک').trim().charAt(0)) + '</span>' + tagOf(u) + (u.live > 0 ? '<span class="azu-live">' + faNum(u.live) + ' زنده</span>' : '') + '<span class="nm">' + esc(u.name) + (u.isOwner ? ' <em>(مالک)</em>' : '') + '</span></div>' +
+          '<div class="azu-name"><label class="azu-select" title="' + (u.isOwner ? 'مالک اصلی قابل انتخاب گروهی نیست' : 'انتخاب کاربر') + '"><input type="checkbox" data-user-select data-id="' + uidAttr + '"' + (u.isOwner ? ' disabled' : '') + (selected.has(u.id) ? ' checked' : '') + '><span></span></label><span class="azu-avatar' + (u.online ? ' is-online' : '') + '">' + esc((u.name || 'ک').trim().charAt(0)) + '</span>' + tagOf(u) + (u.live > 0 ? '<span class="azu-live">' + faNum(u.live) + ' زنده</span>' : (u.online ? '<span class="azu-live is-recent">آنلاین</span>' : '')) + '<span class="nm">' + esc(u.name) + (u.isOwner ? ' <em>(مالک)</em>' : '') + '</span></div>' +
           '<div class="azu-acts" style="margin:0">' +
             '<button type="button" data-act="copy" data-v="' + esc(u.subUrl) + '">کپی لینک</button>' +
             '<button type="button" data-act="copypage" data-v="' + esc(u.pageUrl) + '">کپی صفحه</button>' +
+            '<button type="button" data-act="copyuuid" data-v="' + esc(u.uuid) + '" title="' + esc(u.uuid) + '">UUID</button>' +
             '<button type="button" data-act="qr" data-v="' + esc(u.subUrl) + '" data-t="' + esc(u.name) + '">QR</button>' +
             '<a href="' + esc(u.pageUrl) + '" target="_blank" rel="noopener">صفحه</a>' +
           '</div>' +
         '</div>' +
-        '<div class="azu-bar ' + barClass + '"><i style="width:' + Math.min(100, u.percent || 0).toFixed(2) + '%"></i></div>' +
-        '<div class="azu-meta">' +
-          '<div><div class="k">مصرف</div><div class="v">' + quotaText + '</div></div>' +
-          '<div><div class="k">انقضا</div><div class="v">' + esc(expiry) + '</div></div>' +
-          '<div><div class="k">آخرین اتصال</div><div class="v">' + esc(last) + '</div></div>' +
+        '<div class="azu-bar-row"><div class="azu-bar ' + barClass + '"><i style="width:' + (u.quotaBytes > 0 ? Math.min(100, u.percent || 0).toFixed(2) : (u.usedBytes > 0 ? 100 : 0)) + '%"></i></div><span class="azu-pct">' + (u.quotaBytes > 0 ? faNum(Math.round(u.percent || 0)) + '٪' : '∞') + '</span></div>' +
+        '<div class="azu-meta azu-meta-4">' +
+          '<div><div class="k">مصرف</div><div class="v" title="آپلود: ' + esc(fmt(u.usedUp)) + ' · دانلود: ' + esc(fmt(u.usedDown)) + '">' + quotaText + '</div><div class="sub">↑ ' + fmt(u.usedUp || 0) + ' · ↓ ' + fmt(u.usedDown || 0) + '</div></div>' +
+          '<div><div class="k">باقی‌مانده</div><div class="v">' + remText + '</div></div>' +
+          '<div><div class="k">انقضا</div><div class="v" title="' + esc(u.expiresAtJalaliLong || 'بدون انقضا') + '">' + esc(expiry) + '</div></div>' +
+          '<div><div class="k">آخرین اتصال</div><div class="v" title="' + esc(lastTip) + '">' + esc(last) + '</div></div>' +
         '</div>' +
         '<div class="azu-health-note' + healthClass + '"><span class="az-dot ' + (u.active ? 'ok' : 'bad') + '"></span>' + esc(health) + '</div>' +
         (u.subName ? '<div class="azu-subname-badge">اسم ساب: <b>' + esc(u.subName) + '</b></div>' : '') +
         (u.note ? '<div class="azu-note">' + esc(u.note) + '</div>' : '') +
         '<div class="azu-sub"><input readonly dir="ltr" value="' + esc(u.subUrl) + '" onclick="this.select()"></div>' +
         '<div class="azu-acts">' +
-          '<button type="button" data-act="edit" data-id="' + u.id + '">ویرایش</button>' +
-          '<button type="button" data-act="addq" data-id="' + u.id + '" data-gb="10">+۱۰GB</button>' +
-          '<button type="button" data-act="addq" data-id="' + u.id + '" data-gb="50">+۵۰GB</button>' +
-          '<button type="button" data-act="addd" data-id="' + u.id + '" data-days="30">+۳۰ روز</button>' +
-          '<button type="button" data-act="toggle" data-id="' + esc(u.id) + '" data-on="' + (u.enabled ? '1' : '0') + '"' + (u.isOwner ? ' disabled title="مالک اصلی قابل غیرفعال‌سازی نیست"' : '') + '>' + (u.enabled ? 'غیرفعال' : 'فعال') + '</button>' +
-          '<button type="button" data-act="kick" data-id="' + esc(u.id) + '">قطع اتصال</button>' +
-          '<button type="button" data-act="reset" data-id="' + esc(u.id) + '">ریست مصرف</button>' +
-          (u.isOwner ? '<button type="button" data-act="rotate" data-id="' + esc(u.id) + '" disabled title="رمز مالک اصلی قابل چرخش نیست">رمز جدید</button>' : '<button type="button" data-act="rotate" data-id="' + esc(u.id) + '">رمز جدید</button>') +
-          (u.isOwner ? '' : '<button type="button" data-act="del" data-id="' + esc(u.id) + '" data-nm="' + esc(u.name) + '" class="danger">حذف</button>') +
+          '<button type="button" data-act="edit" data-id="' + uidAttr + '"' + busyDis + '>ویرایش</button>' +
+          '<button type="button" data-act="addq" data-id="' + uidAttr + '" data-gb="10"' + busyDis + '>+۱۰GB</button>' +
+          '<button type="button" data-act="addq" data-id="' + uidAttr + '" data-gb="50"' + busyDis + '>+۵۰GB</button>' +
+          '<button type="button" data-act="addd" data-id="' + uidAttr + '" data-days="30"' + busyDis + '>+۳۰ روز</button>' +
+          '<button type="button" data-act="toggle" data-id="' + uidAttr + '" data-on="' + (u.enabled ? '1' : '0') + '"' + ((u.isOwner || busyIds.has(u.id)) ? ' disabled' : '') + (u.isOwner ? ' title="مالک اصلی قابل غیرفعال‌سازی نیست"' : '') + '>' + (u.enabled ? 'غیرفعال' : 'فعال') + '</button>' +
+          '<button type="button" data-act="kick" data-id="' + uidAttr + '"' + busyDis + '>قطع اتصال</button>' +
+          '<button type="button" data-act="reset" data-id="' + uidAttr + '"' + busyDis + '>ریست مصرف</button>' +
+          (u.isOwner ? '<button type="button" data-act="rotate" data-id="' + uidAttr + '" disabled title="رمز مالک اصلی قابل چرخش نیست">رمز جدید</button>' : '<button type="button" data-act="rotate" data-id="' + uidAttr + '"' + busyDis + '>رمز جدید</button>') +
+          (u.isOwner ? '' : '<button type="button" data-act="del" data-id="' + uidAttr + '" data-nm="' + esc(u.name) + '" class="danger"' + busyDis + '>حذف</button>') +
         '</div>' +
       '</div>';
     }).join('');
-    syncBulkBar();
+    syncBulkBar(list);
   }
   async function load() {
+    var seq = ++reqSeq;
     try {
       var d = await api('');
+      if (seq !== reqSeq) return;
       if (d && d.ok) {
         users = d.users || [];
+        lastTotals = d.totals || null;
+        lastMetering = d.metering || null;
         selected.forEach(function (id) {
           var found = users.find(function (u) { return u.id === id; });
           if (!found || found.isOwner) selected.delete(id);
         });
-        renderStats(d.totals);
+        renderMeterPill(lastMetering);
+        renderStats(lastTotals);
         render();
         if (window.__bkShell) window.__bkShell.setAlerts(alertList());
       }
     } catch (_) {}
   }
+  function setFormError(msg) {
+    var el = $('azuFormError'); if (!el) return;
+    if (!msg) { el.hidden = true; el.textContent = ''; return; }
+    el.hidden = false; el.textContent = msg;
+  }
   function openForm(show) {
     var f = $('azuForm'); if (!f) return;
     f.hidden = !show;
+    if (!show) setFormError('');
     if (show && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   function resetForm() {
     editingId = ''; $('azuName').value = ''; $('azuQuota').value = ''; $('azuNote').value = '';
     if ($('azuSubName')) $('azuSubName').value = '';
     if ($('azuPrefix')) $('azuPrefix').value = '';
+    if ($('azuEnabled')) { $('azuEnabled').checked = true; $('azuEnabled').disabled = false; }
     if (picker) picker.clear();
+    setFormError('');
     $('azuCreateBtn').textContent = 'ساخت کاربر'; $('azuCancelBtn').hidden = true;
   }
+  function parseQuotaInput(raw) {
+    var s = BkCal.normalizeDigits(raw == null ? '' : String(raw)).trim();
+    if (!s) return 0;
+    if (!/^\d+(\.\d+)?$/.test(s)) return null;
+    var n = Number(s);
+    return isFinite(n) && n >= 0 ? n : null;
+  }
   async function submitForm() {
+    setFormError('');
     var name = $('azuName').value.trim();
-    if (!name) { showToast('نام کاربر را وارد کن', 'warn'); return; }
+    if (!name) { setFormError('نام کاربر را وارد کن'); $('azuName').focus(); return; }
+    var quotaGb = parseQuotaInput($('azuQuota').value);
+    if (quotaGb === null) { setFormError('مقدار حجم نامعتبر است (مثلاً 50 یا 12.5)'); $('azuQuota').focus(); return; }
     var payload = {
       name: name,
-      quotaGb: parseFloat($('azuQuota').value) || 0,
-      expiry: picker ? picker.get() : '',
+      quotaGb: quotaGb,
       note: $('azuNote').value.trim(),
       subName: $('azuSubName') ? $('azuSubName').value.trim() : '',
       nodePrefix: $('azuPrefix') ? $('azuPrefix').value : ''
     };
+    if ($('azuEnabled') && !$('azuEnabled').disabled) payload.enabled = !!$('azuEnabled').checked;
+    // Preserve exact existing timestamp when editing unless the admin explicitly touched the picker.
+    if (!editingId || (picker && picker.isDirty())) payload.expiry = picker ? picker.get() : '';
     var btn = $('azuCreateBtn'); btn.disabled = true;
     try {
       if (editingId) await api('/update', Object.assign({ id: editingId }, payload));
       else await api('/create', payload);
       showToast(editingId ? 'کاربر ویرایش شد' : 'کاربر ساخته شد', 'ok');
       resetForm(); openForm(false); await load();
-    } catch (err) { showToast(err.message || 'ذخیره نشد', 'bad'); }
-    btn.disabled = false;
+    } catch (err) {
+      setFormError(err.message || 'ذخیره نشد');
+      showToast(err.message || 'ذخیره نشد', 'bad');
+    } finally {
+      btn.disabled = false;
+    }
   }
   picker = window.BkJalaliPicker({ year: 'azjYear', month: 'azjMonth', day: 'azjDay', clear: 'azjClear', preview: 'azjPreview' });
   $('azuNewBtn')?.addEventListener('click', function () { resetForm(); openForm(true); $('azuName').focus(); });
   $('azuCancelBtn')?.addEventListener('click', function () { resetForm(); openForm(false); });
   $('azuCreateBtn')?.addEventListener('click', submitForm);
+  $('azuForm')?.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); submitForm(); }
+    else if (e.key === 'Escape') { resetForm(); openForm(false); }
+  });
+  $('azuForm')?.addEventListener('click', function (e) {
+    var qb = e.target.closest('button[data-setquota]');
+    if (!qb) return;
+    var val = qb.getAttribute('data-setquota');
+    $('azuQuota').value = val === '0' ? '' : val;
+    setFormError('');
+  });
+  $('azUserInsight')?.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-user-filter]');
+    if (!btn) return;
+    var sel = $('azuFilter'); if (!sel) return;
+    sel.value = btn.getAttribute('data-user-filter') || 'all';
+    render();
+  });
+  $('azuSelectAll')?.addEventListener('change', function (e) {
+    var on = !!e.target.checked;
+    visible().forEach(function (u) {
+      if (u.isOwner) return;
+      if (on) selected.add(u.id); else selected.delete(u.id);
+    });
+    render();
+  });
   $('azuBulk')?.addEventListener('click', async function (e) {
     var b = e.target.closest('button[data-bulk]'); if (!b) return;
     var action = b.getAttribute('data-bulk');
     if (action === 'clear') { selected.clear(); render(); return; }
     var ids = Array.from(selected);
     if (!ids.length) return;
-    if (action === 'reset' && !window.confirm('مصرف کاربران انتخاب‌شده صفر شود؟')) return;
-    if (action === 'disable' && !window.confirm('دسترسی کاربران انتخاب‌شده غیرفعال شود؟')) return;
-    b.disabled = true;
-    var okCount = 0;
+    var apiAction = action, value = 0;
+    if (action === 'addQuota10') { apiAction = 'addQuota'; value = 10; }
+    if (action === 'extendDays30') { apiAction = 'extendDays'; value = 30; }
+    if (action === 'reset' && !window.confirm('مصرف ' + faNum(ids.length) + ' کاربر انتخاب‌شده صفر شود؟')) return;
+    if (action === 'disable' && !window.confirm('دسترسی ' + faNum(ids.length) + ' کاربر انتخاب‌شده غیرفعال شود؟')) return;
+    if (action === 'delete' && !window.confirm(faNum(ids.length) + ' کاربر انتخاب‌شده برای همیشه حذف شوند؟')) return;
+    var btns = $('azuBulk').querySelectorAll('button[data-bulk]');
+    btns.forEach(function (x) { x.disabled = true; });
     try {
-      for (var i = 0; i < ids.length; i++) {
-        if (action === 'enable' || action === 'disable') await api('/update', { id: ids[i], enabled: action === 'enable' });
-        else if (action === 'kick') await api('/kick', { id: ids[i] });
-        else if (action === 'reset') await api('/reset', { id: ids[i] });
-        okCount++;
-      }
+      var res = await api('/bulk', value ? { action: apiAction, ids: ids, value: value } : { action: apiAction, ids: ids });
       selected.clear();
-      showToast('عملیات گروهی انجام شد', 'ok');
+      showToast('عملیات روی ' + faNum((res && res.affected) || ids.length) + ' کاربر انجام شد', 'ok');
     } catch (err) {
-      showToast((okCount ? faNum(okCount) + ' مورد انجام شد؛ خطا: ' : '') + (err.message || 'عملیات گروهی ناموفق بود'), 'bad');
+      showToast(err.message || 'عملیات گروهی ناموفق بود', 'bad');
     } finally {
       await load();
-      b.disabled = false;
+      btns.forEach(function (x) { x.disabled = false; });
+    }
+  });
+  $('azuImportBtn')?.addEventListener('click', function () { $('azuImportFile')?.click(); });
+  $('azuImportFile')?.addEventListener('change', async function (e) {
+    var file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      var text = await file.text();
+      var parsed = JSON.parse(text);
+      var list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.users) ? parsed.users : null);
+      if (!list) { showToast('ساختار فایل JSON نامعتبر است', 'bad'); return; }
+      var merge = window.confirm('تعداد ' + faNum(list.length) + ' کاربر پیدا شد.\nOK = به‌روزرسانی موارد تکراری (merge)\nCancel = رد کردن موارد تکراری (skip)');
+      var res = await api('/import', { users: list, mode: merge ? 'merge' : 'skip' });
+      showToast('واردسازی انجام شد: ' + faNum(res.added || 0) + ' جدید، ' + faNum(res.updated || 0) + ' به‌روز، ' + faNum(res.skipped || 0) + ' ردشده', 'ok');
+      await load();
+    } catch (err) {
+      showToast('خطا در واردسازی: ' + (err.message || 'فایل نامعتبر'), 'bad');
     }
   });
   ['azuSearch', 'azuFilter', 'azuSort'].forEach(function (id) {
@@ -1478,43 +1703,79 @@ window.BkJalaliPicker = function (opts) {
   if ($('azuExportJson')) $('azuExportJson').href = API + '/export?format=json';
   if ($('azuExportCsv')) $('azuExportCsv').href = API + '/export?format=csv';
   $('azuList')?.addEventListener('click', async function (e) {
-    var b = e.target.closest('button[data-act]'); if (!b) return;
+    var b = e.target.closest('button[data-act]'); if (!b || b.disabled) return;
     var act = b.getAttribute('data-act');
     if (act === 'copy') { copyTextToClipboard(b.getAttribute('data-v'), 'لینک اشتراک کپی شد'); bkFlashCopied(b); return; }
     if (act === 'copypage') { copyTextToClipboard(b.getAttribute('data-v'), 'لینک صفحه کاربر کپی شد'); bkFlashCopied(b); return; }
+    if (act === 'copyuuid') { copyTextToClipboard(b.getAttribute('data-v'), 'UUID کپی شد'); bkFlashCopied(b); return; }
     if (act === 'qr') { openQr(b.getAttribute('data-v'), b.getAttribute('data-t') || 'اشتراک'); return; }
     var id = b.getAttribute('data-id');
-    try {
-      if (act === 'edit') {
-        var u = users.find(function (x) { return x.id === id; }); if (!u) return;
-        editingId = id;
-        $('azuName').value = u.name || '';
-        $('azuQuota').value = u.quotaBytes > 0 ? (u.quotaBytes / 1073741824).toFixed(2) : '';
-        $('azuNote').value = u.note || '';
-        if ($('azuSubName')) $('azuSubName').value = u.subName || '';
-        if ($('azuPrefix')) $('azuPrefix').value = u.nodePrefix || '';
-        if (picker) { if (u.expiresAt) picker.set(BkCal.iso(u.expiresAt)); else picker.clear(); }
-        $('azuCreateBtn').textContent = 'ذخیره تغییرات'; $('azuCancelBtn').hidden = false;
-        openForm(true); $('azuName').focus(); return;
+    var targetUser = users.find(function (x) { return x.id === id; });
+    if (act === 'edit') {
+      if (!targetUser) return;
+      editingId = id;
+      $('azuName').value = targetUser.name || '';
+      $('azuQuota').value = targetUser.quotaBytes > 0 ? String(+(targetUser.quotaBytes / 1073741824).toFixed(3)) : '';
+      $('azuNote').value = targetUser.note || '';
+      if ($('azuSubName')) $('azuSubName').value = targetUser.subName || '';
+      if ($('azuPrefix')) $('azuPrefix').value = targetUser.nodePrefix || '';
+      if ($('azuEnabled')) { $('azuEnabled').checked = !!targetUser.enabled; $('azuEnabled').disabled = !!targetUser.isOwner; }
+      if (picker) { if (targetUser.expiresAt) picker.set(BkCal.iso(targetUser.expiresAt)); else picker.clear(); }
+      setFormError('');
+      $('azuCreateBtn').textContent = 'ذخیره تغییرات'; $('azuCancelBtn').hidden = false;
+      openForm(true); $('azuName').focus(); return;
+    }
+    if (busyIds.has(id)) return;
+    var msg = 'انجام شد';
+    if (act === 'addq') {
+      var gb = parseFloat(b.getAttribute('data-gb'));
+      if (targetUser && targetUser.quotaBytes === 0) {
+        if (!window.confirm('حجم این کاربر نامحدود است. با افزودن ' + faNum(gb) + ' گیگابایت، سقف مصرف او به ' + faNum(gb) + ' گیگابایت محدود می‌شود. ادامه؟')) return;
+        msg = 'سقف کاربر به ' + faNum(gb) + ' گیگابایت تغییر کرد';
+      } else {
+        msg = faNum(gb) + ' گیگابایت اضافه شد';
       }
+    } else if (act === 'addd') {
+      msg = faNum(b.getAttribute('data-days')) + ' روز تمدید شد';
+    } else if (act === 'kick') {
+      msg = 'اتصال‌ها قطع شد';
+    } else if (act === 'reset') {
+      if (!window.confirm('شمارنده‌ی مصرف این کاربر صفر شود؟')) return;
+      msg = 'مصرف ریست شد';
+    } else if (act === 'rotate') {
+      if (!window.confirm('رمز جدید ساخته شود؟ لینک‌های فعلی کاربر فوراً از کار می‌افتند.')) return;
+      msg = 'رمز جدید ساخته شد';
+    } else if (act === 'del') {
+      if (!window.confirm('کاربر «' + b.getAttribute('data-nm') + '» حذف شود؟')) return;
+      msg = 'کاربر حذف شد';
+    }
+    busyIds.add(id);
+    b.disabled = true;
+    try {
       if (act === 'toggle') await api('/update', { id: id, enabled: b.getAttribute('data-on') !== '1' });
       else if (act === 'addq') await api('/update', { id: id, addQuotaGb: parseFloat(b.getAttribute('data-gb')) });
       else if (act === 'addd') await api('/update', { id: id, extendDays: parseFloat(b.getAttribute('data-days')) });
-      else if (act === 'kick') { await api('/kick', { id: id }); showToast('اتصال‌ها قطع شد', 'ok'); }
-      else if (act === 'reset') { if (!window.confirm('شمارنده‌ی مصرف این کاربر صفر شود؟')) return; await api('/reset', { id: id }); }
-      else if (act === 'rotate') { if (!window.confirm('رمز جدید ساخته شود؟ لینک‌های فعلی کاربر فوراً از کار می‌افتند.')) return; await api('/rotate', { id: id }); }
-      else if (act === 'del') { if (!window.confirm('کاربر «' + b.getAttribute('data-nm') + '» حذف شود؟')) return; await api('/delete', { id: id }); }
-      if (act !== 'kick') showToast('انجام شد', 'ok');
+      else if (act === 'kick') await api('/kick', { id: id });
+      else if (act === 'reset') await api('/reset', { id: id });
+      else if (act === 'rotate') await api('/rotate', { id: id });
+      else if (act === 'del') await api('/delete', { id: id });
+      showToast(msg, 'ok');
+    } catch (err) {
+      showToast(err.message || 'عملیات ناموفق بود', 'bad');
+    } finally {
+      busyIds.delete(id);
       await load();
-    } catch (err) { showToast(err.message || 'عملیات ناموفق بود', 'bad'); }
+    }
   });
   $('azuList')?.addEventListener('change', function (e) {
     var input = e.target.closest('input[data-user-select]'); if (!input || input.disabled) return;
     var id = input.getAttribute('data-id');
     if (input.checked) selected.add(id); else selected.delete(id);
+    var card = input.closest('.azu-card');
+    if (card) card.classList.toggle('is-selected', input.checked);
     syncBulkBar();
   });
-  window.addEventListener('hashchange', function () { if (/users?/.test(window.location.hash)) load(); });
+  window.addEventListener('hashchange', function () { if (/(^#\/?users?)(\?|$)/i.test(window.location.hash)) load(); });
   document.addEventListener('visibilitychange', function () { if ($('viewUsers').classList.contains('active') && document.visibilityState === 'visible') load(); });
   (function schedule() {
     setTimeout(async function () {

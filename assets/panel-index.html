@@ -1165,36 +1165,55 @@
           <section class="az-card azu">
             <div class="az-card-head">
               <h2 class="az-card-title">مدیریت کاربران</h2>
-              <span class="az-live-pill"><span class="az-dot ok"></span><span id="azuCount">۰ کاربر</span></span>
+              <div class="az-head-btns">
+                <span class="azu-meter-pill" id="azuMeterPill" hidden></span>
+                <span class="az-live-pill"><span class="az-dot ok"></span><span id="azuCount">۰ کاربر</span></span>
+              </div>
             </div>
             <p class="az-card-sub">
-              برای هر نفر یک کانفیگ و لینک اشتراک اختصاصی بساز. حجم (گیگابایت) و تاریخ انقضای شمسی تعیین کن؛
-              مصرف خودکار شمرده می‌شود و با رسیدن به سقف یا انقضا، دسترسی روی همه‌ی پروتکل‌ها فوراً قطع می‌شود.
+              برای هر نفر یک کانفیگ و لینک اشتراک اختصاصی بساز. حجم مصرفی روی همه‌ی پروتکل‌ها (شامل Reality، XHTTP، gRPC، WS و TUIC) دقیق شمرده می‌شود و با رسیدن به سقف یا انقضا، دسترسی فوراً قطع می‌شود.
             </p>
 
             <div class="azu-stats" id="azuStats"></div>
 
-            <div class="azu-toolbar">
+            <section class="az-user-insight" id="azUserInsight" aria-live="polite">
+              <div class="az-user-insight__copy">
+                <strong>مرکز کنترل سهمیه و انقضا</strong>
+                <span>در حال همگام‌سازی وضعیت کاربران…</span>
+              </div>
+            </section>
+
+            <div class="azu-toolbar" id="azuToolbar">
+              <label class="azu-select azu-select-all" title="انتخاب همه‌ی کاربران قابل نمایش">
+                <input type="checkbox" id="azuSelectAll">
+                <span></span>
+              </label>
               <div class="azu-search">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
-                <input id="azuSearch" type="search" placeholder="جستجوی نام یا یادداشت…">
+                <input id="azuSearch" type="search" placeholder="جستجوی نام، یادداشت، UUID یا توکن…">
               </div>
-              <select id="azuFilter">
+              <select id="azuFilter" aria-label="فیلتر وضعیت">
                 <option value="all">همه</option>
                 <option value="active">فعال</option>
-                <option value="inactive">غیرفعال</option>
-                <option value="expired">منقضی</option>
-                <option value="over">اتمام حجم</option>
+                <option value="online">آنلاین</option>
                 <option value="soon">نزدیک انقضا</option>
+                <option value="low">مصرف بالای ۸۰٪</option>
+                <option value="over">اتمام حجم</option>
+                <option value="expired">منقضی</option>
+                <option value="inactive">قطع‌شده / غیرفعال</option>
               </select>
-              <select id="azuSort">
+              <select id="azuSort" aria-label="مرتب‌سازی">
                 <option value="created">جدیدترین</option>
                 <option value="name">نام</option>
                 <option value="usage">بیشترین مصرف</option>
+                <option value="percent">بالاترین درصد مصرف</option>
                 <option value="expiry">نزدیک‌ترین انقضا</option>
+                <option value="online">آخرین اتصال</option>
               </select>
               <div class="azu-toolbar-actions">
                 <button type="button" id="azuNewBtn" class="az-btn az-btn--primary az-btn--sm">کاربر جدید</button>
+                <button type="button" id="azuImportBtn" class="az-btn az-btn--ghost az-btn--sm" title="بازیابی یا واردسازی گروهی از فایل JSON">واردسازی</button>
+                <input type="file" id="azuImportFile" accept=".json,application/json" hidden>
                 <a class="az-btn az-btn--ghost az-btn--sm" id="azuExportJson" href="#" download>JSON</a>
                 <a class="az-btn az-btn--ghost az-btn--sm" id="azuExportCsv" href="#" download>CSV</a>
               </div>
@@ -1205,15 +1224,29 @@
               <div class="azu-bulk-actions">
                 <button type="button" data-bulk="enable">فعال‌سازی</button>
                 <button type="button" data-bulk="disable">غیرفعال‌سازی</button>
+                <button type="button" data-bulk="addQuota10">+۱۰GB</button>
+                <button type="button" data-bulk="extendDays30">+۳۰ روز</button>
                 <button type="button" data-bulk="kick">قطع اتصال</button>
                 <button type="button" data-bulk="reset">ریست مصرف</button>
+                <button type="button" data-bulk="delete" class="danger">حذف</button>
                 <button type="button" data-bulk="clear" class="muted">لغو انتخاب</button>
               </div>
             </div>
 
             <div class="azu-form" id="azuForm" hidden>
-              <div class="azu-field"><label>نام کاربر</label><input id="azuName" type="text" maxlength="48" placeholder="مثلاً علی"></div>
-              <div class="azu-field"><label>حجم (گیگابایت)</label><input id="azuQuota" type="number" min="0" step="0.5" inputmode="decimal" placeholder="۰ = نامحدود"></div>
+              <div class="azu-field"><label for="azuName">نام کاربر</label><input id="azuName" type="text" maxlength="48" placeholder="مثلاً علی"></div>
+              <div class="azu-field">
+                <label for="azuQuota">حجم (گیگابایت)</label>
+                <input id="azuQuota" type="text" inputmode="decimal" dir="ltr" placeholder="۰ یا خالی = نامحدود">
+                <div class="azj-quick azu-quota-quick">
+                  <button type="button" data-setquota="0">نامحدود</button>
+                  <button type="button" data-setquota="10">۱۰GB</button>
+                  <button type="button" data-setquota="25">۲۵GB</button>
+                  <button type="button" data-setquota="50">۵۰GB</button>
+                  <button type="button" data-setquota="100">۱۰۰GB</button>
+                  <button type="button" data-setquota="200">۲۰۰GB</button>
+                </div>
+              </div>
               <div class="azu-field azu-field-wide">
                 <label>تاریخ انقضا (شمسی)</label>
                 <div class="azj-picker" id="azuExpiryPicker">
@@ -1230,9 +1263,16 @@
                 </div>
                 <div class="azj-preview" id="azjPreview"></div>
               </div>
-              <div class="azu-field"><label>یادداشت (اختیاری)</label><input id="azuNote" type="text" maxlength="120" placeholder="شماره تماس / پلن"></div>
-              <div class="azu-field"><label>اسم ساب اختصاصی (اختیاری)</label><input id="azuSubName" type="text" maxlength="64" placeholder="مثلاً اشتراک ویژه علی"></div>
-              <div class="azu-field"><label>پیشوند کانفیگ اختصاصی (اختیاری)</label><input id="azuPrefix" type="text" maxlength="48" placeholder="مثلاً ⚡ VIP - "></div>
+              <div class="azu-field"><label for="azuNote">یادداشت (اختیاری)</label><input id="azuNote" type="text" maxlength="160" placeholder="شماره تماس / پلن"></div>
+              <div class="azu-field"><label for="azuSubName">اسم ساب اختصاصی (اختیاری)</label><input id="azuSubName" type="text" maxlength="64" placeholder="مثلاً اشتراک ویژه علی"></div>
+              <div class="azu-field"><label for="azuPrefix">پیشوند کانفیگ اختصاصی (اختیاری)</label><input id="azuPrefix" type="text" maxlength="48" placeholder="مثلاً ⚡ VIP - "></div>
+              <div class="azu-field azu-field-toggle">
+                <label class="az-switch-card azu-inline-switch">
+                  <span><b>وضعیت دسترسی</b><small>کاربر مجاز به اتصال است</small></span>
+                  <input type="checkbox" id="azuEnabled" checked><i></i>
+                </label>
+              </div>
+              <div class="azu-form-error" id="azuFormError" hidden role="alert"></div>
               <div class="azu-form-actions">
                 <button type="button" id="azuCreateBtn" class="az-btn az-btn--primary">ساخت کاربر</button>
                 <button type="button" id="azuCancelBtn" class="az-btn az-btn--ghost" hidden>انصراف</button>
