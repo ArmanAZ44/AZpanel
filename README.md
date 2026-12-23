@@ -104,7 +104,7 @@
 | :--- | :--- |
 | **مالتی‌پلکسر تک‌پورت** | تمام پروتکل‌های Reality، WebSocket، gRPC، XHTTP و پنل وب روی **یک پورت عمومی** مسیریابی می‌شوند. |
 | **Reality Mesh ×4** | اجرای هم‌زمان تا ۶ مقصد مستقل TLS 1.3 + HTTP/2 با `shortId` و uTLS اختصاصی (پیش‌فرض: Microsoft، Samsung، Apple، Google). |
-| **نام‌گذاری هوشمند ساب** | نام ساب به‌صورت «پرچم کشور سرور + AZ + تگ کاربر» و نام کانفیگ‌ها بدون نام پروتکل ساخته می‌شود. |
+| **نام‌گذاری هوشمند ساب** | نام ساب به‌صورت «پرچم کشور سرور + AZ + تگ کاربر + 📦 حجم باقی‌مانده + ⏳ روز باقی‌مانده» (مثلاً `🇺🇸 AZ Ali \| 📦 32.5 GB left \| ⏳ 21d`) و نام کانفیگ‌ها بدون نام پروتکل ساخته می‌شود. |
 | **مدیریت کامل کاربران** | ساخت، ویرایش، انتخاب گروهی، سهمیه حجمی، تقویم شمسی (جلالی)، چرخش رمز و قطع آنی اتصال‌ها روی تمام پروتکل‌ها. |
 | **پورتال اختصاصی کاربر** | داشبورد فارسی و ریسپانسیو (`/u/:token`) با گیج دایره‌ای حجم و زمان، تم‌های آماده، QR آفلاین و ایمپورت یک‌کلیک. |
 | **تنظیمات زنده (Zero-Restart)** | روشن/خاموش‌کردن پروتکل‌ها، تغییر مسیرها، TLS Fragment، DNS، Routing، Clean IPها و برندینگ بدون ری‌استارت نود. |
@@ -290,7 +290,7 @@ AZpanel/
 - **Single-port TCP/TLS/H2 multiplexer** with packet-reassembled ClientHello SNI & ALPN parsing.
 - **Reality Mesh (×4 default SNI targets)** — `www.microsoft.com`, `www.samsung.com`, `www.apple.com`, and `dl.google.com` (all live-verified end-to-end against `sing-box` 1.14.4).
 - **Per-user revocable protocols only** — instant socket termination and engine reload when quota expires, deadline passes, or an account is disabled.
-- **Flag-based subscription naming** — subscription titles use the server country flag + brand + user tag (e.g. `🇩🇪 AZ Ali`), and node names stay free of protocol names (`🇩🇪 AZ Ali 01`). Override detection with `SERVER_FLAG` / `SERVER_COUNTRY` if needed.
+- **Flag-based subscription naming** — subscription titles use the server country flag + brand + user tag + remaining volume + remaining days with clean emojis (e.g. `🇺🇸 AZ Ali | 📦 32.5 GB left | ⏳ 21d`), and node names stay free of protocol names (`… | 01`). Override detection with `SERVER_FLAG` / `SERVER_COUNTRY` if needed.
 - **Persian-first RTL Admin Panel & Subscriber Portal** (`/u/:token`) with circular usage/expiry gauges, Jalali calendar picker, bulk user actions, 8 themes, offline SVG QR generation, and one-click app imports.
 - **Live Zero-Restart Configuration** — toggle protocols, tune TLS fragmentation, DNS, routing, clean CDN hosts, custom nodes, branding, and custom transport paths live.
 - **Real End-to-End Self-Test** — launches `sing-box` / `Xray` as actual clients against your public port and reports real HTTP 204 latency per config.

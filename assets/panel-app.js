@@ -2042,8 +2042,8 @@ window.BkJalaliPicker = function (opts) {
   }
 
   function updateRemarkPreview() {
-    var tpl = ($('azbRemarkTpl')?.value || '{flag} {brand} {user} {index}');
-    var subTpl = ($('azbSubTitleTpl')?.value || '{flag} {brand} {user}');
+    var tpl = ($('azbRemarkTpl')?.value || '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days} | {index}');
+    var subTpl = ($('azbSubTitleTpl')?.value || '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}');
     var brand = ($('azbBrandName')?.value || 'AZ').trim();
     var prefix = ($('azbNodePrefix')?.value || '');
     var nn = collectNodeNames();
@@ -2195,12 +2195,12 @@ window.BkJalaliPicker = function (opts) {
     $('azbPanelTitle').value = b.panelTitle || '';
     $('azbPanelTagline').value = b.panelTagline || '';
     $('azbNodePrefix').value = b.nodePrefix || '';
-    if ($('azbSubTitleTpl')) $('azbSubTitleTpl').value = b.subTitleTemplate || '{flag} {brand} {user}';
+    if ($('azbSubTitleTpl')) $('azbSubTitleTpl').value = b.subTitleTemplate || '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}';
     if ($('azbSubFileTpl')) $('azbSubFileTpl').value = b.subFileNameTemplate || '{brand}-{user}';
     curNodeNames = (b.nodeNames && typeof b.nodeNames === 'object') ? Object.assign({}, b.nodeNames) : {};
     renderProtoNamesGrid();
     $('azbUpdateInterval').value = b.subUpdateInterval || 12;
-    $('azbRemarkTpl').value = b.remarkTemplate || '{flag} {brand} {user} {index}';
+    $('azbRemarkTpl').value = b.remarkTemplate || '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days} | {index}';
     $('azbUseLiveRemark').checked = b.useLiveRemark !== false;
     $('azbSubTitle').value = b.subPageTitle || '';
     $('azbSubSubtitle').value = b.subPageSubtitle || '';

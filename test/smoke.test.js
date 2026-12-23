@@ -89,9 +89,21 @@ test('HTTPUpgrade protocols are fully removed from defaults, links, settings and
     }), 'utf8');
     az.BkSettings.init(dir, cfg);
     const branding = az.BkSettings.getBranding();
-    assert.equal(branding.subTitleTemplate, '{flag} {brand} {user}');
-    assert.equal(branding.remarkTemplate, '{flag} {brand} {user} {index}');
+    assert.equal(branding.subTitleTemplate, '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}');
+    assert.equal(branding.remarkTemplate, '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days} | {index}');
     assert.equal('vlessHttpUpgrade' in az.BkSettings.getProtocols().enable, false);
+
+    // The short 2.1.0 default templates are migrated to the emoji-rich default too.
+    fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({
+      v: 1,
+      branding: {
+        subTitleTemplate: '{flag} {brand} {user}',
+        remarkTemplate: '{flag} {brand} {user} {index}'
+      }
+    }), 'utf8');
+    az.BkSettings.init(dir, cfg);
+    assert.equal(az.BkSettings.getBranding().subTitleTemplate, '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}');
+    assert.equal(az.BkSettings.getBranding().remarkTemplate, '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days} | {index}');
 
     const state = {
       uuid: '11111111-2222-4333-8444-555555555555',
@@ -143,7 +155,16 @@ test('Subscription and node names use server flag + AZ + user tag without protoc
     assert.equal(az.bkNormalizeFlag('🇩🇪'), '🇩🇪');
 
     const user = { name: 'Ali', quotaBytes: 0, usedUp: 0, usedDown: 0, expiresAt: 0, enabled: true, subName: '', nodePrefix: '' };
-    assert.equal(az.bkSubTitle(user), '🇩🇪 AZ Ali');
+    assert.equal(az.bkSubTitle(user), '🇩🇪 AZ Ali | 📦 Unlimited | ⏳ ∞');
+
+    const GIB = 1024 * 1024 * 1024;
+    const DAY = 86400000;
+    const limited = {
+      name: 'Ali', quotaBytes: 50 * GIB, usedUp: 10 * GIB, usedDown: Math.round(7.5 * GIB),
+      expiresAt: Date.now() + 21 * DAY - 60000, enabled: true, subName: '', nodePrefix: ''
+    };
+    const prefix = '🇩🇪 AZ Ali | 📦 32.5 GB left | ⏳ 21d';
+    assert.equal(az.bkSubTitle(limited), prefix);
 
     const state = {
       uuid: '11111111-2222-4333-8444-555555555555',
@@ -154,19 +175,19 @@ test('Subscription and node names use server flag + AZ + user tag without protoc
     };
     const lg = new az.LinkGenerator(cfg, state, '127.0.0.1');
     const raw = lg.getAllNodes({ compat: 'full', allowLocalHostLinks: true });
-    const relabeled = az.bkLiveNodes(raw, user);
+    const relabeled = az.bkLiveNodes(raw, limited);
     relabeled.forEach((n, i) => {
-      const expected = '🇩🇪 AZ Ali ' + String(i + 1).padStart(2, '0');
+      const expected = prefix + ' | ' + String(i + 1).padStart(2, '0');
       assert.equal(n.name, expected);
       assert.equal(/reality|vless|vmess|trojan|xhttp|grpc|\bws\b|tls/i.test(n.name), false);
     });
-    assert.ok(relabeled[0].uri.endsWith('#' + encodeURIComponent('🇩🇪 AZ Ali 01')));
+    assert.ok(relabeled[0].uri.endsWith('#' + encodeURIComponent(prefix + ' | 01')));
 
     const sb = JSON.parse(lg.buildSingBoxClientJson(relabeled));
-    assert.ok(sb.outbounds.some((o) => o.tag === '🇩🇪 AZ Ali 01'));
+    assert.ok(sb.outbounds.some((o) => o.tag === prefix + ' | 01'));
     assert.equal(sb.outbounds.some((o) => /vless|vmess|trojan|reality|xhttp|grpc|\bws\b|tls/i.test(String(o.tag || ''))), false);
     const clash = lg.buildClashMetaYaml(relabeled);
-    assert.ok(clash.includes('name: "🇩🇪 AZ Ali 01"'));
+    assert.ok(clash.includes('name: "' + prefix + ' | 01"'));
   } finally {
     az.bkSetServerLocation(prevFlag ? { flag: prevFlag } : null);
     fs.rmSync(dir, { recursive: true, force: true });

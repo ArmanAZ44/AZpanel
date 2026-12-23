@@ -2,6 +2,13 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [2.1.1] — 2026-12-23
+
+### Features
+- **Emoji-rich subscription naming** — default `Profile-Title` is now `{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}` (e.g. `🇺🇸 AZ Ali | 📦 32.5 GB left | ⏳ 21d`) and node remarks are `{flag} {brand} {user} | 📦 {remaining} | ⏳ {days} | {index}` (e.g. `… | 01`), so remaining volume and remaining days are visible at a glance with clean emojis and separators.
+- Existing 2.0.x and 2.1.0 default templates in `settings.json` are migrated automatically to the new emoji-rich defaults.
+- **Subscriber portal polish** — the header title and config names now wrap cleanly with proper bidi (`dir="auto"`) instead of truncating long emoji names.
+
 ## [2.1.0] — 2026-12-23
 
 ### Breaking Changes
