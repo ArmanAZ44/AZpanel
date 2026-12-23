@@ -4,172 +4,236 @@
    Single-source semantic tokens, full Dark + Light modes, 8 accents, zero bloat.
    ========================================================================== */
 
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("/az-assets/fonts/vazirmatn-arabic-400-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+1EE00-1EEFF;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url("/az-assets/fonts/vazirmatn-arabic-700-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+1EE00-1EEFF;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("/az-assets/fonts/vazirmatn-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 600 800;
+  font-display: swap;
+  src: url("/az-assets/fonts/vazirmatn-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root,
 html[data-theme="dark"],
 body[data-theme="dark"] {
-  --bg: #07080b;
-  --bg-2: #0a0c11;
-  --bg-elev: rgba(12, 14, 20, .78);
-  --surface: #0f1219;
-  --surface-2: #151923;
-  --surface-3: #1b202d;
-  --input-bg: #090b10;
+  --bg: #0F1A22;
+  --bg-2: #0C151C;
+  --bg-elev: rgba(15, 26, 34, .92);
+  --surface: #16242E;
+  --surface-2: #1D2F3B;
+  --surface-3: #243A48;
+  --input-bg: #1D2F3B;
 
-  --line: rgba(255, 255, 255, .072);
-  --line-2: rgba(255, 255, 255, .13);
-  --line-3: rgba(255, 255, 255, .20);
-  --spec: rgba(255, 255, 255, .05);
+  --line: rgba(234, 246, 248, .08);
+  --line-2: rgba(234, 246, 248, .14);
+  --line-3: rgba(234, 246, 248, .22);
+  --spec: rgba(255, 255, 255, .04);
 
-  --ink: #f2f4f8;
-  --ink-2: #a5adc0;
-  --ink-3: #707a90;
-  --ink-4: #4d5669;
+  --ink: #EAF6F8;
+  --ink-2: #A9C2CA;
+  --ink-3: #90ABB4;
+  --ink-4: #6E8A94;
 
-  --ok: #34d399;
-  --ok-bg: rgba(52, 211, 153, .12);
-  --ok-line: rgba(52, 211, 153, .28);
-  --warn: #f5b942;
-  --warn-bg: rgba(245, 185, 66, .12);
-  --warn-line: rgba(245, 185, 66, .30);
-  --bad: #f87171;
-  --bad-bg: rgba(248, 113, 113, .12);
-  --bad-line: rgba(248, 113, 113, .30);
-  --info: #60a5fa;
-  --info-bg: rgba(96, 165, 250, .12);
-  --info-line: rgba(96, 165, 250, .28);
-  --violet: #a78bfa;
-  --violet-bg: rgba(167, 139, 250, .12);
-  --violet-line: rgba(167, 139, 250, .28);
-  --teal: #2dd4bf;
-  --teal-bg: rgba(45, 212, 191, .12);
-  --teal-line: rgba(45, 212, 191, .28);
+  --accent: #5FD4E8;
+  --accent-soft: #9CE6F3;
+  --accent-text: #5FD4E8;
+  --accent-ink: #06313B;
+  --accent-bg: rgba(95, 212, 232, .14);
+  --accent-line: rgba(95, 212, 232, .32);
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
-  --shadow-card: inset 0 1px 0 var(--spec), 0 12px 32px -18px rgba(0, 0, 0, .72);
-  --shadow-pop: inset 0 1px 0 rgba(255, 255, 255, .07), 0 24px 64px -16px rgba(0, 0, 0, .82);
-  --pop-bg: #12151e;
-  --dock-bg: rgba(12, 14, 20, .88);
-  --scrim: rgba(2, 4, 8, .66);
-  --dot-grid: rgba(255, 255, 255, .055);
-  --log-bg: #06070a;
-  --log-ink: #cbd5e1;
-  --chart-grid: rgba(255, 255, 255, .06);
-  --device-bezel: #1f2430;
-  --device-rim: rgba(255, 255, 255, .14);
+  --ok: #6FE3B5;
+  --ok-bg: rgba(111, 227, 181, .14);
+  --ok-line: rgba(111, 227, 181, .30);
+  --warn: #F7C86A;
+  --warn-bg: rgba(247, 200, 106, .14);
+  --warn-line: rgba(247, 200, 106, .32);
+  --bad: #F79A8F;
+  --bad-bg: rgba(247, 154, 143, .14);
+  --bad-line: rgba(247, 154, 143, .32);
+  --info: #8FD4F5;
+  --info-bg: rgba(143, 212, 245, .14);
+  --info-line: rgba(143, 212, 245, .30);
+  --violet: #B8B5F5;
+  --violet-bg: rgba(184, 181, 245, .14);
+  --violet-line: rgba(184, 181, 245, .30);
+  --teal: #6FE3D2;
+  --teal-bg: rgba(111, 227, 210, .14);
+  --teal-line: rgba(111, 227, 210, .30);
 
-  --fa: "Vazirmatn", "IRANSansX", "IRANSans", "Sahel", Tahoma, "Segoe UI", system-ui, sans-serif;
+  --shadow-sm: 0 2px 8px -4px rgba(0, 0, 0, .32);
+  --shadow-card: 0 10px 30px -18px rgba(0, 0, 0, .48);
+  --shadow-pop: 0 20px 56px -18px rgba(0, 0, 0, .58);
+  --pop-bg: #16242E;
+  --dock-bg: rgba(22, 36, 46, .96);
+  --scrim: rgba(7, 14, 19, .62);
+  --dot-grid: transparent;
+  --log-bg: #0B141A;
+  --log-ink: #D8ECEF;
+  --chart-grid: rgba(234, 246, 248, .08);
+  --device-bezel: #223542;
+  --device-rim: rgba(234, 246, 248, .12);
+
+  --fa: "Vazirmatn", Tahoma, "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
 
-  --r-xs: 8px;
-  --r-sm: 12px;
-  --r-md: 16px;
+  --r-xs: 10px;
+  --r-sm: 14px;
+  --r-md: 18px;
   --r-lg: 22px;
-  --r-xl: 26px;
+  --r-xl: 28px;
 
   --shell-max: 1460px;
   --side-w: 256px;
-  --side-w-fold: 72px;
+  --side-w-fold: 76px;
   --top-h: 64px;
 
   --ease: cubic-bezier(.22, 1, .36, 1);
-  --fast: 160ms;
-  --base: 260ms;
-  --blur: blur(20px) saturate(150%);
+  --fast: 180ms;
+  --base: 240ms;
+  --blur: blur(10px);
   color-scheme: dark;
 }
 
-/* Crisp Daylight Light Theme */
+/* Kind & Calm Light Theme */
 html[data-theme="light"],
 body[data-theme="light"] {
-  --bg: #f4f6f9;
-  --bg-2: #eef1f6;
-  --bg-elev: rgba(255, 255, 255, .86);
-  --surface: #ffffff;
-  --surface-2: #f4f6fa;
-  --surface-3: #e8ecf3;
-  --input-bg: #f8fafc;
+  --bg: #F3FAFB;
+  --bg-2: #EBF5F7;
+  --bg-elev: rgba(243, 250, 251, .94);
+  --surface: #FFFFFF;
+  --surface-2: #E8F6F8;
+  --surface-3: #D8EEF2;
+  --input-bg: #E8F6F8;
 
-  --line: rgba(15, 23, 42, .085);
-  --line-2: rgba(15, 23, 42, .14);
-  --line-3: rgba(15, 23, 42, .22);
-  --spec: rgba(255, 255, 255, .9);
+  --line: rgba(18, 48, 58, .08);
+  --line-2: rgba(18, 48, 58, .13);
+  --line-3: rgba(18, 48, 58, .20);
+  --spec: rgba(255, 255, 255, .95);
 
-  --ink: #0f172a;
-  --ink-2: #475569;
-  --ink-3: #64748b;
-  --ink-4: #94a3b8;
+  --ink: #12303A;
+  --ink-2: #4A6872;
+  --ink-3: #51707A;
+  --ink-4: #6D8C96;
 
-  --ok: #059669;
-  --ok-bg: rgba(16, 185, 129, .10);
-  --ok-line: rgba(16, 185, 129, .26);
-  --warn: #d97706;
-  --warn-bg: rgba(245, 158, 11, .11);
-  --warn-line: rgba(245, 158, 11, .28);
-  --bad: #dc2626;
-  --bad-bg: rgba(239, 68, 68, .09);
-  --bad-line: rgba(239, 68, 68, .25);
-  --info: #2563eb;
-  --info-bg: rgba(59, 130, 246, .09);
-  --info-line: rgba(59, 130, 246, .24);
-  --violet: #7c3aed;
-  --violet-bg: rgba(139, 92, 246, .09);
-  --violet-line: rgba(139, 92, 246, .24);
-  --teal: #0d9488;
-  --teal-bg: rgba(20, 184, 166, .10);
-  --teal-line: rgba(20, 184, 166, .26);
+  --accent: #7ADCEB;
+  --accent-soft: #0E7490;
+  --accent-text: #0E7490;
+  --accent-ink: #06313B;
+  --accent-bg: rgba(122, 220, 235, .24);
+  --accent-line: rgba(14, 116, 144, .26);
 
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, .04), 0 8px 24px -16px rgba(15, 23, 42, .12);
-  --shadow-pop: 0 16px 48px -12px rgba(15, 23, 42, .18), 0 0 0 1px rgba(15, 23, 42, .05);
-  --pop-bg: #ffffff;
-  --dock-bg: rgba(255, 255, 255, .90);
-  --scrim: rgba(15, 23, 42, .38);
-  --dot-grid: rgba(15, 23, 42, .06);
-  --log-bg: #0f172a;
-  --log-ink: #e2e8f0;
-  --chart-grid: rgba(15, 23, 42, .07);
-  --device-bezel: #1e293b;
-  --device-rim: rgba(15, 23, 42, .18);
+  --ok: #0F7659;
+  --ok-bg: #E3F7EF;
+  --ok-line: rgba(15, 118, 89, .22);
+  --warn: #9A5B06;
+  --warn-bg: #FEF3DE;
+  --warn-line: rgba(154, 91, 6, .22);
+  --bad: #B84239;
+  --bad-bg: #FCEBE9;
+  --bad-line: rgba(184, 66, 57, .22);
+  --info: #0E7490;
+  --info-bg: #E4F5F8;
+  --info-line: rgba(14, 116, 144, .22);
+  --violet: #5B54B6;
+  --violet-bg: #EFEEFC;
+  --violet-line: rgba(91, 84, 182, .22);
+  --teal: #0F766E;
+  --teal-bg: #E3F6F4;
+  --teal-line: rgba(15, 118, 110, .22);
+
+  --shadow-sm: 0 2px 8px -4px rgba(18, 48, 58, .08);
+  --shadow-card: 0 10px 28px -18px rgba(18, 48, 58, .12), 0 1px 2px rgba(18, 48, 58, .04);
+  --shadow-pop: 0 20px 52px -18px rgba(18, 48, 58, .18), 0 0 0 1px rgba(18, 48, 58, .05);
+  --pop-bg: #FFFFFF;
+  --dock-bg: rgba(255, 255, 255, .96);
+  --scrim: rgba(18, 48, 58, .32);
+  --dot-grid: transparent;
+  --log-bg: #102029;
+  --log-ink: #E2F1F4;
+  --chart-grid: rgba(18, 48, 58, .08);
+  --device-bezel: #1B3440;
+  --device-rim: rgba(18, 48, 58, .14);
   color-scheme: light;
 }
 
-/* 8 Calibrated Accent Palettes */
+/* Calibrated Accent Palettes (dark fill on dark mode / gentle fill + #06313B ink) */
 html[data-accent="azure"], body[data-accent="azure"] {
-  --accent: #5b8ff9; --accent-soft: #85adfb; --accent-ink: #ffffff;
-  --accent-bg: rgba(91, 143, 249, .12); --accent-line: rgba(91, 143, 249, .32);
+  --accent: #7CC8F8; --accent-soft: #0C69A3; --accent-text: #7CC8F8; --accent-ink: #072A40;
+  --accent-bg: rgba(124, 200, 248, .18); --accent-line: rgba(124, 200, 248, .34);
 }
 html[data-accent="cyan"], body[data-accent="cyan"] {
-  --accent: #22b8cf; --accent-soft: #66d9e8; --accent-ink: #041b20;
-  --accent-bg: rgba(34, 184, 207, .12); --accent-line: rgba(34, 184, 207, .32);
+  --accent: #5FD4E8; --accent-soft: #9CE6F3; --accent-text: #5FD4E8; --accent-ink: #06313B;
+  --accent-bg: rgba(95, 212, 232, .16); --accent-line: rgba(95, 212, 232, .32);
+}
+html[data-theme="light"][data-accent="cyan"], body[data-theme="light"][data-accent="cyan"] {
+  --accent: #7ADCEB; --accent-soft: #0E7490; --accent-text: #0E7490; --accent-ink: #06313B;
+  --accent-bg: rgba(122, 220, 235, .24); --accent-line: rgba(14, 116, 144, .26);
+}
+html[data-theme="light"][data-accent="azure"], body[data-theme="light"][data-accent="azure"] {
+  --accent-text: #0C69A3;
 }
 html[data-accent="teal"], body[data-accent="teal"] {
-  --accent: #20c997; --accent-soft: #63e6be; --accent-ink: #042118;
-  --accent-bg: rgba(32, 201, 151, .12); --accent-line: rgba(32, 201, 151, .32);
+  --accent: #6FE3D2; --accent-soft: #0F766E; --accent-text: #6FE3D2; --accent-ink: #06332F;
+  --accent-bg: rgba(111, 227, 210, .16); --accent-line: rgba(111, 227, 210, .32);
+}
+html[data-theme="light"][data-accent="teal"], body[data-theme="light"][data-accent="teal"] {
+  --accent-text: #0F766E;
 }
 html[data-accent="emerald"], body[data-accent="emerald"] {
-  --accent: #34d399; --accent-soft: #6ee7b7; --accent-ink: #042016;
-  --accent-bg: rgba(52, 211, 153, .12); --accent-line: rgba(52, 211, 153, .32);
+  --accent: #6FE3B5; --accent-soft: #0F7659; --accent-text: #6FE3B5; --accent-ink: #063122;
+  --accent-bg: rgba(111, 227, 181, .16); --accent-line: rgba(111, 227, 181, .32);
+}
+html[data-theme="light"][data-accent="emerald"], body[data-theme="light"][data-accent="emerald"] {
+  --accent-text: #0F7659;
 }
 html[data-accent="amber"], body[data-accent="amber"] {
-  --accent: #f0a83e; --accent-soft: #f6c678; --accent-ink: #221403;
-  --accent-bg: rgba(240, 168, 62, .13); --accent-line: rgba(240, 168, 62, .34);
+  --accent: #F7C86A; --accent-soft: #9A5B06; --accent-text: #F7C86A; --accent-ink: #3B2304;
+  --accent-bg: rgba(247, 200, 106, .18); --accent-line: rgba(247, 200, 106, .34);
+}
+html[data-theme="light"][data-accent="amber"], body[data-theme="light"][data-accent="amber"] {
+  --accent-text: #9A5B06;
 }
 html[data-accent="rose"], body[data-accent="rose"] {
-  --accent: #f06595; --accent-soft: #f78fb3; --accent-ink: #ffffff;
-  --accent-bg: rgba(240, 101, 149, .12); --accent-line: rgba(240, 101, 149, .32);
+  --accent: #F7A3B8; --accent-soft: #A83254; --accent-text: #F7A3B8; --accent-ink: #3B0E1D;
+  --accent-bg: rgba(247, 163, 184, .18); --accent-line: rgba(247, 163, 184, .34);
+}
+html[data-theme="light"][data-accent="rose"], body[data-theme="light"][data-accent="rose"] {
+  --accent-text: #A83254;
 }
 html[data-accent="violet"], body[data-accent="violet"] {
-  --accent: #8b7cf6; --accent-soft: #b1a6fa; --accent-ink: #ffffff;
-  --accent-bg: rgba(139, 124, 246, .13); --accent-line: rgba(139, 124, 246, .34);
+  --accent: #B8B5F5; --accent-soft: #5B54B6; --accent-text: #B8B5F5; --accent-ink: #1F1B4A;
+  --accent-bg: rgba(184, 181, 245, .18); --accent-line: rgba(184, 181, 245, .34);
 }
+html[data-theme="light"][data-accent="violet"], body[data-theme="light"][data-accent="violet"] { --accent-text: #5B54B6; }
 html[data-accent="indigo"], body[data-accent="indigo"] {
-  --accent: #6366f1; --accent-soft: #818cf8; --accent-ink: #ffffff;
-  --accent-bg: rgba(99, 102, 241, .13); --accent-line: rgba(99, 102, 241, .34);
+  --accent: #A5B4FC; --accent-soft: #4338CA; --accent-text: #A5B4FC; --accent-ink: #1E1B4B;
+  --accent-bg: rgba(165, 180, 252, .18); --accent-line: rgba(165, 180, 252, .34);
 }
-html[data-theme="light"][data-accent="emerald"], body[data-theme="light"][data-accent="emerald"] { --accent: #059669; --accent-soft: #059669; --accent-ink: #ffffff; }
-html[data-theme="light"][data-accent="teal"], body[data-theme="light"][data-accent="teal"] { --accent: #0d9488; --accent-soft: #0d9488; --accent-ink: #ffffff; }
-html[data-theme="light"][data-accent="cyan"], body[data-theme="light"][data-accent="cyan"] { --accent: #0891b2; --accent-soft: #0891b2; --accent-ink: #ffffff; }
-html[data-theme="light"][data-accent="amber"], body[data-theme="light"][data-accent="amber"] { --accent: #d97706; --accent-soft: #d97706; --accent-ink: #ffffff; }
+html[data-theme="light"][data-accent="indigo"], body[data-theme="light"][data-accent="indigo"] { --accent-text: #4338CA; }
 
 /* ==========================================================================
    RESET & BASE
@@ -182,8 +246,9 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--fa);
-  font-size: 13.5px;
-  line-height: 1.72;
+  font-size: 15px;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
   direction: rtl;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

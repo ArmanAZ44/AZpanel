@@ -468,7 +468,7 @@ function bkApplyPanelTheme(mode, persist) {
     document.body.classList.remove('theme-cozy');
   }
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', m === 'light' ? '#f4f6f9' : '#07080b');
+  if (meta) meta.setAttribute('content', m === 'light' ? '#F3FAFB' : '#0F1A22');
   document.querySelectorAll('#azThemeSeg button[data-theme-set]').forEach((b) => {
     b.classList.toggle('on', b.getAttribute('data-theme-set') === m);
   });
@@ -625,8 +625,8 @@ const BK_PAGES = {
   nodes:     { view: 'viewNodes',     title: 'کانفیگ‌ها',           crumb: 'کپی، QR، تست و جزئیات کانفیگ‌های فعال' },
   usage:     { view: 'viewUsage',     title: 'مصرف ترافیک',         crumb: 'آمار زنده‌ی عبور داده از کانفیگ‌ها' },
   protocols: { view: 'viewProtocols', title: 'پروتکل‌ها و قدرت',    crumb: 'ویرایش زنده پروتکل‌ها، Reality، Fragment، DNS و آی‌پی تمیز' },
-  branding:  { view: 'viewBranding',  title: 'ظاهر ساب و پنل',      crumb: 'تم، رنگ، برند، اعلان و پیش‌نمایش زنده صفحه اشتراک' },
-  users:     { view: 'viewUsers',     title: 'مدیریت کاربران',       crumb: 'ساخت، حجم، انقضای شمسی و قطع خودکار' },
+  branding:  { view: 'viewBranding',  title: 'ظاهر و تنظیمات',       crumb: 'برند، رنگ، صفحه اشتراک، امنیت و بکاپ' },
+  users:     { view: 'viewUsers',     title: 'کاربران',              crumb: 'مدیریت حجم، انقضای شمسی و قطع خودکار' },
   health:    { view: 'viewHealth',    title: 'سلامت و لاگ‌ها',       crumb: 'منابع سرور، لاگ زنده و تست واقعی کانفیگ‌ها' }
 };
 function bkResolvePage(page) {
@@ -741,8 +741,28 @@ window.__bkShell = {
     azSetText('homeAlerts', faNum(n));
     const card = document.getElementById('homeStats');
     if (card) card.classList.toggle('has-alert', n > 0);
-    const tile = document.getElementById('homeAlerts')?.closest('.az-stat');
-    if (tile) tile.title = (items && items.length) ? items.map((a) => a.name + ' — ' + a.reason).join('\n') : 'همه‌ی اشتراک‌ها سالم هستند';
+    const body = document.getElementById('homeAttentionBody');
+    if (!body) return;
+    if (!n) {
+      body.innerHTML =
+        '<div class="az-allgood">' +
+          '<span class="az-allgood-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>' +
+          '<div><b>همه‌چیز مرتب است</b><small>هیچ کاربری در آستانه‌ی انقضا، اتمام حجم یا غیرفعال شدن نیست.</small></div>' +
+        '</div>';
+      return;
+    }
+    body.innerHTML = '<div class="az-attn-list">' + items.slice(0, 5).map((a) => {
+      const actLabel = a.act === 'quota' ? 'افزودن حجم' : (a.act === 'days' ? 'تمدید' : 'بررسی');
+      const tone = a.tone || (a.act === 'disabled' ? 'idle' : 'bad');
+      const iconPath = tone === 'warn'
+        ? '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+        : '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/>';
+      return '<div class="az-attn-row" data-tone="' + escapeHtml(tone) + '">' +
+        '<span class="az-attn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + iconPath + '</svg></span>' +
+        '<div class="az-attn-copy"><b>' + escapeHtml(a.name) + '</b><small>' + escapeHtml(a.reason) + '</small></div>' +
+        '<button type="button" class="az-btn az-btn--soft az-btn--sm" data-attn-id="' + escapeHtml(a.id || '') + '" data-attn-act="' + escapeHtml(a.act || 'view') + '">' + actLabel + '</button>' +
+      '</div>';
+    }).join('') + (n > 5 ? '<a href="#/users" data-page="users" class="az-attn-more">و ' + faNum(n - 5) + ' مورد دیگر در صفحه کاربران ←</a>' : '') + '</div>';
   }
 };
 
@@ -770,7 +790,16 @@ function renderNodes(nodes, locationStr) {
     return;
   }
 
-  let html = '';
+  const groupMeta = [
+    { key: 'REALITY', title: 'VLESS Reality', match: (n) => /reality/i.test(String(n.type || '')) },
+    { key: 'XHTTP',   title: 'VLESS XHTTP',   match: (n) => /xhttp/i.test(String(n.type || '')) },
+    { key: 'WS',      title: 'WebSocket (VLESS / VMess / Trojan)', match: (n) => /\bws\b|ws-/i.test(String(n.type || '')) },
+    { key: 'GRPC',    title: 'gRPC',          match: (n) => /grpc/i.test(String(n.type || '')) },
+    { key: 'CUSTOM',  title: 'کانفیگ‌های دستی', match: (n) => !!n.custom },
+    { key: 'OTHER',   title: 'سایر پروتکل‌ها', match: () => true }
+  ];
+  const buckets = {};
+  const cardByIdx = [];
   activeNodes.forEach((node, idx) => {
     const rawUri = node.uri;
     const name = decodeName(node.name) || (window.__bkBrandName + ' - کانفیگ ' + (idx + 1));
@@ -812,12 +841,12 @@ function renderNodes(nodes, locationStr) {
     const encodedUri = encodeURIComponent(rawUri);
     const encodedTitle = encodeURIComponent(name);
 
-    html +=
+    const card =
       '<div class="node-item-card" data-idx="' + idx + '" data-proto="' + tags.join(' ') + '">' +
         '<div class="node-card-header">' +
           '<div class="node-card-title-group">' +
             '<span class="proto-badge ' + (node.custom ? 'badge-proto-custom' : protoClass) + '">' + escapeHtml(protoLabel) + '</span>' +
-            '<h4 class="node-remark-title" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h4>' +
+            '<h4 class="node-remark-title" dir="auto" title="' + escapeHtml(name) + '">' + escapeHtml(name) + '</h4>' +
           '</div>' +
           '<div class="node-badges-group">' + latHtml + transportBadge + secBadge + '</div>' +
         '</div>' +
@@ -826,9 +855,9 @@ function renderNodes(nodes, locationStr) {
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="loc-icon"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>' +
             '<span>' + escapeHtml(locationStr || 'سرور جهانی') + '</span>' +
           '</div>' +
-          (node.note ? '<div class="node-location-tag" style="opacity:.82;font-size:.76rem">' + escapeHtml(node.note) + '</div>' : '') +
+          (node.note ? '<div class="node-location-tag" style="opacity:.82;font-size:.82rem">' + escapeHtml(node.note) + '</div>' : '') +
         '</div>' +
-        '<div class="node-uri-box"><input type="text" class="node-uri-input" readonly value="' + escapeHtml(rawUri) + '" onclick="this.select();"></div>' +
+        '<div class="node-uri-box"><input type="text" class="node-uri-input" readonly dir="ltr" value="' + escapeHtml(rawUri) + '" onclick="this.select();"></div>' +
         '<div class="node-actions-row">' +
           '<button type="button" class="btn-node-copy" data-action="copy-text" data-text="' + encodedUri + '">' +
             '<svg class="btn-action-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>' +
@@ -838,16 +867,25 @@ function renderNodes(nodes, locationStr) {
             '<svg class="btn-action-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-5 0h3v2h-3v-2zm2 2h2v2h-2v-2zm-2 2h3v2h-3v-2zm5 0h2v4h-4v-2h2v-2zm-3 2h2v2h-2v-2z"/></svg>' +
             '<span>QR</span>' +
           '</button>' +
-          '<button type="button" class="btn-node-qr" data-node-act="test" data-idx="' + idx + '" title="تست واقعی تأخیر">' +
-            '<span>تست</span>' +
-          '</button>' +
+          '<button type="button" class="btn-node-qr" data-node-act="test" data-idx="' + idx + '" title="تست واقعی تأخیر"><span>تست</span></button>' +
           (node.custom ? '' : '<button type="button" class="btn-node-qr" data-node-act="rename" data-idx="' + idx + '" title="تغییر نام نمایشی"><span>نام</span></button>') +
-          '<button type="button" class="btn-node-qr" data-node-act="detail" data-idx="' + idx + '" title="جزئیات JSON / Clash">' +
-            '<span>جزئیات</span>' +
-          '</button>' +
+          '<button type="button" class="btn-node-qr" data-node-act="detail" data-idx="' + idx + '" title="جزئیات JSON / Clash"><span>جزئیات</span></button>' +
           (node.wgConf ? '<a href="' + API_ROOT + '/wg.conf' + bkTok + '" download="wg0.conf" class="btn-node-dl" title="دانلود WireGuard"><span>.conf</span></a>' : '') +
         '</div>' +
       '</div>';
+    cardByIdx.push(card);
+    const gm = node.custom ? groupMeta[4] : (groupMeta.find((g) => g.key !== 'CUSTOM' && g.match(node)) || groupMeta[5]);
+    (buckets[gm.key] = buckets[gm.key] || []).push(card);
+  });
+
+  let html = '';
+  groupMeta.forEach((g) => {
+    const arr = buckets[g.key];
+    if (!arr || !arr.length) return;
+    html += '<section class="node-group" data-group="' + g.key + '">' +
+      '<div class="node-group-head"><h3>' + escapeHtml(g.title) + '</h3><span class="node-group-cnt">' + faNum(arr.length) + '</span></div>' +
+      '<div class="node-group-grid">' + arr.join('') + '</div>' +
+    '</section>';
   });
 
   container.innerHTML = html;
@@ -965,7 +1003,18 @@ async function loadGateData() {
     azSetText('statEngines', engText);
     azSetText('homeEngines', engText);
     azSetText('nodesEngines', engText);
-    azSetText('homeStatusText', (engines.length ? 'سرویس آنلاین است · ' : 'در حال بررسی موتورها · ') + uptimeStr);
+    azSetText('homeStatusText', engines.length ? 'آنلاین' : 'در حال راه‌اندازی');
+    const stPill = document.getElementById('homeStatePill');
+    if (stPill) {
+      const d = stPill.querySelector('.az-dot');
+      if (d) { d.classList.toggle('ok', engines.length > 0); d.classList.toggle('warn', !engines.length); }
+    }
+    const greeting = document.getElementById('homeGreeting');
+    if (greeting) {
+      greeting.textContent = engines.length
+        ? 'سلام! همه‌چیز آرام و آماده است'
+        : 'سلام! سرویس در حال راه‌اندازی موتورهاست';
+    }
     if (window.__bkShell) window.__bkShell.setHealth(engines.length > 0, (engines.length ? 'آنلاین · ' + faNum(engines.length) + ' موتور' : 'بدون موتور'));
 
     let activeProto = (data.forceHttps || data.isEdgeHost || window.location.protocol === 'https:') ? 'https:' : 'http:';
@@ -1369,10 +1418,15 @@ window.BkJalaliPicker = function (opts) {
     if (u.quotaBytes > 0 && u.percent >= 80) return '<span class="azu-tag warn">نزدیک سقف</span>';
     return '<span class="azu-tag ok">فعال</span>';
   }
-  var NEEDS_ATTENTION = { expired: 'اشتراک منقضی شده', overQuota: 'حجم تمام شده', disabled: 'دسترسی غیرفعال است' };
+  var NEEDS_ATTENTION = { expired: 'اشتراک منقضی شده است', overQuota: 'حجم اشتراک تمام شده است', disabled: 'دسترسی غیرفعال است', soon: 'زمان اشتراک رو به پایان است', lowQuota: 'بیش از ۸۰٪ حجم مصرف شده است' };
   function alertList() {
     return users.filter(function (u) { return !!NEEDS_ATTENTION[u.status]; }).map(function (u) {
-      return { name: u.name || u.id, reason: NEEDS_ATTENTION[u.status] };
+      var act = (u.status === 'expired' || u.status === 'soon') ? 'days' : ((u.status === 'overQuota' || u.status === 'lowQuota') ? 'quota' : 'disabled');
+      var tone = (u.status === 'soon' || u.status === 'lowQuota') ? 'warn' : (u.status === 'disabled' ? 'idle' : 'bad');
+      var reason = u.status === 'soon'
+        ? ((u.hoursLeft > 0 && u.hoursLeft < 24) ? ('تنها ' + faNum(u.hoursLeft) + ' ساعت باقی مانده است') : (faNum(u.daysLeft) + ' روز تا انقضا باقی مانده است'))
+        : (u.status === 'lowQuota' ? (faNum(Math.round(u.percent || 0)) + '٪ از حجم مصرف شده است') : NEEDS_ATTENTION[u.status]);
+      return { id: u.id, name: u.name || u.id, reason: reason, act: act, tone: tone };
     });
   }
   function isSoon(u) { return u.enabled && !u.expired && !u.overQuota && typeof u.daysLeft === 'number' && u.daysLeft <= 7; }
@@ -1499,7 +1553,8 @@ window.BkJalaliPicker = function (opts) {
     listEl.innerHTML = list.map(function (u) {
       var uidAttr = esc(u.id);
       var barClass = u.percent >= 100 ? 'over' : (u.percent >= 80 ? 'warn' : '');
-      var quotaText = u.quotaBytes > 0 ? (fmt(u.usedBytes) + ' از ' + fmt(u.quotaBytes)) : (fmt(u.usedBytes) + ' / نامحدود');
+      var fmtShort = function (b) { return fmt(b).replace('گیگابایت', 'گیگ').replace('مگابایت', 'مگ').replace('ترابایت', 'ترا'); };
+      var quotaText = u.quotaBytes > 0 ? (fmtShort(u.usedBytes) + ' / ' + fmtShort(u.quotaBytes)) : (fmtShort(u.usedBytes) + ' / نامحدود');
       var remText = u.quotaBytes > 0 ? fmt(u.remainingBytes) : 'نامحدود';
       var expiry = fmtExpiryLeft(u);
       var last = fmtRelative(u.lastOnline);
@@ -1511,13 +1566,36 @@ window.BkJalaliPicker = function (opts) {
       var busyDis = busyIds.has(u.id) ? ' disabled' : '';
       return '<div class="azu-card' + (u.enabled ? '' : ' is-off') + (u.active ? '' : ' is-blocked') + (selected.has(u.id) ? ' is-selected' : '') + '" data-state="' + esc(u.status || '') + '">' +
         '<div class="azu-head">' +
-          '<div class="azu-name"><label class="azu-select" title="' + (u.isOwner ? 'مالک اصلی قابل انتخاب گروهی نیست' : 'انتخاب کاربر') + '"><input type="checkbox" data-user-select data-id="' + uidAttr + '"' + (u.isOwner ? ' disabled' : '') + (selected.has(u.id) ? ' checked' : '') + '><span></span></label><span class="azu-avatar' + (u.online ? ' is-online' : '') + '">' + esc((u.name || 'ک').trim().charAt(0)) + '</span>' + tagOf(u) + (u.live > 0 ? '<span class="azu-live">' + faNum(u.live) + ' زنده</span>' : (u.online ? '<span class="azu-live is-recent">آنلاین</span>' : '')) + '<span class="nm">' + esc(u.name) + (u.isOwner ? ' <em>(مالک)</em>' : '') + '</span></div>' +
-          '<div class="azu-acts" style="margin:0">' +
-            '<button type="button" data-act="copy" data-v="' + esc(u.subUrl) + '">کپی لینک</button>' +
-            '<button type="button" data-act="copypage" data-v="' + esc(u.pageUrl) + '">کپی صفحه</button>' +
-            '<button type="button" data-act="copyuuid" data-v="' + esc(u.uuid) + '" title="' + esc(u.uuid) + '">UUID</button>' +
-            '<button type="button" data-act="qr" data-v="' + esc(u.subUrl) + '" data-t="' + esc(u.name) + '">QR</button>' +
-            '<a href="' + esc(u.pageUrl) + '" target="_blank" rel="noopener">صفحه</a>' +
+          '<div class="azu-name">' +
+            '<label class="azu-select" title="' + (u.isOwner ? 'مالک اصلی قابل انتخاب گروهی نیست' : 'انتخاب کاربر') + '"><input type="checkbox" data-user-select data-id="' + uidAttr + '"' + (u.isOwner ? ' disabled' : '') + (selected.has(u.id) ? ' checked' : '') + '><span></span></label>' +
+            '<span class="azu-avatar' + (u.online ? ' is-online' : '') + '">' + esc((u.name || 'ک').trim().charAt(0)) + '</span>' +
+            '<div class="azu-identity">' +
+              '<span class="nm">' + esc(u.name) + (u.isOwner ? ' <em>(مالک)</em>' : '') + '</span>' +
+              '<div class="azu-badges">' + tagOf(u) + (u.live > 0 ? '<span class="azu-live">' + faNum(u.live) + ' زنده</span>' : (u.online ? '<span class="azu-live is-recent">آنلاین</span>' : '')) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="azu-head-actions">' +
+            '<button type="button" class="azu-quick-copy" data-act="copy" data-v="' + esc(u.subUrl) + '" title="کپی لینک اشتراک">کپی لینک</button>' +
+            '<div class="azu-menu-wrap">' +
+              '<button type="button" class="azu-menu-btn" data-menu-toggle aria-label="عملیات کاربر" aria-expanded="false">⋯</button>' +
+              '<div class="azu-menu" role="menu" hidden>' +
+                '<button type="button" role="menuitem" data-act="copypage" data-v="' + esc(u.pageUrl) + '">کپی لینک صفحه</button>' +
+                '<button type="button" role="menuitem" data-act="copyuuid" data-v="' + esc(u.uuid) + '">کپی UUID</button>' +
+                '<button type="button" role="menuitem" data-act="qr" data-v="' + esc(u.subUrl) + '" data-t="' + esc(u.name) + '">نمایش کد QR</button>' +
+                '<a role="menuitem" href="' + esc(u.pageUrl) + '" target="_blank" rel="noopener">باز کردن صفحه اشتراک</a>' +
+                '<hr class="azu-menu-sep">' +
+                '<button type="button" role="menuitem" data-act="edit" data-id="' + uidAttr + '"' + busyDis + '>ویرایش اطلاعات</button>' +
+                '<button type="button" role="menuitem" data-act="addq" data-id="' + uidAttr + '" data-gb="10"' + busyDis + '>افزودن ۱۰ گیگابایت</button>' +
+                '<button type="button" role="menuitem" data-act="addq" data-id="' + uidAttr + '" data-gb="50"' + busyDis + '>افزودن ۵۰ گیگابایت</button>' +
+                '<button type="button" role="menuitem" data-act="addd" data-id="' + uidAttr + '" data-days="30"' + busyDis + '>تمدید ۳۰ روز</button>' +
+                '<hr class="azu-menu-sep">' +
+                '<button type="button" role="menuitem" data-act="toggle" data-id="' + uidAttr + '" data-on="' + (u.enabled ? '1' : '0') + '"' + ((u.isOwner || busyIds.has(u.id)) ? ' disabled' : '') + '>' + (u.enabled ? 'غیرفعال کردن' : 'فعال کردن') + '</button>' +
+                '<button type="button" role="menuitem" data-act="kick" data-id="' + uidAttr + '"' + busyDis + '>قطع اتصال‌های زنده</button>' +
+                '<button type="button" role="menuitem" data-act="reset" data-id="' + uidAttr + '"' + busyDis + '>ریست مصرف</button>' +
+                (u.isOwner ? '' : '<button type="button" role="menuitem" data-act="rotate" data-id="' + uidAttr + '"' + busyDis + '>چرخاندن رمز و لینک</button>') +
+                (u.isOwner ? '' : '<button type="button" role="menuitem" data-act="del" data-id="' + uidAttr + '" data-nm="' + esc(u.name) + '" class="danger"' + busyDis + '>حذف کاربر</button>') +
+              '</div>' +
+            '</div>' +
           '</div>' +
         '</div>' +
         '<div class="azu-bar-row"><div class="azu-bar ' + barClass + '"><i style="width:' + (u.quotaBytes > 0 ? Math.min(100, u.percent || 0).toFixed(2) : (u.usedBytes > 0 ? 100 : 0)) + '%"></i></div><span class="azu-pct">' + (u.quotaBytes > 0 ? faNum(Math.round(u.percent || 0)) + '٪' : '∞') + '</span></div>' +
@@ -1527,21 +1605,8 @@ window.BkJalaliPicker = function (opts) {
           '<div><div class="k">انقضا</div><div class="v" title="' + esc(u.expiresAtJalaliLong || 'بدون انقضا') + '">' + esc(expiry) + '</div></div>' +
           '<div><div class="k">آخرین اتصال</div><div class="v" title="' + esc(lastTip) + '">' + esc(last) + '</div></div>' +
         '</div>' +
-        '<div class="azu-health-note' + healthClass + '"><span class="az-dot ' + (u.active ? 'ok' : 'bad') + '"></span>' + esc(health) + '</div>' +
-        (u.subName ? '<div class="azu-subname-badge">اسم ساب: <b>' + esc(u.subName) + '</b></div>' : '') +
         (u.note ? '<div class="azu-note">' + esc(u.note) + '</div>' : '') +
-        '<div class="azu-sub"><input readonly dir="ltr" value="' + esc(u.subUrl) + '" onclick="this.select()"></div>' +
-        '<div class="azu-acts">' +
-          '<button type="button" data-act="edit" data-id="' + uidAttr + '"' + busyDis + '>ویرایش</button>' +
-          '<button type="button" data-act="addq" data-id="' + uidAttr + '" data-gb="10"' + busyDis + '>+۱۰GB</button>' +
-          '<button type="button" data-act="addq" data-id="' + uidAttr + '" data-gb="50"' + busyDis + '>+۵۰GB</button>' +
-          '<button type="button" data-act="addd" data-id="' + uidAttr + '" data-days="30"' + busyDis + '>+۳۰ روز</button>' +
-          '<button type="button" data-act="toggle" data-id="' + uidAttr + '" data-on="' + (u.enabled ? '1' : '0') + '"' + ((u.isOwner || busyIds.has(u.id)) ? ' disabled' : '') + (u.isOwner ? ' title="مالک اصلی قابل غیرفعال‌سازی نیست"' : '') + '>' + (u.enabled ? 'غیرفعال' : 'فعال') + '</button>' +
-          '<button type="button" data-act="kick" data-id="' + uidAttr + '"' + busyDis + '>قطع اتصال</button>' +
-          '<button type="button" data-act="reset" data-id="' + uidAttr + '"' + busyDis + '>ریست مصرف</button>' +
-          (u.isOwner ? '<button type="button" data-act="rotate" data-id="' + uidAttr + '" disabled title="رمز مالک اصلی قابل چرخش نیست">رمز جدید</button>' : '<button type="button" data-act="rotate" data-id="' + uidAttr + '"' + busyDis + '>رمز جدید</button>') +
-          (u.isOwner ? '' : '<button type="button" data-act="del" data-id="' + uidAttr + '" data-nm="' + esc(u.name) + '" class="danger"' + busyDis + '>حذف</button>') +
-        '</div>' +
+        (u.subName ? '<div class="azu-subname-badge">نام ساب: <b>' + esc(u.subName) + '</b></div>' : '') +
       '</div>';
     }).join('');
     syncBulkBar(list);
@@ -1572,10 +1637,15 @@ window.BkJalaliPicker = function (opts) {
     el.hidden = false; el.textContent = msg;
   }
   function openForm(show) {
-    var f = $('azuForm'); if (!f) return;
+    var f = $('azuForm'), bd = $('azuSheetBackdrop'); if (!f) return;
     f.hidden = !show;
+    if (bd) bd.hidden = !show;
+    document.body.classList.toggle('az-sheet-open', !!show);
     if (!show) setFormError('');
-    if (show && f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  function closeMenus() {
+    document.querySelectorAll('#azuList .azu-menu').forEach(function (m) { m.hidden = true; });
+    document.querySelectorAll('#azuList [data-menu-toggle]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
   }
   function resetForm() {
     editingId = ''; $('azuName').value = ''; $('azuQuota').value = ''; $('azuNote').value = '';
@@ -1584,7 +1654,9 @@ window.BkJalaliPicker = function (opts) {
     if ($('azuEnabled')) { $('azuEnabled').checked = true; $('azuEnabled').disabled = false; }
     if (picker) picker.clear();
     setFormError('');
-    $('azuCreateBtn').textContent = 'ساخت کاربر'; $('azuCancelBtn').hidden = true;
+    azSetText('azuSheetTitle', 'کاربر جدید');
+    azSetText('azuSheetSub', 'حجم و تاریخ انقضا را تنظیم کنید تا لینک اختصاصی ساخته شود.');
+    $('azuCreateBtn').textContent = 'ساخت کاربر';
   }
   function parseQuotaInput(raw) {
     var s = BkCal.normalizeDigits(raw == null ? '' : String(raw)).trim();
@@ -1625,6 +1697,32 @@ window.BkJalaliPicker = function (opts) {
   picker = window.BkJalaliPicker({ year: 'azjYear', month: 'azjMonth', day: 'azjDay', clear: 'azjClear', preview: 'azjPreview' });
   $('azuNewBtn')?.addEventListener('click', function () { resetForm(); openForm(true); $('azuName').focus(); });
   $('azuCancelBtn')?.addEventListener('click', function () { resetForm(); openForm(false); });
+  $('azuSheetCloseBtn')?.addEventListener('click', function () { resetForm(); openForm(false); });
+  $('azuSheetBackdrop')?.addEventListener('click', function () { resetForm(); openForm(false); });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest || !e.target.closest('.azu-menu-wrap')) closeMenus();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeMenus(); if ($('azuForm') && !$('azuForm').hidden) { resetForm(); openForm(false); } }
+  });
+  $('homeAttentionBody')?.addEventListener('click', async function (e) {
+    var btn = e.target.closest('button[data-attn-id]'); if (!btn) return;
+    var id = btn.getAttribute('data-attn-id');
+    var act = btn.getAttribute('data-attn-act');
+    if (act === 'days') {
+      btn.disabled = true;
+      try { await api('/update', { id: id, extendDays: 30 }); showToast('اشتراک ۳۰ روز تمدید شد.', 'ok'); await load(); }
+      catch (err) { showToast(err.message || 'مشکلی پیش آمد. دوباره تلاش کنید.', 'bad'); btn.disabled = false; }
+    } else if (act === 'quota') {
+      btn.disabled = true;
+      try { await api('/update', { id: id, addQuotaGb: 10 }); showToast('۱۰ گیگابایت به حجم کاربر اضافه شد.', 'ok'); await load(); }
+      catch (err) { showToast(err.message || 'مشکلی پیش آمد. دوباره تلاش کنید.', 'bad'); btn.disabled = false; }
+    } else {
+      location.hash = '#/users';
+      var found = users.find(function (x) { return x.id === id; });
+      if (found && $('azuSearch')) { $('azuSearch').value = found.name || ''; render(); }
+    }
+  });
   $('azuCreateBtn')?.addEventListener('click', submitForm);
   $('azuForm')?.addEventListener('keydown', function (e) {
     if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); submitForm(); }
@@ -1703,11 +1801,27 @@ window.BkJalaliPicker = function (opts) {
   if ($('azuExportJson')) $('azuExportJson').href = API + '/export?format=json';
   if ($('azuExportCsv')) $('azuExportCsv').href = API + '/export?format=csv';
   $('azuList')?.addEventListener('click', async function (e) {
-    var b = e.target.closest('button[data-act]'); if (!b || b.disabled) return;
+    var tog = e.target.closest('[data-menu-toggle]');
+    if (tog) {
+      e.stopPropagation();
+      var menu = tog.parentElement && tog.parentElement.querySelector('.azu-menu');
+      var wasOpen = menu && !menu.hidden;
+      closeMenus();
+      if (menu && !wasOpen) {
+        menu.classList.remove('open-up');
+        menu.hidden = false;
+        tog.setAttribute('aria-expanded', 'true');
+        var mr = menu.getBoundingClientRect();
+        if (mr.bottom > window.innerHeight - 16) menu.classList.add('open-up');
+      }
+      return;
+    }
+    var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+    closeMenus();
     var act = b.getAttribute('data-act');
-    if (act === 'copy') { copyTextToClipboard(b.getAttribute('data-v'), 'لینک اشتراک کپی شد'); bkFlashCopied(b); return; }
-    if (act === 'copypage') { copyTextToClipboard(b.getAttribute('data-v'), 'لینک صفحه کاربر کپی شد'); bkFlashCopied(b); return; }
-    if (act === 'copyuuid') { copyTextToClipboard(b.getAttribute('data-v'), 'UUID کپی شد'); bkFlashCopied(b); return; }
+    if (act === 'copy') { copyTextToClipboard(b.getAttribute('data-v'), 'لینک کپی شد. حالا برنامه را باز کنید و آن را اضافه کنید.'); bkFlashCopied(b); return; }
+    if (act === 'copypage') { copyTextToClipboard(b.getAttribute('data-v'), 'لینک صفحه کاربر کپی شد.'); bkFlashCopied(b); return; }
+    if (act === 'copyuuid') { copyTextToClipboard(b.getAttribute('data-v'), 'شناسه UUID کپی شد.'); bkFlashCopied(b); return; }
     if (act === 'qr') { openQr(b.getAttribute('data-v'), b.getAttribute('data-t') || 'اشتراک'); return; }
     var id = b.getAttribute('data-id');
     var targetUser = users.find(function (x) { return x.id === id; });
@@ -1722,7 +1836,9 @@ window.BkJalaliPicker = function (opts) {
       if ($('azuEnabled')) { $('azuEnabled').checked = !!targetUser.enabled; $('azuEnabled').disabled = !!targetUser.isOwner; }
       if (picker) { if (targetUser.expiresAt) picker.set(BkCal.iso(targetUser.expiresAt)); else picker.clear(); }
       setFormError('');
-      $('azuCreateBtn').textContent = 'ذخیره تغییرات'; $('azuCancelBtn').hidden = false;
+      azSetText('azuSheetTitle', 'ویرایش ' + (targetUser.name || 'کاربر'));
+      azSetText('azuSheetSub', 'تغییرات بلافاصله روی اشتراک و موتورها اعمال می‌شوند.');
+      $('azuCreateBtn').textContent = 'ذخیره تغییرات';
       openForm(true); $('azuName').focus(); return;
     }
     if (busyIds.has(id)) return;
@@ -2643,7 +2759,7 @@ window.BkJalaliPicker = function (opts) {
   function read(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
 
   function applyAccent(a, persist) {
-    if (ACCENTS.indexOf(a) < 0) a = 'azure';
+    if (ACCENTS.indexOf(a) < 0) a = 'cyan';
     document.documentElement.setAttribute('data-accent', a);
     if (document.body) document.body.setAttribute('data-accent', a);
     document.querySelectorAll('#azSwatches .az-swatch').forEach(function (sw) {
@@ -2662,9 +2778,9 @@ window.BkJalaliPicker = function (opts) {
   }
   window.__bkUi = { applyAccent: applyAccent, applyDensity: applyDensity, applyGlow: applyGlow };
 
-  applyAccent(read(LS_ACCENT) || 'azure');
+  applyAccent(read(LS_ACCENT) || 'cyan');
   applyDensity(read(LS_DENSITY) || 'comfortable');
-  applyGlow(read(LS_GLOW) !== '0');
+  applyGlow(read(LS_GLOW) === '1');
 
   var setBtn = document.getElementById('azSetBtn'), setPop = document.getElementById('azSetPop'), setWrap = document.getElementById('azSetWrap');
   function closeSet() { if (setPop) setPop.classList.remove('open'); if (setBtn) setBtn.setAttribute('aria-expanded', 'false'); }
@@ -2708,9 +2824,14 @@ window.BkJalaliPicker = function (opts) {
       var page = el.getAttribute('data-page');
       if (page && label) items.push({ group: 'صفحه‌ها', label: label, hint: 'رفتن به ' + label, icon: ICON.page, run: function () { location.hash = '#/' + page; } });
     });
+    items.push({ group: 'کارها', label: 'دریافت لینک‌های اشتراک', hint: 'v2rayN، v2rayNG، Hiddify، Clash و Xray', icon: ICON.copy, run: function () { location.hash = '#/subs'; }});
+    items.push({ group: 'کارها', label: 'مشاهده کانفیگ‌ها', hint: 'کپی، QR، تست تأخیر و جزئیات JSON', icon: ICON.grid, run: function () { location.hash = '#/nodes'; }});
+    items.push({ group: 'کارها', label: 'تنظیم پروتکل‌ها و قدرت', hint: 'Reality، Fragment و آی‌پی تمیز', icon: ICON.bolt, run: function () { location.hash = '#/protocols'; }});
+    items.push({ group: 'کارها', label: 'ظاهر ساب و تنظیمات', hint: 'برند، تم، اعلان، رمز و بکاپ', icon: ICON.brush, run: function () { location.hash = '#/branding'; }});
+    items.push({ group: 'کارها', label: 'سلامت و لاگ‌ها', hint: 'تست واقعی کانفیگ‌ها و مانیتورینگ', icon: ICON.refresh, run: function () { location.hash = '#/health'; }});
     items.push({ group: 'کارها', label: 'کپی لینک اشتراک', hint: 'لینک استاندارد را کپی کن', icon: ICON.copy, run: function () {
       var inp = document.getElementById('urlSubCompat');
-      if (inp && inp.value) copyTextToClipboard(inp.value); else location.hash = '#/subs';
+      if (inp && inp.value) copyTextToClipboard(inp.value, 'لینک کپی شد. حالا برنامه را باز کنید و آن را اضافه کنید.'); else location.hash = '#/subs';
     }});
     items.push({ group: 'کارها', label: 'ساخت کاربر جدید', hint: 'رفتن به صفحه کاربران و باز کردن فرم', icon: ICON.bolt, run: function () {
       location.hash = '#/users'; setTimeout(function () { document.getElementById('azuNewBtn')?.click(); }, 80);
@@ -2843,7 +2964,7 @@ window.BkJalaliPicker = function (opts) {
 
   function apply() {
     var q = (search.value || '').trim().toLowerCase();
-    var items = [].slice.call(grid.children).filter(function (el) { return el.nodeType === 1 && el.classList.contains('node-item-card'); });
+    var items = [].slice.call(grid.querySelectorAll('.node-item-card'));
     var shown = 0;
     for (var i = 0; i < items.length; i++) {
       var el = items[i];
@@ -2854,6 +2975,10 @@ window.BkJalaliPicker = function (opts) {
       el.hidden = !(okQ && okP);
       if (okQ && okP) shown++;
     }
+    grid.querySelectorAll('.node-group').forEach(function (grp) {
+      var anyVisible = grp.querySelector('.node-item-card:not([hidden])') !== null;
+      grp.hidden = !anyVisible;
+    });
     var empty = document.getElementById('azNodeEmpty');
     if (empty) empty.hidden = shown > 0 || items.length === 0;
   }
@@ -2980,22 +3105,70 @@ window.BkJalaliPicker = function (opts) {
     azSetText('azChartMax', fmt(max / 1.12) + ' / 5m');
     if (empty) empty.hidden = true;
 
-    // Mirror compact gradient sparkline into Home bento card
+    // Mirror full calm 24h chart with Y-axis units, X-axis timestamps & rounded strokes onto Home
     var hSvg = document.getElementById('azHomeChartSvg');
     var hEmpty = document.getElementById('azHomeChartEmpty');
+    var hY = document.getElementById('azHomeChartY');
+    var hX = document.getElementById('azHomeChartX');
     if (hSvg) {
-      var HW = 420, HH = 110, hsx = HW / Math.max(1, n - 1);
-      var hy = function (v) { return HH - (v / max) * (HH - 8) - 2; };
+      var HW = 640, HH = 180, hsx = HW / Math.max(1, n - 1);
+      var hy = function (v) { return HH - (v / max) * (HH - 18) - 6; };
       var ha = '', hl = '';
+      var hasAny = false;
       for (var m = 0; m < n; m++) {
         var tot = (view[m].down || 0) + (view[m].up || 0);
+        if (tot > 0) hasAny = true;
         ha += (m === 0 ? 'M0,' + HH + ' L' : ' L') + (m * hsx).toFixed(1) + ',' + hy(tot).toFixed(1);
         hl += (m === 0 ? 'M' : ' L') + (m * hsx).toFixed(1) + ',' + hy(tot).toFixed(1);
       }
       ha += ' L' + ((n - 1) * hsx).toFixed(1) + ',' + HH + ' Z';
-      hSvg.innerHTML = '<defs><linearGradient id="azHomeGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.34"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.01"/></linearGradient></defs>' +
-        '<path d="' + ha + '" fill="url(#azHomeGrad)"/><path d="' + hl + '" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
-      if (hEmpty) hEmpty.hidden = true;
+      var gridSvg = [0.25, 0.5, 0.75].map(function (f) {
+        return '<line x1="0" y1="' + (HH * f).toFixed(1) + '" x2="' + HW + '" y2="' + (HH * f).toFixed(1) + '" stroke="var(--chart-grid)" stroke-dasharray="4 5" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+      }).join('');
+      hSvg.innerHTML = '<defs><linearGradient id="azHomeGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.30"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.02"/></linearGradient></defs>' +
+        gridSvg +
+        '<path d="' + ha + '" fill="url(#azHomeGrad)"/>' +
+        '<path d="' + hl + '" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+        '<line id="azHomeHoverLine" x1="0" y1="0" x2="0" y2="' + HH + '" class="az-chart-hover" opacity="0"/>';
+      if (hY) {
+        var topVal = max / 1.12;
+        hY.innerHTML = '<span>' + fmt(topVal) + '</span><span>' + fmt(topVal / 2) + '</span><span>۰</span>';
+      }
+      if (hX) {
+        var idxs = [0, Math.floor((n - 1) * 0.33), Math.floor((n - 1) * 0.66), n - 1];
+        hX.innerHTML = idxs.map(function (ii) {
+          var d3 = new Date(view[ii].t);
+          return '<span dir="ltr">' + faNum(String(d3.getHours()).padStart(2, '0') + ':' + String(d3.getMinutes()).padStart(2, '0')) + '</span>';
+        }).join('');
+      }
+      if (!hSvg.dataset.tipWired) {
+        hSvg.dataset.tipWired = '1';
+        var hTip = document.createElement('div');
+        hTip.className = 'az-chart-tip';
+        hSvg.parentNode.appendChild(hTip);
+        hSvg.addEventListener('pointermove', function (ev) {
+          var st = hSvg.__azState; if (!st) return;
+          var r = hSvg.getBoundingClientRect(); if (!r.width || !r.height) return;
+          var rel = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+          var idx = Math.max(0, Math.min(st.n - 1, Math.round(rel * (st.n - 1))));
+          var p = st.view[idx];
+          var hlEl = hSvg.querySelector('#azHomeHoverLine');
+          if (hlEl) { hlEl.setAttribute('x1', (idx * st.hsx).toFixed(1)); hlEl.setAttribute('x2', (idx * st.hsx).toFixed(1)); hlEl.setAttribute('opacity', '1'); }
+          var dt = new Date(p.t);
+          var hh = faNum(String(dt.getHours()).padStart(2, '0') + ':' + String(dt.getMinutes()).padStart(2, '0'));
+          hTip.innerHTML = '<div>' + hh + '</div><div><b dir="ltr">' + fmt(p.down || 0) + '</b> دانلود · <b dir="ltr">' + fmt(p.up || 0) + '</b> آپلود</div>';
+          hTip.style.left = Math.max(76, Math.min(r.width - 76, rel * r.width)) + 'px';
+          hTip.style.top = '28px';
+          hTip.classList.add('on');
+        });
+        hSvg.addEventListener('pointerleave', function () {
+          var hlEl = hSvg.querySelector('#azHomeHoverLine');
+          if (hlEl) hlEl.setAttribute('opacity', '0');
+          hTip.classList.remove('on');
+        });
+      }
+      hSvg.__azState = { view: view, n: n, hsx: hsx };
+      if (hEmpty) hEmpty.hidden = hasAny;
     }
   }
   window.__bkChart = render;
@@ -3139,7 +3312,7 @@ window.BkJalaliPicker = function (opts) {
   async function loadSystem() {
     try { var s = await bkFetchJson(API_ROOT + '/api/system'); if (s && s.system) renderSystem(s.system); } catch (_) {}
   }
-  var lastLogLines = [], logLevel = 'all';
+  var lastLogLines = [], logLevel = 'all', logsPaused = false;
   function paintLogs() {
     var box = $('azLogBox'); if (!box) return;
     azSetText('azLogTitle', state.logEngine === 'xray' ? 'xray.log' : 'sing-box.log');
@@ -3157,9 +3330,10 @@ window.BkJalaliPicker = function (opts) {
       var cls = (!isBenignLogLine(line) && /FATAL|ERROR|panic|failed/i.test(line)) ? 'err' : ((!isBenignLogLine(line) && /WARN/i.test(line)) ? 'warn' : (/INFO/i.test(line) ? 'info' : ''));
       return cls ? '<span class="' + cls + '">' + escapeHtml(line) + '</span>' : escapeHtml(line);
     }).join('\n');
-    box.scrollTop = box.scrollHeight;
+    if (!logsPaused) box.scrollTop = box.scrollHeight;
   }
-  async function loadLogs() {
+  async function loadLogs(force) {
+    if (logsPaused && !force) return;
     var box = $('azLogBox'); if (!box) return;
     try {
       var d = await bkFetchJson(API_ROOT + '/api/logs?lines=180');
@@ -3168,6 +3342,13 @@ window.BkJalaliPicker = function (opts) {
       paintLogs();
     } catch (err) { box.textContent = 'خطا در خواندن لاگ: ' + (err.message || ''); }
   }
+  $('azLogPause')?.addEventListener('click', function () {
+    logsPaused = !logsPaused;
+    this.setAttribute('aria-pressed', logsPaused ? 'true' : 'false');
+    this.textContent = logsPaused ? 'ادامه زنده' : 'توقف زنده';
+    showToast(logsPaused ? 'به‌روزرسانی زنده لاگ متوقف شد.' : 'به‌روزرسانی زنده لاگ ادامه یافت.', 'info');
+    if (!logsPaused) loadLogs(true);
+  });
   $('azLogLevel')?.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-lvl]'); if (!b) return;
     logLevel = b.getAttribute('data-lvl') || 'all';
@@ -3233,11 +3414,11 @@ window.BkJalaliPicker = function (opts) {
     document.querySelectorAll('#azLogEngine button').forEach(function (x) { x.classList.toggle('on', x === b); });
     loadLogs();
   });
-  $('azLogRefresh')?.addEventListener('click', loadLogs);
+  $('azLogRefresh')?.addEventListener('click', function () { loadLogs(true); });
   window.addEventListener('hashchange', function () { if (/health|quality|status|logs/.test(window.location.hash)) { load(); loadLogs(); } });
   (function schedule() {
     setTimeout(async function () {
-      if ($('viewHealth').classList.contains('active') && document.visibilityState === 'visible') await load();
+      if ($('viewHealth').classList.contains('active') && document.visibilityState === 'visible') { await load(); if (!logsPaused) await loadLogs(); }
       schedule();
     }, 30000);
   })();
