@@ -1538,7 +1538,7 @@ window.BkJalaliPicker = function (opts) {
     { key: 'vlessXhttp',       label: 'VLESS XHTTP TLS',       desc: 'مقاوم در برابر فیلترینگ جدید (Xray-core)' },
     { key: 'vlessWsTls',       label: 'VLESS WS TLS',          desc: 'سازگار با CDN و Cloudflare' },
     { key: 'vlessHttpUpgrade', label: 'VLESS HTTPUpgrade TLS', desc: 'سریع‌تر از WebSocket روی CDN' },
-    { key: 'vlessGrpcTls',     label: 'VLESS gRPC TLS',        desc: 'چندمسیره HTTP/2 (ناسازگار هم‌زمان با Trojan-gRPC)' },
+    { key: 'vlessGrpcTls',     label: 'VLESS gRPC TLS',        desc: 'چندمسیره HTTP/2 (مجزا از Trojan-gRPC)' },
     { key: 'trojanGrpcTls',    label: 'Trojan gRPC TLS',       desc: 'جایگزین gRPC با پروتکل Trojan' },
     { key: 'vmessWsTls',       label: 'VMess WS TLS',          desc: 'سازگار با کلاینت‌های قدیمی‌تر' },
     { key: 'vmessHttpUpgrade', label: 'VMess HTTPUpgrade TLS', desc: 'VMess روی HTTPUpgrade' },
@@ -2179,12 +2179,24 @@ window.BkJalaliPicker = function (opts) {
     if (/^#[0-9a-f]{6}$/i.test(v)) $('azbSubAccentColor').value = v;
     schedulePreview();
   });
+  function syncPreviewScale() {
+    var sh = $('azbPreviewShell');
+    if (!sh || !sh.classList.contains('is-desktop')) return;
+    var fr = sh.querySelector('.az-device-frame');
+    var avail = Math.max(260, ((fr && fr.clientWidth) || (sh.clientWidth - 24)));
+    sh.style.setProperty('--desk-scale', String(Math.min(1, avail / 900).toFixed(4)));
+  }
+  if (window.ResizeObserver) {
+    var shObs = $('azbPreviewShell');
+    if (shObs) new ResizeObserver(syncPreviewScale).observe(shObs);
+  }
+  window.addEventListener('resize', syncPreviewScale);
   $('azbPreviewMode')?.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-pm]'); if (!b) return;
     var mode = b.getAttribute('data-pm');
     document.querySelectorAll('#azbPreviewMode button').forEach(function (x) { x.classList.toggle('on', x === b); });
     var sh = $('azbPreviewShell');
-    if (sh) { sh.classList.toggle('is-mobile', mode === 'mobile'); sh.classList.toggle('is-desktop', mode === 'desktop'); }
+    if (sh) { sh.classList.toggle('is-mobile', mode === 'mobile'); sh.classList.toggle('is-desktop', mode === 'desktop'); syncPreviewScale(); }
   });
 
   function fillBranding(b) {

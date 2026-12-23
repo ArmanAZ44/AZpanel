@@ -26,6 +26,43 @@
 
 ---
 
+## 🖼️ پیش‌نمایش / Screenshots
+
+<div align="center">
+
+<img src="./assets/screenshots/home-dark.png" alt="AZ Panel — Dashboard (Dark Mode)" width="100%">
+
+<br><br>
+
+<img src="./assets/screenshots/subscriber-portal.png" alt="AZ Panel — Subscriber Portal" width="100%">
+
+</div>
+
+<details>
+<summary><b>مشاهده همه‌ی تصاویر پنل / View more screenshots</b></summary>
+
+<br>
+
+| حالت روشن (Light Mode) | مدیریت کاربران (Users) |
+| :---: | :---: |
+| <img src="./assets/screenshots/home-light.png" alt="Dashboard Light Mode" width="100%"> | <img src="./assets/screenshots/users.png" alt="Users Management" width="100%"> |
+
+| پروتکل‌ها و قدرت (Protocols) | ظاهر ساب و پیش‌نمایش زنده (Branding) |
+| :---: | :---: |
+| <img src="./assets/screenshots/protocols.png" alt="Protocols and Power" width="100%"> | <img src="./assets/screenshots/branding.png" alt="Branding and Live Preview" width="100%"> |
+
+| کانفیگ‌ها (Nodes) | سلامت و لاگ‌ها (Health & Logs) |
+| :---: | :---: |
+| <img src="./assets/screenshots/nodes.png" alt="Nodes List" width="100%"> | <img src="./assets/screenshots/health.png" alt="Health and Logs" width="100%"> |
+
+<div align="center">
+<img src="./assets/screenshots/login.png" alt="AZ Panel Login" width="68%">
+</div>
+
+</details>
+
+---
+
 <a id="persian"></a>
 
 ## 🇮🇷 فارسی

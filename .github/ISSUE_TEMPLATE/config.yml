@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Telegram Channel & Community
+    url: https://t.me/ArmanAZPC
+    about: News, releases, configs, and quick help for AZ Panel
+  - name: Security Reports
+    url: https://github.com/ArmanAZ44/AZpanel/blob/main/SECURITY.md
+    about: Please report security vulnerabilities privately

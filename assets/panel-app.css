@@ -1894,11 +1894,13 @@ html[data-theme="light"] .az-info-row code { color: var(--accent); }
   padding: 16px 12px;
   display: flex;
   justify-content: center;
+  overflow: hidden;
 }
 .az-device-frame {
   display: flex;
   flex-direction: column;
   width: 100%;
+  min-width: 0;
   transition: max-width var(--base) var(--ease);
 }
 .az-preview-shell.is-mobile .az-device-frame {
@@ -1951,10 +1953,27 @@ html[data-theme="light"] .az-info-row code { color: var(--accent); }
   height: 580px;
   background: #0a0b0d;
   border-radius: 26px;
+  display: block;
+}
+.az-preview-shell.is-desktop .az-device-frame {
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.az-preview-shell.is-desktop .az-browser-bar {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
 }
 .az-preview-shell.is-desktop iframe {
-  border-radius: 0 0 12px 12px;
-  border: 1px solid var(--line);
+  width: 900px;
+  max-width: none;
+  height: 980px;
+  border: 0;
+  border-radius: 0;
+  transform-origin: top right;
+  transform: scale(var(--desk-scale, 0.45));
+  margin-bottom: calc(980px * (var(--desk-scale, 0.45) - 1));
 }
 
 /* Theme Swatch Cards with Mini Wireframe */
@@ -2465,7 +2484,7 @@ html[data-theme="light"] .azh-advice-head { color: var(--accent); }
 #bkToast, .cinema-toast {
   position: fixed;
   bottom: 20px;
-  inset-inline-start: 20px;
+  inset-inline-end: 20px;
   z-index: 1200;
   display: flex;
   flex-direction: column;
@@ -2577,7 +2596,7 @@ body.az-compact .bku-table td, body.az-compact .bku-table th { padding: 7px 10px
   .az-top-cta { display: none; }
   .az-set-pop { inset-inline-end: 0; inset-inline-start: auto; max-width: calc(100vw - 24px); }
   .az-dirty-bar { bottom: 82px; }
-  #bkToast, .cinema-toast { bottom: 84px; inset-inline-start: 12px; }
+  #bkToast, .cinema-toast { bottom: 84px; inset-inline-end: 12px; }
 
   .az-tabs {
     position: fixed;

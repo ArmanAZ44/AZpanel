@@ -1,0 +1,56 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in AZ Panel
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Please **never** paste real passwords, UUIDs, private keys, or subscription tokens.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected to happen.
+      placeholder: Describe the issue...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+        3. See error ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment platform
+      options:
+        - VPS / Self-hosted (Node.js)
+        - Docker / Docker Compose
+        - Railway
+        - Replit
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: AZ Panel, Node.js, sing-box, Xray-core versions (from Health tab)
+      placeholder: AZ Panel 2.0.0 · Node 22 · sing-box 1.14.4 · Xray 26.12.22
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs (sanitized)
+      render: shell
+      placeholder: Paste sanitized sing-box / Xray / console logs here
