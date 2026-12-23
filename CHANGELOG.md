@@ -2,6 +2,15 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [2.0.1] — 2026-12-23
+
+### Bug Fixes
+- **Fixed the sing-box boot crash-loop (`bind: address already in use`)** — `allocatePorts()` bound `:0`, closed the socket and returned the number, so the kernel could hand the same ephemeral port to a later call. In production this put `vless-reality-in` and `vless-grpc-in` both on `:42411`, making sing-box exit with `FATAL ... bind: address already in use` and restart endlessly. Ports are now allocated in a single held-open batch with a shared reservation set (which also reserves the public port), so every loopback port is guaranteed unique.
+- Added a defensive duplicate-`listen_port` guard (`bkDropDuplicateInboundPorts`) in `SingBoxEngine.buildJsonConfig()`: if two inbounds ever claim the same port, the later duplicate is skipped with a clear error log instead of taking the whole engine down.
+- `_probeInbounds()` no longer logs a flood of misleading `NOT listening` errors while sing-box is down or crash-looping; the engine's own `FATAL` line is the real signal.
+- The sing-box crash-restart budget now resets after 60 seconds of stable uptime, so rare crashes months apart never exhaust the 20-restart limit.
+- Added unit tests covering unique port allocation, shared exclusion sets, and the duplicate inbound port guard.
+
 ## [2.0.0] — 2026-12-23
 
 ### Security & Hardening

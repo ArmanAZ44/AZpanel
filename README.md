@@ -8,7 +8,7 @@
 
 *One port. Many paths. A sleek multi-protocol proxy multiplexer and Persian-first management panel powered by `sing-box` 1.14 & `Xray-core` 26.*
 
-[![Version](https://img.shields.io/badge/version-2.0.0-5b8dd6?style=flat-square)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.0.1-5b8dd6?style=flat-square)](./CHANGELOG.md)
 [![CI](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%E2%89%A518-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![sing-box](https://img.shields.io/badge/sing--box-1.14.x-0ea5e9?style=flat-square)](https://github.com/SagerNet/sing-box)
@@ -89,7 +89,7 @@
 - [🐳 Docker Compose](#fa-docker)
 - [🚂 استقرار در Railway](#fa-railway)
 - [☁️ استقرار در Replit](#fa-replit)
-- [🧪 تغییرات نسخه ۲.۰.۰](./CHANGELOG.md)
+- [🧪 تغییرات نسخه ۲.۰.۱](./CHANGELOG.md)
 - [🛡️ سیاست امنیتی](./SECURITY.md)
 - [💬 کانال تلگرام](https://t.me/ArmanAZPC)
 
@@ -263,6 +263,12 @@ AZpanel/
 متغیر <code>RESET_PANEL_PASSWORD=true</code> را موقتاً ست کنید، سرویس را ری‌استارت بزنید، رمز جدید بسازید و سپس متغیر را حذف کنید.
 </details>
 
+<details>
+<summary><b>بعد از اجرا، sing-box با خطای <code>bind: address already in use</code> مدام ری‌استارت می‌شود؟</b></summary>
+<br>
+این باگ در نسخه <b>۲.۰.۱</b> برطرف شد؛ پیش‌تر تخصیص پورت‌های داخلی می‌توانست یک پورت را به دو Inbound بدهد (مثلاً <code>vless-reality-in</code> و <code>vless-grpc-in</code> روی یک پورت). کافی است پروژه را به آخرین نسخه به‌روزرسانی کنید (<code>git pull</code> یا آپدیت ایمیج) و دوباره اجرا کنید.
+</details>
+
 <a id="fa-license"></a>
 
 ### 📜 مجوز و ارتباط
@@ -307,6 +313,10 @@ PORT=8080 PANEL_PASSWORD="YourStrongPassword" npm start
 ```
 
 Open `http://localhost:8080/az` (or `https://your.domain.com/az`).
+
+### Troubleshooting
+
+- **`sing-box ... bind: address already in use` restart loop** — fixed in **v2.0.1** (two internal inbounds could receive the same loopback port). Update to the latest release and restart; no manual config change is needed.
 
 ### Development & Testing
 

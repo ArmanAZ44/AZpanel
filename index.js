@@ -1771,34 +1771,91 @@ function bkTailLog(file, maxLines = 120) {
 /**
  * Finds an available TCP port on localhost (127.0.0.1)
  */
-function findFreePort() {
-  return new Promise((resolve, reject) => {
-    const srv = net.createServer();
-    srv.unref();
-    srv.on('error', reject);
-    srv.listen(0, '127.0.0.1', () => {
-      const address = srv.address();
-      const port = typeof address === 'object' && address ? address.port : null;
-      srv.close((err) => {
-        if (err) return reject(err);
-        if (!port) return reject(new Error('Failed to resolve ephemeral port'));
-        resolve(port);
-      });
-    });
-  });
+function findFreePort(exclude) {
+  return allocatePorts(1, { exclude });
 }
 
 /**
- * Allocates multiple distinct free local ports
+ * Allocates `count` distinct free loopback ports.
+ *
+ * BK_UNIQUE_PORTS_APPLIED: the old implementation bound :0, closed the socket and returned
+ * the number, so the kernel was free to hand the very same ephemeral port to the next call
+ * (seen in production as vless-reality-in and vless-grpc-in both on :42411 ->
+ * "bind: address already in use" and a sing-box crash-loop). Every listener is now kept
+ * open until the whole batch is chosen, so the OS cannot reuse a port inside the batch,
+ * and `options.exclude` (a Set shared across calls) reserves ports that are not bound
+ * here (the public port, Xray's port, previously allocated ports...).
  */
-async function allocatePorts(count = 1) {
+async function allocatePorts(count = 1, options = {}) {
+  const want = Math.max(1, Math.floor(Number(count) || 1));
+  const exclude = options.exclude instanceof Set ? options.exclude : new Set(Array.isArray(options.exclude) ? options.exclude : []);
+  const maxAttempts = Math.max(100, want * 20);
+  const held = [];
   const ports = [];
-  for (let i = 0; i < count; i++) {
-    // Small delay ensures OS port reclamation doesn't return same port
-    const p = await findFreePort();
-    ports.push(p);
+  let attempts = 0;
+
+  const bindOne = () => new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.unref();
+    const onError = () => { try { srv.close(); } catch (_) {} resolve(null); };
+    srv.once('error', onError);
+    srv.listen(0, '127.0.0.1', () => {
+      srv.removeListener('error', onError);
+      const address = srv.address();
+      const port = typeof address === 'object' && address ? address.port : null;
+      if (!port) { try { srv.close(); } catch (_) {} return resolve(null); }
+      resolve({ srv, port });
+    });
+  });
+
+  try {
+    while (ports.length < want) {
+      if (++attempts > maxAttempts) {
+        throw new Error(`allocatePorts: could not find ${want} unique free port(s) after ${maxAttempts} attempts`);
+      }
+      const bound = await bindOne();
+      if (!bound) continue;
+      if (exclude.has(bound.port)) {
+        await new Promise((resolve) => bound.srv.close(() => resolve()));
+        continue;
+      }
+      exclude.add(bound.port);
+      ports.push(bound.port);
+      held.push(bound.srv); // stays bound until the batch is complete
+    }
+  } finally {
+    await Promise.all(held.map((srv) => new Promise((resolve) => { try { srv.close(() => resolve()); } catch (_) { resolve(); } })));
   }
-  return count === 1 ? ports[0] : ports;
+  return want === 1 ? ports[0] : ports;
+}
+
+/**
+ * BK_UNIQUE_PORTS_APPLIED: drop inbounds whose listen_port is already claimed by an
+ * earlier inbound. Two listeners on the same loopback port make sing-box exit with
+ * "bind: address already in use" and crash-loop; the earlier (core) inbound wins and the
+ * duplicate is reported loudly instead of taking the whole engine down.
+ */
+function bkDropDuplicateInboundPorts(inbounds) {
+  if (!Array.isArray(inbounds)) return inbounds;
+  const owner = new Map();
+  const dropped = [];
+  for (let i = 0; i < inbounds.length;) {
+    const ib = inbounds[i];
+    const port = ib && Number(ib.listen_port);
+    if (!port) { i++; continue; }
+    const firstTag = owner.get(port);
+    if (firstTag) {
+      dropped.push(`${ib.tag} (:${port}, already bound by ${firstTag})`);
+      inbounds.splice(i, 1);
+      continue;
+    }
+    owner.set(port, ib.tag || 'inbound');
+    i++;
+  }
+  if (dropped.length) {
+    Logger.error('sing-box duplicate inbound port skipped: ' + dropped.join('; '));
+  }
+  return inbounds;
 }
 
 // --- Module: lib/state.js ---
@@ -2844,6 +2901,10 @@ class SingBoxEngine {
       });
     }
 
+    // BK_UNIQUE_PORTS_APPLIED: last line of defence against two inbounds sharing one
+    // loopback port (sing-box would exit with "bind: address already in use").
+    bkDropDuplicateInboundPorts(inbounds);
+
     const cfg = {
       log: {
         level: 'info',
@@ -3101,6 +3162,7 @@ class SingBoxEngine {
 
   _spawn() {
     if (this._restartTimer) { clearTimeout(this._restartTimer); this._restartTimer = null; }
+    if (this._stableTimer) { clearTimeout(this._stableTimer); this._stableTimer = null; }
     this._stopping = false;
     try {
       if (fs.existsSync(this.paths.singboxLog) && fs.statSync(this.paths.singboxLog).size > 5 * 1024 * 1024) {
@@ -3114,6 +3176,13 @@ class SingBoxEngine {
     });
     this.process = proc;
     Logger.info(`sing-box started (pid ${proc.pid})`);
+    // Reset the crash budget once the engine has stayed up for a minute, so rare crashes
+    // months apart never exhaust the restart limit.
+    this._stableTimer = setTimeout(() => {
+      this._stableTimer = null;
+      if (this.process === proc && this.running()) this._restarts = 0;
+    }, 60000);
+    if (this._stableTimer.unref) this._stableTimer.unref();
     // Mirror sing-box output to its log file and surface warnings/errors (rate-limited) in the container log.
     let windowStart = Date.now();
     let printed = 0;
@@ -3135,6 +3204,7 @@ class SingBoxEngine {
 
     proc.on('exit', (code, sig) => {
       try { fs.closeSync(logFd); } catch {}
+      if (this._stableTimer) { clearTimeout(this._stableTimer); this._stableTimer = null; }
       if (this.process !== proc) return; // stale child from an earlier reload
       if (this._reloading) {
         this._reloading = false;
@@ -3157,6 +3227,9 @@ class SingBoxEngine {
   _probeInbounds(configData) {
     const list = (configData.inbounds || []).filter(ib => ib.listen_port && ib.listen === '127.0.0.1');
     setTimeout(() => {
+      // While the engine is down / crash-looping, sing-box's own FATAL line is the real
+      // signal; probing a dead process only floods the log with "NOT listening" noise.
+      if (!this.running()) return;
       for (const ib of list) {
         const sock = net.connect(ib.listen_port, '127.0.0.1');
         sock.setTimeout(3000);
@@ -3193,6 +3266,7 @@ class SingBoxEngine {
   stop() {
     this._stopping = true;
     if (this._restartTimer) { clearTimeout(this._restartTimer); this._restartTimer = null; }
+    if (this._stableTimer) { clearTimeout(this._stableTimer); this._stableTimer = null; }
     if (this.process && !this.process.killed && this.process.exitCode === null) {
       try {
         this.process.kill('SIGTERM');
@@ -9817,26 +9891,31 @@ async function startGate(userConfig = {}) {
   Logger.item('Resolved Host', resolvedHost);
 
   // 5. Allocate dynamic internal ports for ALL cuttable protocols so live toggles work without Node restart!
+  // BK_UNIQUE_PORTS_APPLIED: one shared reservation set + one held-open batch keeps every
+  // loopback port distinct (a collision used to crash-loop sing-box on boot).
   const allocatedPorts = {};
-  allocatedPorts.vlessWs = await allocatePorts();
-  allocatedPorts.vlessWsTls = await allocatePorts();
-  allocatedPorts.vmessWs = await allocatePorts();
-  allocatedPorts.trojanGrpcTls = await allocatePorts();
-  allocatedPorts.vlessHu = await allocatePorts();
-  allocatedPorts.vlessGrpc = await allocatePorts();
-  allocatedPorts.vlessGrpcTls = await allocatePorts();
-  allocatedPorts.vmessHu = await allocatePorts();
-  allocatedPorts.trojanHu = await allocatePorts();
-  allocatedPorts.trojanWs = await allocatePorts();
-  allocatedPorts.reality = await allocatePorts();
+  const bkReservedPorts = new Set();
+  if (Number.isInteger(config.publicPort) && config.publicPort > 0) bkReservedPorts.add(config.publicPort);
+  const bkAllocPort = () => allocatePorts(1, { exclude: bkReservedPorts });
+  allocatedPorts.vlessWs = await bkAllocPort();
+  allocatedPorts.vlessWsTls = await bkAllocPort();
+  allocatedPorts.vmessWs = await bkAllocPort();
+  allocatedPorts.trojanGrpcTls = await bkAllocPort();
+  allocatedPorts.vlessHu = await bkAllocPort();
+  allocatedPorts.vlessGrpc = await bkAllocPort();
+  allocatedPorts.vlessGrpcTls = await bkAllocPort();
+  allocatedPorts.vmessHu = await bkAllocPort();
+  allocatedPorts.trojanHu = await bkAllocPort();
+  allocatedPorts.trojanWs = await bkAllocPort();
+  allocatedPorts.reality = await bkAllocPort();
   allocatedPorts.realityExtra = [];
-  for (let bkI = 0; bkI < 5; bkI++) allocatedPorts.realityExtra.push(await allocatePorts());
-  if (config.enable.ssWs) allocatedPorts.ssWs = await allocatePorts();
-  if (config.enable.shadowTlsVless) allocatedPorts.shadowTls = await allocatePorts();
-  if (config.enable.shadowsocks) allocatedPorts.shadowsocks = await allocatePorts();
-  if (config.enable.socks) allocatedPorts.socks = await allocatePorts();
-  if (config.enable.httpProxy) allocatedPorts.httpProxy = await allocatePorts();
-  allocatedPorts.xray = await allocatePorts();
+  for (let bkI = 0; bkI < 5; bkI++) allocatedPorts.realityExtra.push(await bkAllocPort());
+  if (config.enable.ssWs) allocatedPorts.ssWs = await bkAllocPort();
+  if (config.enable.shadowTlsVless) allocatedPorts.shadowTls = await bkAllocPort();
+  if (config.enable.shadowsocks) allocatedPorts.shadowsocks = await bkAllocPort();
+  if (config.enable.socks) allocatedPorts.socks = await bkAllocPort();
+  if (config.enable.httpProxy) allocatedPorts.httpProxy = await bkAllocPort();
+  allocatedPorts.xray = await bkAllocPort();
 
   // 6. Manage Binaries
   Logger.section('Engines & Binaries');
@@ -10087,5 +10166,8 @@ module.exports = {
   bkVerAtLeast,
   SingBoxEngine,
   XrayEngine,
-  verifyBinary
+  verifyBinary,
+  allocatePorts,
+  findFreePort,
+  bkDropDuplicateInboundPorts
 };

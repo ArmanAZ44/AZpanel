@@ -104,6 +104,87 @@ test('bkProbeSniTarget blocks loopback and private addresses', async () => {
   }
 });
 
+test('allocatePorts hands out unique ports and honors a shared exclusion set', async () => {
+  const batch = await az.allocatePorts(40);
+  assert.equal(batch.length, 40);
+  assert.equal(new Set(batch).size, 40, 'allocatePorts returned a duplicate port');
+
+  const reserved = new Set([1, 65535]);
+  const first = await az.allocatePorts(5, { exclude: reserved });
+  assert.equal(new Set(first).size, 5);
+  for (const p of first) {
+    assert.ok(Number.isInteger(p) && p > 0 && p < 65536, `invalid port ${p}`);
+    assert.ok(reserved.has(p), `allocated port ${p} must be recorded in the shared reservation set`);
+  }
+  const second = await az.allocatePorts(5, { exclude: reserved });
+  for (const p of second) {
+    assert.equal(first.includes(p), false, `port ${p} was handed out twice across calls`);
+  }
+  assert.equal(reserved.size, 12);
+
+  const single = await az.findFreePort(new Set());
+  assert.ok(Number.isInteger(single) && single > 0);
+});
+
+test('bkDropDuplicateInboundPorts keeps the first inbound and drops later duplicates', () => {
+  const inbounds = [
+    { tag: 'vless-reality-in', listen_port: 42411 },
+    { tag: 'vless-grpc-in', listen_port: 42411 },
+    { tag: 'vless-shadowtls-detour', listen_port: 0 },
+    { tag: 'vless-ws-in', listen_port: 34855 },
+    { tag: 'trojan-grpc-tls-in', listen_port: 34855 }
+  ];
+  const out = az.bkDropDuplicateInboundPorts(inbounds);
+  assert.deepEqual(out.map((ib) => ib.tag), ['vless-reality-in', 'vless-shadowtls-detour', 'vless-ws-in']);
+});
+
+test('SingBoxEngine never emits two inbounds on the same loopback port', () => {
+  const dir = tmpDataDir('az-sb-');
+  try {
+    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+    cfg.domain = 'panel.example.com';
+    cfg.publicPort = 26138;
+    cfg.paths = {
+      dataDir: dir,
+      certPath: path.join(dir, 'cert.pem'),
+      keyPath: path.join(dir, 'key.pem'),
+      singboxBin: path.join(dir, 'missing-sing-box')
+    };
+    az.BkSettings.init(dir, cfg);
+    az.BkUsers.init(dir);
+    const ownerUuid = '11111111-2222-4333-8444-555555555555';
+    az.BkUsers.ensureOwner(ownerUuid);
+
+    const stateManager = {
+      state: {
+        uuid: ownerUuid,
+        realityPublicKey: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ',
+        realityPrivateKey: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ',
+        realityShortIds: ['a1b2c3d4', 'b2c3d4e5', 'c3d4e5f6', 'd4e5f607'],
+        realityShortId: 'a1b2c3d4',
+        publicHost: 'panel.example.com'
+      },
+      save() {}
+    };
+
+    // Reproduce the production collision: reality and vless-grpc both on :42411.
+    const ports = {
+      vlessWs: 34855, vlessWsTls: 33051, vmessWs: 34856, trojanGrpcTls: 34857,
+      vlessHu: 38615, vlessGrpc: 42411, vlessGrpcTls: 37997, vmessHu: 46879,
+      trojanHu: 33043, trojanWs: 35913, reality: 42411,
+      realityExtra: [42607, 46123, 38187, 38188]
+    };
+    const engine = new az.SingBoxEngine(cfg, stateManager, ports);
+    const built = engine.buildJsonConfig();
+    const used = built.inbounds.filter((ib) => ib.listen_port).map((ib) => ib.listen_port);
+    assert.equal(new Set(used).size, used.length, `duplicate listen_port in config: ${used.join(',')}`);
+    assert.ok(built.inbounds.some((ib) => ib.tag === 'vless-reality-in'));
+    assert.equal(built.inbounds.some((ib) => ib.tag === 'vless-grpc-in'), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('LinkGenerator emits valid encrypted IPv4/IPv6 configs, Clash YAML, Sing-box JSON, and Xray JSON', () => {
   const dir = tmpDataDir('az-lg-');
   try {
