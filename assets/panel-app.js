@@ -468,17 +468,17 @@ function bkApplyPanelTheme(mode, persist) {
     document.body.classList.remove('theme-cozy');
   }
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', m === 'light' ? '#F3FAFB' : '#0F1A22');
+  if (meta) meta.setAttribute('content', m === 'light' ? '#F2F9FF' : '#0A1230');
   document.querySelectorAll('#azThemeSeg button[data-theme-set]').forEach((b) => {
     b.classList.toggle('on', b.getAttribute('data-theme-set') === m);
   });
   if (persist) { try { localStorage.setItem(BK_THEME_KEY, m); } catch (_) {} }
 }
 (function initTheme() {
-  let saved = 'dark';
+  let saved = 'light';
   try {
     localStorage.removeItem('bk-theme'); localStorage.removeItem('bk_gate_theme'); localStorage.removeItem('theme');
-    saved = localStorage.getItem(BK_THEME_KEY) || 'dark';
+    saved = localStorage.getItem(BK_THEME_KEY) || 'light';
   } catch (_) {}
   bkApplyPanelTheme(saved, false);
 })();
@@ -620,21 +620,21 @@ document.addEventListener('click', (e) => {
 
 // --- SPA Hash Router ---
 const BK_PAGES = {
-  home:      { view: 'viewHome',      title: 'خانه',               crumb: 'نمای کلی سرور و وضعیت سرویس' },
-  subs:      { view: 'viewSubs',      title: 'لینک‌های اشتراک',     crumb: 'ورود یک‌مرحله‌ای در همه‌ی کلاینت‌ها' },
-  nodes:     { view: 'viewNodes',     title: 'کانفیگ‌ها',           crumb: 'کپی، QR، تست و جزئیات کانفیگ‌های فعال' },
-  usage:     { view: 'viewUsage',     title: 'مصرف ترافیک',         crumb: 'آمار زنده‌ی عبور داده از کانفیگ‌ها' },
-  protocols: { view: 'viewProtocols', title: 'پروتکل‌ها و قدرت',    crumb: 'ویرایش زنده پروتکل‌ها، Reality، Fragment، DNS و آی‌پی تمیز' },
-  branding:  { view: 'viewBranding',  title: 'ظاهر و تنظیمات',       crumb: 'برند، رنگ، صفحه اشتراک، امنیت و بکاپ' },
-  users:     { view: 'viewUsers',     title: 'کاربران',              crumb: 'مدیریت حجم، انقضای شمسی و قطع خودکار' },
-  health:    { view: 'viewHealth',    title: 'سلامت و لاگ‌ها',       crumb: 'منابع سرور، لاگ زنده و تست واقعی کانفیگ‌ها' }
+  home:      { view: 'viewHome',      title: 'خانه',       crumb: 'نمای کلی امروز' },
+  subs:      { view: 'viewSubs',      title: 'اتصال‌ها',   crumb: 'کانفیگ‌ها، پروتکل‌ها و لینک‌های اشتراک' },
+  nodes:     { view: 'viewNodes',     title: 'اتصال‌ها',   crumb: 'کانفیگ‌ها، پروتکل‌ها و لینک‌های اشتراک' },
+  usage:     { view: 'viewUsage',     title: 'ترافیک',     crumb: 'تاریخچه مصرف و پرمصرف‌ترین کاربران' },
+  protocols: { view: 'viewProtocols', title: 'اتصال‌ها',   crumb: 'کانفیگ‌ها، پروتکل‌ها و لینک‌های اشتراک' },
+  branding:  { view: 'viewBranding',  title: 'تنظیمات',    crumb: 'ظاهر، صفحه اشتراک، هسته‌ها و امنیت' },
+  users:     { view: 'viewUsers',     title: 'کاربران',    crumb: 'مدیریت اشتراک، حجم و انقضای شمسی' },
+  health:    { view: 'viewHealth',    title: 'سلامت',      crumb: 'تشخیص وضعیت، تست اتصال و لاگ‌ها' }
 };
 function bkResolvePage(page) {
   if (page === 'sub' || page === 'subs') return 'subs';
-  if (page === 'node' || page === 'nodes') return 'nodes';
+  if (page === 'node' || page === 'nodes' || page === 'connection' || page === 'connections') return 'nodes';
   if (page === 'traffic' || page === 'usage') return 'usage';
   if (page === 'protocol' || page === 'protocols' || page === 'config' || page === 'tuning') return 'protocols';
-  if (page === 'brand' || page === 'branding' || page === 'theme' || page === 'appearance' || page === 'settings') return 'branding';
+  if (page === 'brand' || page === 'branding' || page === 'theme' || page === 'appearance' || page === 'settings' || page === 'cores') return 'branding';
   if (page === 'user' || page === 'users') return 'users';
   if (page === 'health' || page === 'status' || page === 'quality' || page === 'test' || page === 'logs') return 'health';
   return 'home';
@@ -645,6 +645,7 @@ function handleRouting() {
   const page = hash.replace(/^#\/?/, '').split('?')[0].toLowerCase() || 'home';
   const validPage = bkResolvePage(page);
   const meta = BK_PAGES[validPage];
+  const isConnGroup = (validPage === 'nodes' || validPage === 'protocols' || validPage === 'subs');
   document.querySelectorAll('.view-page').forEach((el) => el.classList.remove('active'));
   const targetView = document.getElementById(meta.view);
   if (targetView) {
@@ -656,8 +657,13 @@ function handleRouting() {
     }
   }
   document.querySelectorAll('[data-page]').forEach((el) => {
-    el.classList.toggle('active', el.getAttribute('data-page') === validPage);
+    const dp = el.getAttribute('data-page');
+    const dg = el.getAttribute('data-group');
+    el.classList.toggle('active', dp === validPage || (dg === 'connections' && isConnGroup));
   });
+  if (page === 'cores') {
+    setTimeout(() => document.querySelector('#azbTabs button[data-btab="cores"]')?.click(), 30);
+  }
   azSetText('azPageTitle', meta.title);
   azSetText('azPageCrumb', meta.crumb);
   closeDrawer();
@@ -736,33 +742,50 @@ window.__bkShell = {
     azSetText('azTopDown', azFmtRate(down));
   },
   setToday(bytes) { azSetText('homeUsedToday', bkFmtBytes(bytes)); },
+  setMonth(bytes) { azSetText('homeMonthTotal', bkFmtBytes(bytes)); },
   setAlerts(items) {
-    const n = items ? items.length : 0;
+    const baseItems = Array.isArray(items) ? items.slice() : [];
+    const coreItems = Array.isArray(window.__bkPendingCoreAlerts) ? window.__bkPendingCoreAlerts : [];
+    const merged = baseItems.concat(coreItems);
+    window.__bkLastBaseAlerts = baseItems;
+    const n = merged.length;
     azSetText('homeAlerts', faNum(n));
+    azSetText('homeAttnCount', faNum(n));
     const card = document.getElementById('homeStats');
     if (card) card.classList.toggle('has-alert', n > 0);
+    const sub = document.getElementById('homeBrandSub');
+    if (sub && window.__bkLastEnginesOnline !== undefined) {
+      sub.textContent = !window.__bkLastEnginesOnline
+        ? 'موتورها در حال راه‌اندازی هستند. چند لحظه صبر کنید.'
+        : (n === 0 ? 'سرویس آنلاین است و همه‌چیز مرتب کار می‌کند.' : ('سرویس آنلاین است، اما ' + faNum(n) + ' مورد منتظر بررسی شماست.'));
+    }
     const body = document.getElementById('homeAttentionBody');
     if (!body) return;
     if (!n) {
       body.innerHTML =
         '<div class="az-allgood">' +
-          '<span class="az-allgood-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span>' +
-          '<div><b>همه‌چیز مرتب است</b><small>هیچ کاربری در آستانه‌ی انقضا، اتمام حجم یا غیرفعال شدن نیست.</small></div>' +
+          '<svg class="illu" viewBox="0 0 96 72" fill="none" aria-hidden="true">' +
+            '<circle cx="48" cy="36" r="28" fill="#22C983" fill-opacity=".18"/>' +
+            '<circle cx="48" cy="36" r="19" fill="#22C983"/>' +
+            '<path d="m39 36.5 6 6 12-13" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<circle cx="20" cy="20" r="4" fill="#12E2C8"/><circle cx="78" cy="22" r="3.5" fill="#8B7CFF"/><circle cx="76" cy="54" r="3" fill="#FF7AB6"/>' +
+          '</svg>' +
+          '<b>همه‌چیز عالی است!</b><small>هیچ مورد فوری در انتظار بررسی شما نیست.</small>' +
         '</div>';
       return;
     }
-    body.innerHTML = '<div class="az-attn-list">' + items.slice(0, 5).map((a) => {
-      const actLabel = a.act === 'quota' ? 'افزودن حجم' : (a.act === 'days' ? 'تمدید' : 'بررسی');
-      const tone = a.tone || (a.act === 'disabled' ? 'idle' : 'bad');
+    body.innerHTML = '<div class="az-attn-list">' + merged.slice(0, 5).map((a) => {
+      const actLabel = a.act === 'quota' ? 'افزودن حجم' : (a.act === 'days' ? 'تمدید' : (a.act === 'cores' ? 'به‌روزرسانی' : 'بررسی'));
+      const tone = a.tone || (a.act === 'disabled' ? 'idle' : (a.act === 'cores' ? 'info' : 'bad'));
       const iconPath = tone === 'warn'
         ? '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
-        : '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/>';
+        : (tone === 'info' ? '<path d="M12 19V5M6 11l6-6 6 6"/>' : '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/>');
       return '<div class="az-attn-row" data-tone="' + escapeHtml(tone) + '">' +
-        '<span class="az-attn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + iconPath + '</svg></span>' +
+        '<span class="az-attn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + iconPath + '</svg></span>' +
         '<div class="az-attn-copy"><b>' + escapeHtml(a.name) + '</b><small>' + escapeHtml(a.reason) + '</small></div>' +
         '<button type="button" class="az-btn az-btn--soft az-btn--sm" data-attn-id="' + escapeHtml(a.id || '') + '" data-attn-act="' + escapeHtml(a.act || 'view') + '">' + actLabel + '</button>' +
       '</div>';
-    }).join('') + (n > 5 ? '<a href="#/users" data-page="users" class="az-attn-more">و ' + faNum(n - 5) + ' مورد دیگر در صفحه کاربران ←</a>' : '') + '</div>';
+    }).join('') + (n > 5 ? '<a href="#/users" data-page="users" class="az-attn-more">و ' + faNum(n - 5) + ' مورد دیگر ←</a>' : '') + '</div>';
   }
 };
 
@@ -1009,11 +1032,18 @@ async function loadGateData() {
       const d = stPill.querySelector('.az-dot');
       if (d) { d.classList.toggle('ok', engines.length > 0); d.classList.toggle('warn', !engines.length); }
     }
+    window.__bkLastEnginesOnline = engines.length > 0;
     const greeting = document.getElementById('homeGreeting');
     if (greeting) {
       greeting.textContent = engines.length
         ? 'سلام! همه‌چیز آرام و آماده است'
-        : 'سلام! سرویس در حال راه‌اندازی موتورهاست';
+        : 'سلام! سرویس در حال راه‌اندازی است';
+    }
+    const subLine = document.getElementById('homeBrandSub');
+    if (subLine && !subLine.dataset.lockedByAlerts) {
+      subLine.textContent = engines.length
+        ? 'سرویس آنلاین است و در حال بررسی وضعیت کاربران و هسته‌ها هستیم.'
+        : 'هسته‌ها در حال راه‌اندازی هستند. چند لحظه صبر کنید.';
     }
     if (window.__bkShell) window.__bkShell.setHealth(engines.length > 0, (engines.length ? 'آنلاین · ' + faNum(engines.length) + ' موتور' : 'بدون موتور'));
 
@@ -1153,7 +1183,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!d || !d.ok) return;
     try { if (window.__bkChart) window.__bkChart(d.series); } catch (_) {}
     set('bkuLiveUp', fmt(d.live.upBps) + '/s'); set('bkuLiveDown', fmt(d.live.downBps) + '/s');
-    if (window.__bkShell) { window.__bkShell.setLive(d.live.upBps, d.live.downBps); window.__bkShell.setToday(d.day.total); }
+    if (window.__bkShell) {
+      window.__bkShell.setLive(d.live.upBps, d.live.downBps);
+      window.__bkShell.setToday(d.day.total);
+      if (typeof window.__bkShell.setMonth === 'function') window.__bkShell.setMonth(d.month.used || d.month.total);
+    }
     set('bkuDayTotal', fmt(d.day.total)); set('bkuDayUp', fmt(d.day.up)); set('bkuDayDown', fmt(d.day.down));
     set('bkuMonthTotal', fmt(d.month.used)); set('bkuMonthUp', fmt(d.month.up)); set('bkuMonthDown', fmt(d.month.down));
     set('bkuMonthKey', '(' + faNum(d.month.key) + ')');
@@ -3125,10 +3159,21 @@ window.BkJalaliPicker = function (opts) {
       var gridSvg = [0.25, 0.5, 0.75].map(function (f) {
         return '<line x1="0" y1="' + (HH * f).toFixed(1) + '" x2="' + HW + '" y2="' + (HH * f).toFixed(1) + '" stroke="var(--chart-grid)" stroke-dasharray="4 5" stroke-width="1" vector-effect="non-scaling-stroke"/>';
       }).join('');
-      hSvg.innerHTML = '<defs><linearGradient id="azHomeGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--accent)" stop-opacity="0.30"/><stop offset="100%" stop-color="var(--accent)" stop-opacity="0.02"/></linearGradient></defs>' +
+      hSvg.innerHTML = '<defs>' +
+          '<linearGradient id="azHomeGrad" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="#12E2C8" stop-opacity="0.40"/>' +
+            '<stop offset="55%" stop-color="#3DB2FF" stop-opacity="0.20"/>' +
+            '<stop offset="100%" stop-color="#8B7CFF" stop-opacity="0.02"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="azHomeStroke" x1="0" y1="0" x2="1" y2="0">' +
+            '<stop offset="0%" stop-color="#12E2C8"/>' +
+            '<stop offset="55%" stop-color="#3DB2FF"/>' +
+            '<stop offset="100%" stop-color="#8B7CFF"/>' +
+          '</linearGradient>' +
+        '</defs>' +
         gridSvg +
         '<path d="' + ha + '" fill="url(#azHomeGrad)"/>' +
-        '<path d="' + hl + '" fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
+        '<path d="' + hl + '" fill="none" stroke="url(#azHomeStroke)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>' +
         '<line id="azHomeHoverLine" x1="0" y1="0" x2="0" y2="' + HH + '" class="az-chart-hover" opacity="0"/>';
       if (hY) {
         var topVal = max / 1.12;
@@ -3183,6 +3228,8 @@ window.BkJalaliPicker = function (opts) {
 
   function scoreOf(d, results) {
     if (!d) return null;
+    var tested = (results || []).filter(function (r) { return !r.skipped; });
+    if (!tested.length) return null; // Never show 100 / healthy when no config test has run!
     var s = 100, w = (d.warnings || []).length;
     s -= Math.min(48, w * 12);
     var eng = (d.checks && d.checks.engines) || {};
@@ -3191,24 +3238,35 @@ window.BkJalaliPicker = function (opts) {
     if (d.checks && d.checks.host && d.checks.host.local) s -= 10;
     if (d.checks && d.checks.cert && d.checks.cert.daysLeft <= 7) s -= 6;
     s = Math.max(0, Math.min(100, s));
-    var tested = (results || []).filter(function (r) { return !r.skipped; });
-    if (tested.length) {
-      var ok = tested.filter(function (r) { return r.ok; }).length;
-      s = Math.round(s * 0.6 + (ok / tested.length) * 40);
-    }
+    var ok = tested.filter(function (r) { return r.ok; }).length;
+    s = Math.round(s * 0.6 + (ok / tested.length) * 40);
     return Math.max(0, Math.min(100, s));
   }
   function paintScore(score) {
-    var ring = $('azhRing'), num = $('azhScoreNum');
-    if (score == null) { azSetText('azhScoreNum', '—'); return; }
+    var ring = $('azhRing'), num = $('azhScoreNum'), lbl = $('azhScoreLbl'), exp = $('azhExplain');
+    var card = $('azhScoreCard') || document.querySelector('.azh-score');
+    if (score == null) {
+      azSetText('azhScoreNum', '—');
+      if (lbl) lbl.textContent = 'تست‌نشده';
+      if (exp) exp.textContent = 'هنوز تستی انجام نشده است. با «تست همه» شروع کنید تا امتیاز کیفیت محاسبه شود.';
+      if (ring) { ring.style.strokeDasharray = '326.73'; ring.style.strokeDashoffset = '326.73'; }
+      if (card) { card.classList.add('is-untested'); card.classList.remove('is-warn', 'is-bad'); }
+      azSetText('azNavHealth', '—');
+      return;
+    }
     if (num) num.textContent = faNum(score);
+    if (lbl) lbl.textContent = score >= 80 ? 'سالم' : (score >= 55 ? 'نیاز به توجه' : 'دارای خطا');
+    if (exp) exp.textContent = '۶۰٪ از سلامت سرور و هشدارها + ۴۰٪ از نتیجه تست واقعی کانفیگ‌ها.';
     if (ring) {
       var C = 2 * Math.PI * 52;
       ring.style.strokeDasharray = C.toFixed(2);
       ring.style.strokeDashoffset = (C * (1 - score / 100)).toFixed(2);
     }
-    var card = document.querySelector('.azh-score');
-    if (card) { card.classList.toggle('is-warn', score < 80 && score >= 55); card.classList.toggle('is-bad', score < 55); }
+    if (card) {
+      card.classList.remove('is-untested');
+      card.classList.toggle('is-warn', score < 80 && score >= 55);
+      card.classList.toggle('is-bad', score < 55);
+    }
     azSetText('azNavHealth', faNum(score));
   }
   function fact(label, value, tone, ltr) {
@@ -3219,14 +3277,16 @@ window.BkJalaliPicker = function (opts) {
   function renderFacts(d) {
     var box = $('azhFacts'); if (!box || !d) return;
     var c = d.checks || {}, eng = c.engines || {}, q = d.quality || {}, cert = c.cert;
+    var sbTxt = eng.singbox ? (eng.singboxVersion && eng.singboxVersion !== '?' ? ('v' + eng.singboxVersion) : 'نامشخص') : 'اجرا نشده';
+    var xrTxt = eng.xray ? (eng.xrayVersion && eng.xrayVersion !== '?' ? ('v' + eng.xrayVersion) : 'نامشخص') : 'غیرفعال';
     var html = '';
-    html += fact('موتور sing-box', eng.singbox ? ('v' + (eng.singboxVersion || '?')) : 'اجرا نشده', eng.singbox ? 'ok' : 'bad', true);
-    html += fact('موتور Xray', eng.xray ? ('v' + (eng.xrayVersion || '?')) : 'غیرفعال', eng.xray ? 'ok' : 'idle', true);
-    html += fact('کانفیگ‌های خروجی', faNum(q.total || 0) + ' · ' + faNum(q.reality || 0) + ' Reality', 'ok');
+    html += fact('هسته sing-box', sbTxt, eng.singbox ? (eng.singboxVersion ? 'ok' : 'warn') : 'bad', sbTxt.startsWith('v'));
+    html += fact('هسته Xray', xrTxt, eng.xray ? (eng.xrayVersion ? 'ok' : 'warn') : 'idle', xrTxt.startsWith('v'));
+    html += fact('کانفیگ‌های خروجی', faNum(q.total || 0) + ' (' + faNum(q.reality || 0) + ' Reality)', 'ok');
     html += fact('نقاط Reality', faNum((d.reality || []).length), 'ok');
-    html += fact('DNS سرور', c.dns && c.dns.system && c.dns.system.ok ? (faNum(c.dns.system.ms) + ' ms') : 'خطا', c.dns && c.dns.system && c.dns.system.ok ? 'ok' : 'bad', true);
-    if (cert) html += fact('گواهی TLS', faNum(cert.daysLeft) + ' روز', cert.daysLeft <= 7 ? 'warn' : 'ok');
-    html += fact('پورت عمومی', faNum(c.publicPort || '—'), 'idle', true);
+    html += fact('DNS سرور', c.dns && c.dns.system && c.dns.system.ok ? (faNum(c.dns.system.ms) + ' ms') : 'نامشخص', c.dns && c.dns.system && c.dns.system.ok ? 'ok' : 'bad', !!(c.dns && c.dns.system && c.dns.system.ok));
+    if (cert) html += fact('گواهی TLS', faNum(cert.daysLeft) + ' روز مانده', cert.daysLeft <= 7 ? 'warn' : 'ok');
+    else html += fact('پورت عمومی', faNum(c.publicPort || 'نامشخص'), 'idle', true);
     box.innerHTML = html;
   }
   function renderSystem(sys) {
@@ -3234,20 +3294,20 @@ window.BkJalaliPicker = function (opts) {
     var pct = sys.mem ? Math.min(100, Math.max(0, sys.mem.pct || 0)) : 0;
     var memTone = pct >= 85 ? 'bad' : (pct >= 70 ? 'warn' : 'ok');
     var loads = Array.isArray(sys.loadAvg) ? sys.loadAvg : (Array.isArray(sys.load) ? sys.load : []);
-    var loadStr = loads.length ? (' · Load: ' + faNum(Number(loads[0] || 0).toFixed(2))) : '';
+    var loadTxt = loads.length ? (' · بار پردازنده: ' + faNum(Number(loads[0] || 0).toFixed(2))) : '';
     box.innerHTML =
       '<div class="az-sys-card">' +
-        '<div class="az-sys-top"><span>مصرف رم سرور</span><b dir="ltr">' + faNum(pct) + '%</b></div>' +
+        '<div class="az-sys-top"><span>مصرف رم سرور</span><b>' + faNum(pct) + '٪</b></div>' +
         '<div class="az-sys-bar ' + memTone + '"><i style="width:' + pct + '%"></i></div>' +
-        '<small>' + bkFmtBytes(sys.mem ? sys.mem.used : 0) + ' از ' + bkFmtBytes(sys.mem ? sys.mem.total : 0) + '</small>' +
+        '<small dir="rtl">' + bkFmtBytes(sys.mem ? sys.mem.used : 0) + ' از ' + bkFmtBytes(sys.mem ? sys.mem.total : 0) + '</small>' +
       '</div>' +
       '<div class="az-sys-card">' +
-        '<div class="az-sys-top"><span>پردازنده و حافظه پنل</span><b dir="ltr">' + faNum(sys.cpuCount || 1) + ' vCPU</b></div>' +
-        '<small dir="ltr">Heap: ' + bkFmtBytes(sys.proc ? sys.proc.heapUsed : 0) + ' · RSS: ' + bkFmtBytes(sys.proc ? sys.proc.rss : 0) + loadStr + '</small>' +
+        '<div class="az-sys-top"><span>پردازنده و حافظه پنل</span><b>' + faNum(sys.cpuCount || 1) + ' هسته</b></div>' +
+        '<small dir="rtl">حافظه فعال: ' + bkFmtBytes(sys.proc ? sys.proc.heapUsed : 0) + ' · کل: ' + bkFmtBytes(sys.proc ? sys.proc.rss : 0) + loadTxt + '</small>' +
       '</div>' +
       '<div class="az-sys-card">' +
-        '<div class="az-sys-top"><span>محیط اجرا</span><b dir="ltr">' + escapeHtml(sys.nodeVersion || '') + '</b></div>' +
-        '<small dir="ltr">' + escapeHtml((sys.platform || '') + ' / ' + (sys.arch || '')) + ' · آپ‌تایم: ' + bkFmtUptime(sys.uptimeSec) + '</small>' +
+        '<div class="az-sys-top"><span>محیط اجرا</span><b dir="ltr">' + escapeHtml(sys.nodeVersion || 'نامشخص') + '</b></div>' +
+        '<small dir="rtl"><span dir="ltr">' + escapeHtml((sys.platform || '') + ' / ' + (sys.arch || '')) + '</span> · آپ‌تایم: ' + bkFmtUptime(sys.uptimeSec) + '</small>' +
       '</div>';
   }
   function renderWarnings(d) {
@@ -3320,7 +3380,9 @@ window.BkJalaliPicker = function (opts) {
       box.textContent = 'فایل لاگ ' + state.logEngine + ' خالی است یا هنوز ایجاد نشده.';
       return;
     }
+    var qLog = (document.getElementById('azLogSearch')?.value || '').trim().toLowerCase();
     var filtered = lastLogLines.filter(function (line) {
+      if (qLog && String(line).toLowerCase().indexOf(qLog) < 0) return false;
       if (logLevel === 'err') return /FATAL|ERROR|panic|failed/i.test(line) && !isBenignLogLine(line);
       if (logLevel === 'warn') return /WARN|FATAL|ERROR|panic|failed/i.test(line) && !isBenignLogLine(line);
       return true;
@@ -3342,6 +3404,7 @@ window.BkJalaliPicker = function (opts) {
       paintLogs();
     } catch (err) { box.textContent = 'خطا در خواندن لاگ: ' + (err.message || ''); }
   }
+  $('azLogSearch')?.addEventListener('input', paintLogs);
   $('azLogPause')?.addEventListener('click', function () {
     logsPaused = !logsPaused;
     this.setAttribute('aria-pressed', logsPaused ? 'true' : 'false');
@@ -3377,8 +3440,10 @@ window.BkJalaliPicker = function (opts) {
         state.results = d.results; state.at = d.probeAt || Date.now();
         renderRows(state.results); renderFoot();
       }
-      renderFacts(d); renderWarnings(d); renderEngineErrors(d); paintScore(scoreOf(d, state.results));
-      pill(!!d.ok, d.ok ? 'همه‌چیز سالم است' : 'نیازمند توجه');
+      var sc = scoreOf(d, state.results);
+      renderFacts(d); renderWarnings(d); renderEngineErrors(d); paintScore(sc);
+      if (sc == null) pill(true, 'تست‌نشده');
+      else pill(!!d.ok && sc >= 80, sc >= 80 ? 'سالم' : 'نیاز به توجه');
     } catch (_) { pill(false, 'اتصال به سرور برقرار نشد'); paintScore(0); }
     loadSystem();
   }
