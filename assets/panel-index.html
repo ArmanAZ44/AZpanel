@@ -3,93 +3,107 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0b0d">
+  <meta name="theme-color" content="#08080A">
   <title>AZ | پنل مدیریت</title>
   <link rel="icon" href="data:,">
-  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-  <link rel="stylesheet" href="/az-assets/app.css?v=2.2.0-ui3">
+  <link rel="stylesheet" href="/az-assets/app.css?v=3.0.0">
 </head>
 <body>
-  <div class="az-bg" aria-hidden="true"><div class="az-bg-grid"></div></div>
+  <a href="#azMainContent" class="az-skip">پرش به محتوای اصلی</a>
 
   <div class="az-shell">
-    <!-- ================= SIDEBAR (desktop + mobile drawer) ================= -->
+    <!-- ================= SIDEBAR (right edge in RTL, drawer < 900px) ================= -->
     <aside class="az-side" id="azSide" aria-label="ناوبری اصلی">
       <div class="az-side-head">
         <a href="#/home" class="az-side-brand" data-page="home">
           <span class="az-side-mark" id="azBrandMark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none">
-              <path d="M12 3.2 5 7.2v6.4c0 4.2 2.9 7 7 7.2 4.1-.2 7-3 7-7.2V7.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-              <path d="M9.3 12.1l1.9 1.9 3.6-3.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 5 6.8v6c0 4.3 2.9 7.2 7 8 4.1-.8 7-3.7 7-8v-6L12 3z"/>
+              <path d="m9 12 2 2 4-4"/>
             </svg>
           </span>
           <span class="az-side-brandtext">
-            <b id="azBrandName">AZ</b>
-            <small id="azBrandTagline">پنل مدیریت</small>
+            <b id="azBrandName">AZ Panel</b>
+            <small id="azBrandTagline">مدیریت حرفه‌ای و بدون محدودیت</small>
           </span>
         </a>
-        <button type="button" class="az-side-fold" id="azFoldBtn" aria-label="جمع کردن منو" title="جمع کردن منو">
+        <button type="button" class="az-side-fold" id="azFoldBtn" aria-label="جمع کردن منو" aria-expanded="true" title="جمع کردن منو">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 6l6 6-6 6"/>
+            <path d="m9 6 6 6-6 6"/>
           </svg>
         </button>
       </div>
 
       <nav class="az-side-nav">
-        <span class="az-nav-group">عمومی</span>
+        <span class="az-nav-group-lbl">نمای کلی</span>
 
-        <a href="#/home" class="az-nav-item active" data-page="home">
-          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-6h4v6"/></svg></span>
+        <a href="#/home" class="az-nav-item active" data-page="home" title="خانه">
+          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-6h4v6"/></svg></span>
           <span class="az-nav-text">خانه</span>
         </a>
 
-        <a href="#/subs" class="az-nav-item" data-page="subs">
-          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8.5 9.5 3.5 3.5 3.5-3.5"/><path d="M5 16v3h14v-3"/></svg></span>
+        <a href="#/users" class="az-nav-item" data-page="users" title="کاربران">
+          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c0-3 2.5-4.6 5.5-4.6s5.5 1.6 5.5 4.6"/><path d="M16.5 6.2a3 3 0 0 1 0 5.6M18 19.5c0-2.1-.7-3.6-1.8-4.4"/></svg></span>
+          <span class="az-nav-text">کاربران</span>
+          <span class="az-nav-count" id="azNavUsers">۰</span>
+        </a>
+
+        <span class="az-nav-group-lbl">اتصال‌ها</span>
+
+        <a href="#/subs" class="az-nav-item" data-page="subs" title="لینک‌های اشتراک">
+          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11.2 4.7"/><path d="M14 11a5 5 0 0 0-7.1 0l-2.8 2.8a5 5 0 0 0 7.1 7.1l1.6-1.6"/></svg></span>
           <span class="az-nav-text">لینک‌های اشتراک</span>
         </a>
 
-        <a href="#/nodes" class="az-nav-item" data-page="nodes">
-          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="15" width="18" height="5" rx="1.5"/><path d="M7 6.5h.01M7 17.5h.01"/></svg></span>
+        <a href="#/nodes" class="az-nav-item" data-page="nodes" title="کانفیگ‌ها">
+          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg></span>
           <span class="az-nav-text">کانفیگ‌ها</span>
           <span class="az-nav-count" id="azNavNodes">۰</span>
         </a>
 
-        <a href="#/usage" class="az-nav-item" data-page="usage">
-          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V5M16 20v-7M22 20H2"/></svg></span>
-          <span class="az-nav-text">مصرف ترافیک</span>
-        </a>
-
-        <span class="az-nav-group">پیکربندی</span>
-
-        <a href="#/protocols" class="az-nav-item" data-page="protocols">
-          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg></span>
+        <a href="#/protocols" class="az-nav-item" data-page="protocols" title="پروتکل‌ها و قدرت">
+          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg></span>
           <span class="az-nav-text">پروتکل‌ها و قدرت</span>
         </a>
 
-        <a href="#/branding" class="az-nav-item" data-page="branding">
-          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9c0-.8-.7-1.5-1.5-1.5H17a2 2 0 0 1-2-2V6c0-1.7-1.3-3-3-3z"/><circle cx="8.5" cy="11" r="1"/><circle cx="11" cy="7.5" r="1"/><circle cx="8" cy="15.5" r="1"/></svg></span>
-          <span class="az-nav-text">ظاهر ساب و پنل</span>
+        <span class="az-nav-group-lbl">پایش</span>
+
+        <a href="#/usage" class="az-nav-item" data-page="usage" title="ترافیک">
+          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V5M16 20v-7M22 20H2"/></svg></span>
+          <span class="az-nav-text">ترافیک</span>
         </a>
 
-        <span class="az-nav-group">مدیریت</span>
-
-        <a href="#/users" class="az-nav-item" data-page="users">
-          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c0-3 2.5-4.6 5.5-4.6s5.5 1.6 5.5 4.6"/><path d="M16.5 6.2a3 3 0 0 1 0 5.6M18 19.5c0-2.1-.7-3.6-1.8-4.4"/></svg></span>
-          <span class="az-nav-text">مدیریت کاربران</span>
-          <span class="az-nav-count" id="azNavUsers">۰</span>
-        </a>
-
-        <a href="#/health" class="az-nav-item" data-page="health">
-          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.6l2.1-5.4 3 11 2.4-7.2 1.6 3.2H21"/></svg></span>
+        <a href="#/health" class="az-nav-item" data-page="health" title="سلامت و لاگ‌ها">
+          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.6l2.1-5.4 3 11 2.4-7.2 1.6 3.2H21"/></svg></span>
           <span class="az-nav-text">سلامت و لاگ‌ها</span>
-          <span class="az-nav-count" id="azNavHealth">—</span>
+          <span class="az-nav-count" id="azNavHealth" title="امتیاز کیفیت سرویس (از ۱۰۰)">—</span>
         </a>
+
+        <span class="az-nav-group-lbl">پیکربندی</span>
+
+        <!-- Expandable Settings Group inside Sidebar -->
+        <div class="az-nav-acc" id="azSettingsAcc">
+          <button type="button" class="az-nav-item az-nav-trigger" id="azSettingsToggle" aria-expanded="false" aria-controls="azSettingsSub" title="تنظیمات">
+            <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+            <span class="az-nav-text">تنظیمات</span>
+            <svg class="az-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="az-nav-sub" id="azSettingsSub" role="region" aria-label="زیرمنوهای تنظیمات">
+            <div class="az-nav-sub-inner">
+              <div class="az-nav-sub-title">تنظیمات</div>
+              <a href="#/settings/brand" class="az-nav-sub-item" data-page="settings-brand">برند و متن</a>
+              <a href="#/settings/naming" class="az-nav-sub-item" data-page="settings-naming">نام‌گذاری</a>
+              <a href="#/settings/layout" class="az-nav-sub-item" data-page="settings-layout">چیدمان</a>
+              <a href="#/settings/sections" class="az-nav-sub-item" data-page="settings-sections">بخش‌ها</a>
+              <a href="#/settings/security" class="az-nav-sub-item" data-page="settings-security">امنیت و بکاپ</a>
+            </div>
+          </div>
+        </div>
       </nav>
 
       <div class="az-side-foot">
         <div class="az-side-health" id="azSideHealth">
-          <span class="az-dot ok"></span>
+          <span class="az-dot ok" aria-hidden="true"></span>
           <span class="az-side-healthtext">آنلاین</span>
         </div>
         <div class="az-side-ram">
@@ -97,162 +111,125 @@
           <div class="az-mini-bar" id="azSideRamBar"><i></i></div>
         </div>
         <div class="az-side-foot-row">
-          <a href="#/branding" class="az-side-brandtag" data-page="branding">تنظیمات</a>
-          <a href="/az/logout" id="azLogoutLink" class="az-side-logout" title="خروج از پنل">خروج</a>
+          <a href="/az/logout" id="azLogoutLink" class="az-side-logout" title="خروج از پنل" aria-label="خروج از پنل">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            <span>خروج</span>
+          </a>
         </div>
       </div>
     </aside>
     <div class="az-side-scrim" id="azSideScrim" hidden></div>
 
-    <!-- ================= MAIN ================= -->
+    <!-- ================= MAIN COLUMN ================= -->
     <div class="az-main">
       <header class="az-top">
-        <button type="button" class="az-top-burger" id="azBurgerBtn" aria-label="منو" aria-expanded="false">
-          <span></span><span></span><span></span>
-        </button>
-
-        <div class="az-top-titles">
-          <h1 class="az-top-title" id="azPageTitle">خانه</h1>
-          <p class="az-top-crumb" id="azPageCrumb">نمای کلی سرور و وضعیت سرویس</p>
+        <div class="az-top-start">
+          <button type="button" class="az-top-burger" id="azBurgerBtn" aria-label="باز کردن منو" aria-expanded="false" aria-controls="azSide">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="az-top-titles">
+            <h1 class="az-top-title" id="azPageTitle">خانه</h1>
+            <p class="az-top-crumb" id="azPageCrumb">نمای کلی سرور و وضعیت سرویس</p>
+          </div>
         </div>
 
         <div class="az-top-actions">
-          <button type="button" class="az-top-live is-idle" id="azTopLive" title="مشاهده مصرف ترافیک لحظه‌ای">
-            <span class="az-dot idle"></span>
-            <span class="az-top-live-num" dir="ltr"><b id="azTopUp">۰</b><i>↑</i> <b id="azTopDown">۰</b><i>↓</i></span>
+          <button type="button" class="az-top-live" id="azTopLive" title="سرعت لحظه‌ای — رفتن به صفحه ترافیک">
+            <span class="az-dot idle" aria-hidden="true"></span>
+            <bdi class="az-top-live-num" dir="ltr"><b id="azTopUp">0 B</b><i>↑</i> <b id="azTopDown">0 B</b><i>↓</i></bdi>
           </button>
 
-          <button type="button" class="az-cmd-pill" id="azCmdBtn" title="جستجوی سریع (Ctrl+K)" aria-label="جستجوی سریع">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <button type="button" class="az-cmd-pill" id="azCmdBtn" aria-label="جستجوی سریع">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <span>جستجو در پنل…</span>
-            <kbd>Ctrl K</kbd>
+            <kbd dir="ltr">Ctrl K</kbd>
           </button>
 
-          <button type="button" class="az-set-btn" id="azThemeToggle" title="تغییر تم تیره / روشن" aria-label="تغییر تم">
-            <svg class="az-theme-ico-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-            <svg class="az-theme-ico-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-          </button>
-
-          <div class="az-set" id="azSetWrap">
-            <button type="button" class="az-set-btn" id="azSetBtn" aria-label="تنظیمات ظاهر" aria-expanded="false" title="رنگ و چیدمان">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M21.2 12h-2.4M5.2 12H2.8M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7M18.5 18.5l-1.7-1.7M7.2 7.2 5.5 5.5"/></svg>
-            </button>
-            <div class="az-set-pop" id="azSetPop" role="dialog" aria-label="تنظیمات ظاهر">
-              <div class="az-set-title">تم پنل</div>
-              <div class="az-seg" id="azThemeSeg" style="margin-bottom:12px">
-                <button type="button" data-theme-set="dark" class="on">تیره</button>
-                <button type="button" data-theme-set="light">روشن</button>
-              </div>
-
-              <div class="az-set-title">رنگ پنل</div>
-              <div class="az-swatches" id="azSwatches">
-                <button type="button" class="az-swatch" data-accent="azure"   style="--sw:#5b8dd6" title="آبی اقیانوسی"></button>
-                <button type="button" class="az-swatch" data-accent="cyan"    style="--sw:#3f9aa8" title="فیروزه‌ای"></button>
-                <button type="button" class="az-swatch" data-accent="teal"    style="--sw:#2eb8a6" title="سبزآبی"></button>
-                <button type="button" class="az-swatch" data-accent="emerald" style="--sw:#46a37a" title="زمرد"></button>
-                <button type="button" class="az-swatch" data-accent="amber"   style="--sw:#c2913f" title="کهربا"></button>
-                <button type="button" class="az-swatch" data-accent="rose"    style="--sw:#cf6679" title="رز"></button>
-                <button type="button" class="az-swatch" data-accent="violet"  style="--sw:#7b74d4" title="بنفشه"></button>
-                <button type="button" class="az-swatch" data-accent="indigo"  style="--sw:#5f6fd0" title="نیلی"></button>
-              </div>
-
-              <div class="az-set-title">چیدمان</div>
-              <div class="az-seg" id="azDensity">
-                <button type="button" data-density="comfortable" class="on">راحت</button>
-                <button type="button" data-density="compact">فشرده</button>
-              </div>
-
-              <div class="az-set-title" style="margin-top:12px">نور پس‌زمینه</div>
-              <div class="az-seg" id="azGlowSeg">
-                <button type="button" data-glow="1" class="on">روشن</button>
-                <button type="button" data-glow="0">ساده</button>
-              </div>
-
-              <div class="az-set-hint">
-                جستجوی سریع با <kbd>Ctrl</kbd> + <kbd>K</kbd>
-              </div>
-            </div>
-          </div>
-
-          <a href="#/subs" class="az-top-cta" data-page="subs">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8.5 9.5 3.5 3.5 3.5-3.5"/><path d="M5 16v3h14v-3"/></svg>
+          <a href="#/subs" class="az-btn az-btn--secondary az-btn--sm az-top-cta" data-page="subs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11.2 4.7"/><path d="M14 11a5 5 0 0 0-7.1 0l-2.8 2.8a5 5 0 0 0 7.1 7.1l1.6-1.6"/></svg>
             <span>اشتراک</span>
           </a>
         </div>
       </header>
 
-      <main class="az-content">
+      <main class="az-content" id="azMainContent">
 
         <!-- ================= VIEW: HOME ================= -->
         <div id="viewHome" class="view-page active">
-          <section class="az-hero">
-            <div class="az-hero-main">
-              <span class="az-hero-eyebrow"><span class="az-dot ok"></span><span id="homeStatusText">سرویس آنلاین است</span></span>
-              <h2 class="az-hero-title">پنل <span class="az-accent" id="homeBrandTitle">AZ</span></h2>
-              <p class="az-hero-sub" id="homeBrandSub">مدیریت حرفه‌ای کانفیگ‌ها، پروتکل‌ها، ظاهر اشتراک، کاربران و مصرف — همه‌چیز در یک نگاه.</p>
-              <div class="az-hero-actions">
-                <button type="button" class="az-btn az-btn--primary" id="homeNewUserBtn">+ کاربر جدید</button>
-                <a href="#/subs" class="az-btn az-btn--soft" data-page="subs">دریافت اشتراک</a>
-                <a href="#/protocols" class="az-btn az-btn--ghost" data-page="protocols">ویرایش پروتکل‌ها</a>
-                <a href="#/branding" class="az-btn az-btn--ghost" data-page="branding">ظاهر صفحه ساب</a>
+          <section class="az-home-header">
+            <div class="az-home-intro">
+              <div class="az-badge ok">
+                <span class="az-dot ok" aria-hidden="true"></span>
+                <span id="homeStatusText">در حال بررسی سرویس…</span>
+              </div>
+              <h2 class="az-hero-title">پنل مدیریت <bdi id="homeBrandTitle">AZ</bdi></h2>
+              <p class="az-hero-sub" id="homeBrandSub">مدیریت حرفه‌ای و بدون محدودیت</p>
+              <div class="az-home-meta-row">
+                <span class="az-chip">موقعیت <b id="homeLocation">—</b></span>
+                <span class="az-chip">پورت <bdi dir="ltr"><b id="homePort">—</b></bdi></span>
+                <span class="az-chip">موتورها <bdi dir="ltr"><b id="homeEngines">—</b></bdi></span>
+                <span class="az-chip">رم سرور <b id="homeRam">—</b></span>
+                <span class="az-chip">آپ‌تایم <b id="homeUptime">—</b></span>
               </div>
             </div>
-            <div class="az-hero-meters">
-              <div class="az-orb">
-                <div class="az-orb-core">
-                  <b id="homeUptime">--</b>
-                  <small>آپ‌تایم سرور</small>
-                </div>
-              </div>
-              <div class="az-hero-chips">
-                <span class="az-chip"><i>موقعیت</i><b id="homeLocation">—</b></span>
-                <span class="az-chip"><i>پورت</i><b id="homePort">—</b></span>
-                <span class="az-chip"><i>موتورها</i><b id="homeEngines">—</b></span>
-                <span class="az-chip"><i>رم سرور</i><b id="homeRam">—</b></span>
-              </div>
+            <div class="az-hero-actions">
+              <button type="button" class="az-btn az-btn--primary" id="homeNewUserBtn">کاربر جدید</button>
+              <a href="#/subs" class="az-btn az-btn--secondary" data-page="subs">لینک‌های اشتراک</a>
+              <a href="#/health" class="az-btn az-btn--ghost" data-page="health">سلامت سرویس</a>
             </div>
           </section>
 
           <section class="az-stat-grid" id="homeStats">
-            <a href="#/usage" data-page="usage" class="az-card az-stat az-stat-link" data-tone="accent">
-              <span class="az-stat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V5M16 20v-7M22 20H2"/></svg></span>
-              <div class="az-stat-body">
+            <a href="#/usage" data-page="usage" class="az-stat" data-tone="accent">
+              <div class="az-stat-top">
                 <span class="az-stat-k">مصرف امروز</span>
-                <b class="az-stat-v" id="homeUsedToday">—</b>
-                <small class="az-stat-foot" id="homeUsedSub">آمار لحظه‌ای شبکه</small>
+                <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V5M16 20v-7M22 20H2"/></svg></span>
               </div>
+              <b class="az-stat-v" id="homeUsedToday">—</b>
+              <small class="az-stat-foot">ترافیک کل امروز</small>
             </a>
-            <a href="#/users" data-page="users" class="az-card az-stat az-stat-link" data-tone="ok">
-              <span class="az-stat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c0-3 2.5-4.6 5.5-4.6s5.5 1.6 5.5 4.6"/><path d="M16.5 6.2a3 3 0 0 1 0 5.6"/></svg></span>
-              <div class="az-stat-body">
+            <a href="#/users" data-page="users" class="az-stat" data-tone="violet">
+              <div class="az-stat-top">
                 <span class="az-stat-k">کاربران فعال</span>
-                <b class="az-stat-v" id="homeActiveUsers">—</b>
-                <small class="az-stat-foot" id="homeUsersSub">مدیریت حجم و انقضا</small>
+                <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c0-3 2.5-4.6 5.5-4.6s5.5 1.6 5.5 4.6"/></svg></span>
               </div>
+              <b class="az-stat-v" id="homeActiveUsers">—</b>
+              <small class="az-stat-foot">اشتراک‌های مجاز به اتصال</small>
             </a>
-            <a href="#/nodes" data-page="nodes" class="az-card az-stat az-stat-link" data-tone="warn">
-              <span class="az-stat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="15" width="18" height="5" rx="1.5"/></svg></span>
-              <div class="az-stat-body">
+            <a href="#/nodes" data-page="nodes" class="az-stat" data-tone="accent">
+              <div class="az-stat-top">
                 <span class="az-stat-k">کانفیگ‌های فعال</span>
-                <b class="az-stat-v" id="homeNodeCount">—</b>
-                <small class="az-stat-foot" id="homeNodesSub">آماده اتصال</small>
+                <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg></span>
               </div>
+              <b class="az-stat-v" id="homeNodeCount">—</b>
+              <small class="az-stat-foot">آماده دریافت در کلاینت</small>
             </a>
-            <a href="#/users" data-page="users" class="az-card az-stat az-stat-link" data-tone="bad">
-              <span class="az-stat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5h.01"/><circle cx="12" cy="12" r="9"/></svg></span>
-              <div class="az-stat-body">
+            <a href="#/users" data-page="users" class="az-stat" data-tone="warn">
+              <div class="az-stat-top">
                 <span class="az-stat-k">نیازمند توجه</span>
-                <b class="az-stat-v" id="homeAlerts">—</b>
-                <small class="az-stat-foot" id="homeAlertsSub">بررسی وضعیت اشتراک‌ها</small>
+                <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 8v5M12 16.5h.01"/><circle cx="12" cy="12" r="9"/></svg></span>
               </div>
+              <b class="az-stat-v" id="homeAlerts">—</b>
+              <small class="az-stat-foot">نزدیک انقضا، بالای ۸۰٪ یا قطع‌شده</small>
             </a>
+          </section>
+
+          <!-- Needs Attention Block (Section 8) -->
+          <section class="az-card" id="homeAttnCard">
+            <div class="az-card-head">
+              <h3 class="az-card-title">نیازمند توجه</h3>
+              <a href="#/users" data-page="users" class="az-card-link">مدیریت کاربران</a>
+            </div>
+            <div id="homeAttnList" class="az-attn-list">
+              <div class="az-empty" style="padding:20px">در حال بررسی وضعیت کاربران…</div>
+            </div>
           </section>
 
           <section class="az-bento-row">
             <div class="az-card">
               <div class="az-card-head">
-                <h3 class="az-card-title az-card-title-sm">ترافیک ۲۴ ساعت گذشته</h3>
-                <a href="#/usage" data-page="usage" class="az-card-link">مشاهده جزئیات ←</a>
+                <h3 class="az-card-title">ترافیک ۲۴ ساعت گذشته</h3>
+                <a href="#/usage" data-page="usage" class="az-card-link">جزئیات ترافیک</a>
               </div>
               <div class="az-mini-chart-wrap">
                 <svg id="azHomeChartSvg" viewBox="0 0 420 110" preserveAspectRatio="none" aria-label="نمودار خلاصه ترافیک"></svg>
@@ -261,54 +238,149 @@
             </div>
             <div class="az-card">
               <div class="az-card-head">
-                <h3 class="az-card-title az-card-title-sm">پروتکل‌های کلیدی</h3>
-                <a href="#/protocols" data-page="protocols" class="az-card-link">ویرایش ←</a>
+                <h3 class="az-card-title">پروتکل‌های کلیدی</h3>
+                <a href="#/protocols" data-page="protocols" class="az-card-link">ویرایش</a>
               </div>
               <div class="az-proto-pills" id="azHomeProtoSnap">
-                <div class="az-proto-snap off"><span>Reality Vision</span><b>—</b></div>
-                <div class="az-proto-snap off"><span>VLESS XHTTP</span><b>—</b></div>
-                <div class="az-proto-snap off"><span>WS TLS</span><b>—</b></div>
-                <div class="az-proto-snap off"><span>gRPC TLS</span><b>—</b></div>
-                <div class="az-proto-snap off"><span>TLS Fragment</span><b>—</b></div>
+                <div class="az-proto-snap"><span>Reality Vision</span><b>—</b></div>
+                <div class="az-proto-snap"><span>VLESS XHTTP</span><b>—</b></div>
+                <div class="az-proto-snap"><span>WS TLS</span><b>—</b></div>
+                <div class="az-proto-snap"><span>gRPC TLS</span><b>—</b></div>
+                <div class="az-proto-snap"><span>TLS Fragment</span><b>—</b></div>
               </div>
             </div>
           </section>
 
-          <section class="az-card az-quick">
+          <section class="az-card">
             <div class="az-card-head">
               <h3 class="az-card-title">دسترسی سریع</h3>
             </div>
-            <div class="az-quick-grid az-quick-grid--3">
+            <div class="az-quick-grid">
+              <a href="#/users" class="az-quick-item" data-page="users">
+                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c0-3 2.5-4.6 5.5-4.6s5.5 1.6 5.5 4.6"/></svg></span>
+                <span class="az-quick-text"><b>کاربران</b><small>مدیریت سهمیه، انقضای شمسی و لینک</small></span>
+                <span class="az-quick-arrow" aria-hidden="true">←</span>
+              </a>
               <a href="#/subs" class="az-quick-item" data-page="subs">
-                <span class="az-quick-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8.5 9.5 3.5 3.5 3.5-3.5"/><path d="M5 16v3h14v-3"/></svg></span>
-                <span class="az-quick-text"><b>لینک‌های اشتراک</b><small>v2rayN · Hiddify · Clash · Xray</small></span>
-                <span class="az-quick-arrow">←</span>
+                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7.1-7.1L11.2 4.7"/><path d="M14 11a5 5 0 0 0-7.1 0l-2.8 2.8a5 5 0 0 0 7.1 7.1l1.6-1.6"/></svg></span>
+                <span class="az-quick-text"><b>لینک‌های اشتراک</b><small>Base64، Xray، Clash و Sing-box</small></span>
+                <span class="az-quick-arrow" aria-hidden="true">←</span>
               </a>
               <a href="#/nodes" class="az-quick-item" data-page="nodes">
-                <span class="az-quick-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="15" width="18" height="5" rx="1.5"/></svg></span>
-                <span class="az-quick-text"><b>کانفیگ‌ها</b><small>کپی، QR، تست و جزئیات JSON</small></span>
-                <span class="az-quick-arrow">←</span>
+                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg></span>
+                <span class="az-quick-text"><b>کانفیگ‌ها</b><small>کپی، QR، تست و جزئیات</small></span>
+                <span class="az-quick-arrow" aria-hidden="true">←</span>
               </a>
               <a href="#/protocols" class="az-quick-item" data-page="protocols">
-                <span class="az-quick-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg></span>
-                <span class="az-quick-text"><b>پروتکل‌ها و قدرت</b><small>Reality · Fragment · آی‌پی تمیز</small></span>
-                <span class="az-quick-arrow">←</span>
+                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg></span>
+                <span class="az-quick-text"><b>پروتکل‌ها و قدرت</b><small>Reality، Fragment و آی‌پی تمیز</small></span>
+                <span class="az-quick-arrow" aria-hidden="true">←</span>
               </a>
-              <a href="#/branding" class="az-quick-item" data-page="branding">
-                <span class="az-quick-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9c0-.8-.7-1.5-1.5-1.5H17a2 2 0 0 1-2-2V6c0-1.7-1.3-3-3-3z"/></svg></span>
-                <span class="az-quick-text"><b>ظاهر ساب و پنل</b><small>تم، رنگ، اعلان، قالب نام و پیش‌نمایش</small></span>
-                <span class="az-quick-arrow">←</span>
-              </a>
-              <a href="#/users" class="az-quick-item" data-page="users">
-                <span class="az-quick-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c0-3 2.5-4.6 5.5-4.6s5.5 1.6 5.5 4.6"/></svg></span>
-                <span class="az-quick-text"><b>مدیریت کاربران</b><small>ساخت، حجم، انقضای شمسی و قطع فوری</small></span>
-                <span class="az-quick-arrow">←</span>
+              <a href="#/settings/brand" class="az-quick-item" data-page="settings-brand">
+                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+                <span class="az-quick-text"><b>تنظیمات</b><small>برند، نام‌گذاری، چیدمان و بکاپ</small></span>
+                <span class="az-quick-arrow" aria-hidden="true">←</span>
               </a>
               <a href="#/health" class="az-quick-item" data-page="health">
-                <span class="az-quick-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.6l2.1-5.4 3 11 2.4-7.2 1.6 3.2H21"/></svg></span>
+                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h3.6l2.1-5.4 3 11 2.4-7.2 1.6 3.2H21"/></svg></span>
                 <span class="az-quick-text"><b>سلامت و لاگ‌ها</b><small>تست واقعی کانفیگ‌ها و مانیتورینگ</small></span>
-                <span class="az-quick-arrow">←</span>
+                <span class="az-quick-arrow" aria-hidden="true">←</span>
               </a>
+            </div>
+          </section>
+        </div>
+
+        <!-- ================= VIEW: USERS ================= -->
+        <div id="viewUsers" class="view-page">
+          <div class="azu-stats" id="azuStats">
+            <div class="azu-stat"><span class="k">کل کاربران</span><b class="v">—</b></div>
+            <div class="azu-stat"><span class="k">فعال / آنلاین</span><b class="v">—</b></div>
+            <div class="azu-stat"><span class="k">مصرف کل</span><b class="v">—</b></div>
+            <div class="azu-stat"><span class="k">مجموع حجم</span><b class="v">—</b></div>
+          </div>
+
+          <section class="az-card" style="display:flex;flex-direction:column;gap:16px">
+            <div class="azu-toolbar">
+              <div class="azu-search">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+                <input id="azuSearch" type="search" placeholder="جستجوی نام یا یادداشت…" aria-label="جستجوی کاربر">
+              </div>
+              <select id="azuFilter" aria-label="فیلتر وضعیت">
+                <option value="all">همه وضعیت‌ها</option>
+                <option value="active">فعال</option>
+                <option value="soon">نزدیک انقضا یا سقف</option>
+                <option value="expired">منقضی</option>
+                <option value="over">اتمام حجم</option>
+                <option value="inactive">مسدود / غیرفعال</option>
+              </select>
+              <select id="azuSort" aria-label="مرتب‌سازی">
+                <option value="created">جدیدترین</option>
+                <option value="name">نام</option>
+                <option value="usage">بیشترین مصرف</option>
+                <option value="expiry">نزدیک‌ترین انقضا</option>
+              </select>
+
+              <div class="azu-toolbar-actions">
+                <div class="az-menu-wrap" id="azuExportMenuWrap">
+                  <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azuExportMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="azuExportMenu">
+                    <span>برون‌بری و پشتیبان</span>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <div class="az-menu" id="azuExportMenu" role="menu">
+                    <a class="az-menu-item" id="azuExportJson" href="#" download role="menuitem">خروجی JSON کاربران</a>
+                    <a class="az-menu-item" id="azuExportCsv" href="#" download role="menuitem">خروجی CSV کاربران</a>
+                    <div class="az-menu-sep"></div>
+                    <a class="az-menu-item" href="#/settings/security" data-page="settings-security" role="menuitem">بکاپ و بازیابی تنظیمات</a>
+                  </div>
+                </div>
+                <button type="button" id="azuNewBtn" class="az-btn az-btn--primary az-btn--sm">کاربر جدید</button>
+              </div>
+            </div>
+
+            <div class="azu-bulk" id="azuBulk" hidden aria-live="polite">
+              <span class="azu-bulk-count"><b id="azuSelectedCount">۰</b> کاربر انتخاب شده</span>
+              <div class="azu-bulk-actions">
+                <button type="button" class="az-btn az-btn--secondary az-btn--xs" data-bulk="enable">فعال‌سازی</button>
+                <button type="button" class="az-btn az-btn--secondary az-btn--xs" data-bulk="disable">مسدودسازی</button>
+                <button type="button" class="az-btn az-btn--secondary az-btn--xs" data-bulk="kick">قطع اتصال</button>
+                <button type="button" class="az-btn az-btn--danger az-btn--xs" data-bulk="reset">ریست مصرف</button>
+                <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-bulk="clear">لغو انتخاب</button>
+              </div>
+            </div>
+
+            <div class="azu-table-wrap" id="azuTableWrap">
+              <table class="azu-table">
+                <thead>
+                  <tr>
+                    <th class="azu-cell-check">
+                      <label class="azu-select" aria-label="انتخاب همه">
+                        <input type="checkbox" id="azuSelectAll">
+                      </label>
+                    </th>
+                    <th>
+                      <button type="button" class="azu-sort-btn" data-sort="name">کاربر و وضعیت</button>
+                    </th>
+                    <th>
+                      <button type="button" class="azu-sort-btn" data-sort="usage">مصرف</button>
+                    </th>
+                    <th>باقی‌مانده</th>
+                    <th>
+                      <button type="button" class="azu-sort-btn" data-sort="expiry">انقضا</button>
+                    </th>
+                    <th>آخرین اتصال</th>
+                    <th style="text-align:left">عملیات</th>
+                  </tr>
+                </thead>
+                <tbody id="azuList">
+                  <tr class="azu-row"><td colspan="7"><span class="az-skel"></span></td></tr>
+                  <tr class="azu-row"><td colspan="7"><span class="az-skel"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="azu-empty" id="azuEmpty" hidden>
+              <p id="azuEmptyMsg">هنوز کاربری ساخته نشده است.</p>
+              <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azuEmptyAction" hidden>پاک کردن فیلتر</button>
             </div>
           </section>
         </div>
@@ -317,111 +389,111 @@
         <div id="viewSubs" class="view-page">
           <section class="az-card">
             <div class="az-card-head">
-              <h2 class="az-card-title">لینک‌های اشتراک</h2>
-              <span class="az-live-pill"><span class="az-dot ok"></span><span id="statEngines">sing-box</span></span>
+              <h2 class="az-card-title">لینک‌های اشتراک مالک</h2>
+              <span class="az-live-pill"><span class="az-dot ok" aria-hidden="true"></span><bdi dir="ltr" id="statEngines">sing-box</bdi></span>
             </div>
-            <p class="az-card-sub">همه‌ی کانفیگ‌ها را یک‌جا در v2rayN، v2rayNG، Hiddify، Clash Meta، Streisand یا Sing-box وارد کن.</p>
+            <p class="az-card-sub">دریافت لینک اشتراک استاندارد، Xray ضد فیلتر، Clash Meta و Sing-box برای کلاینت‌ها.</p>
 
             <div class="az-metrics">
-              <div class="az-metric"><span>موقعیت</span><b id="statLocation">در حال تشخیص...</b></div>
-              <div class="az-metric"><span>پورت</span><b id="statPort">--</b></div>
-              <div class="az-metric"><span>هاست / IP</span><b id="statHost" dir="ltr">--</b></div>
-              <div class="az-metric"><span>آپ‌تایم</span><b id="statUptime">--</b></div>
+              <div class="az-metric"><span>موقعیت</span><b id="statLocation">—</b></div>
+              <div class="az-metric"><span>پورت عمومی</span><bdi dir="ltr"><b id="statPort">—</b></bdi></div>
+              <div class="az-metric"><span>هاست / IP</span><bdi dir="ltr"><b id="statHost">—</b></bdi></div>
+              <div class="az-metric"><span>آپ‌تایم</span><b id="statUptime">—</b></div>
             </div>
 
             <div class="az-field-row">
-              <span class="az-field-label">پروتکل اشتراک:</span>
+              <span class="az-field-label">پروتکل لینک:</span>
               <div class="proto-toggle-group">
-                <button type="button" id="btnProtoHttp" class="proto-btn active" title="مناسب v2rayN ویندوز و IP:port خام">
-                  <span class="proto-dot"></span>HTTP
+                <button type="button" id="btnProtoHttp" class="proto-btn active">
+                  <span class="proto-dot" aria-hidden="true"></span><bdi dir="ltr">HTTP</bdi>
                 </button>
-                <button type="button" id="btnProtoHttps" class="proto-btn" title="برای دامنه یا پروکسی SSL">
-                  <span class="proto-dot"></span>HTTPS
+                <button type="button" id="btnProtoHttps" class="proto-btn">
+                  <span class="proto-dot" aria-hidden="true"></span><bdi dir="ltr">HTTPS</bdi>
                 </button>
               </div>
-              <a href="#" id="btnOpenOwnerPage" target="_blank" rel="noopener" class="az-btn az-btn--soft az-btn--sm" style="margin-inline-start:auto">باز کردن صفحه ساب</a>
+              <a href="#" id="btnOpenOwnerPage" target="_blank" rel="noopener" class="az-btn az-btn--secondary az-btn--sm" style="margin-inline-start:auto">باز کردن صفحه ساب</a>
             </div>
 
             <div class="az-callout az-callout--warn">
-              <span class="az-callout-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 8v5M12 16.5h.01"/><circle cx="12" cy="12" r="9"/></svg></span>
-              <div><b>اندروید v2rayNG:</b> اگر به‌روزرسانی با HTTP خطا داد، <b>HTTPS</b> را انتخاب کن (اندروید HTTP بدون رمز را بلاک می‌کند). برای IP:port خام روی ویندوز، <b>HTTP</b> مناسب‌تر است.</div>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 16.5h.01"/><circle cx="12" cy="12" r="9"/></svg>
+              <div>در اندروید (v2rayNG) اگر بروزرسانی با <bdi dir="ltr">HTTP</bdi> مسدود شد، حالت <bdi dir="ltr">HTTPS</bdi> را انتخاب کنید.</div>
             </div>
 
             <div class="az-sub-list">
               <article class="az-sub-card">
                 <div class="az-sub-head">
                   <span class="az-tag az-tag--accent">پیشنهادی</span>
-                  <strong>v2rayN / v2rayNG / Hiddify / Streisand</strong>
-                  <span class="az-tag az-tag--muted" id="compatBadge">مناسب ویندوز</span>
+                  <strong><bdi dir="ltr">Base64 — v2rayN / v2rayNG / Hiddify / Streisand</bdi></strong>
+                  <span class="az-tag az-tag--muted" id="compatBadge">استاندارد</span>
                 </div>
                 <div class="az-sub-actions">
-                  <input type="text" id="urlSubCompat" readonly dir="ltr">
-                  <button type="button" class="az-icon-btn" data-action="copy-input" data-target="urlSubCompat">کپی</button>
-                  <button type="button" class="az-icon-btn az-icon-btn--ghost" data-action="qr-input" data-target="urlSubCompat" data-title="QR اشتراک استاندارد">QR</button>
-                  <a href="#" id="dlSubCompat" class="az-icon-btn az-icon-btn--ghost" download>دانلود</a>
+                  <input type="text" id="urlSubCompat" readonly dir="ltr" aria-label="لینک اشتراک استاندارد">
+                  <button type="button" class="az-btn az-btn--secondary az-btn--sm" data-action="copy-input" data-target="urlSubCompat">کپی</button>
+                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" data-action="qr-input" data-target="urlSubCompat" data-title="QR اشتراک استاندارد">QR</button>
+                  <a href="#" id="dlSubCompat" class="az-btn az-btn--ghost az-btn--sm" download>دانلود</a>
                 </div>
               </article>
 
               <article class="az-sub-card">
                 <div class="az-sub-head">
-                  <span class="az-tag az-tag--teal">ضد فیلتر</span>
-                  <strong>Xray JSON با Fragment واقعی TLS + XHTTP</strong>
+                  <span class="az-tag az-tag--violet">ضد فیلتر</span>
+                  <strong><bdi dir="ltr">Xray JSON (Fragment + XHTTP)</bdi></strong>
                 </div>
                 <div class="az-sub-actions">
-                  <input type="text" id="urlXray" readonly dir="ltr">
-                  <button type="button" class="az-icon-btn" data-action="copy-input" data-target="urlXray">کپی</button>
-                  <button type="button" class="az-icon-btn az-icon-btn--ghost" data-action="qr-input" data-target="urlXray" data-title="QR پروفایل Xray ضد فیلتر">QR</button>
-                  <a href="#" id="dlXray" class="az-icon-btn az-icon-btn--ghost" download>دانلود</a>
+                  <input type="text" id="urlXray" readonly dir="ltr" aria-label="لینک Xray JSON">
+                  <button type="button" class="az-btn az-btn--secondary az-btn--sm" data-action="copy-input" data-target="urlXray">کپی</button>
+                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" data-action="qr-input" data-target="urlXray" data-title="QR پروفایل Xray">QR</button>
+                  <a href="#" id="dlXray" class="az-btn az-btn--ghost az-btn--sm" download>دانلود</a>
                 </div>
               </article>
 
               <article class="az-sub-card">
                 <div class="az-sub-head">
                   <span class="az-tag az-tag--violet">Clash Meta</span>
-                  <strong>Clash Verge Rev / Flclash / Mihomo</strong>
+                  <strong><bdi dir="ltr">Clash Verge Rev / Flclash / Mihomo</bdi></strong>
                 </div>
                 <div class="az-sub-actions">
-                  <input type="text" id="urlClash" readonly dir="ltr">
-                  <button type="button" class="az-icon-btn" data-action="copy-input" data-target="urlClash">کپی</button>
-                  <button type="button" class="az-icon-btn az-icon-btn--ghost" data-action="qr-input" data-target="urlClash" data-title="QR اشتراک Clash Meta">QR</button>
-                  <a href="#" id="dlClash" class="az-icon-btn az-icon-btn--ghost" download>دانلود</a>
+                  <input type="text" id="urlClash" readonly dir="ltr" aria-label="لینک Clash Meta">
+                  <button type="button" class="az-btn az-btn--secondary az-btn--sm" data-action="copy-input" data-target="urlClash">کپی</button>
+                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" data-action="qr-input" data-target="urlClash" data-title="QR اشتراک Clash Meta">QR</button>
+                  <a href="#" id="dlClash" class="az-btn az-btn--ghost az-btn--sm" download>دانلود</a>
                 </div>
               </article>
 
               <article class="az-sub-card">
                 <div class="az-sub-head">
-                  <span class="az-tag az-tag--teal">Sing-box</span>
-                  <strong>خروجی JSON کلاینت Sing-box</strong>
+                  <span class="az-tag az-tag--accent">Sing-box</span>
+                  <strong><bdi dir="ltr">Sing-box Client JSON</bdi></strong>
                 </div>
                 <div class="az-sub-actions">
-                  <input type="text" id="urlSb" readonly dir="ltr">
-                  <button type="button" class="az-icon-btn" data-action="copy-input" data-target="urlSb">کپی</button>
-                  <button type="button" class="az-icon-btn az-icon-btn--ghost" data-action="qr-input" data-target="urlSb" data-title="QR اشتراک Sing-box">QR</button>
-                  <a href="#" id="dlSb" class="az-icon-btn az-icon-btn--ghost" download>دانلود</a>
+                  <input type="text" id="urlSb" readonly dir="ltr" aria-label="لینک Sing-box">
+                  <button type="button" class="az-btn az-btn--secondary az-btn--sm" data-action="copy-input" data-target="urlSb">کپی</button>
+                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" data-action="qr-input" data-target="urlSb" data-title="QR اشتراک Sing-box">QR</button>
+                  <a href="#" id="dlSb" class="az-btn az-btn--ghost az-btn--sm" download>دانلود</a>
                 </div>
               </article>
 
               <article class="az-sub-card">
                 <div class="az-sub-head">
-                  <span class="az-tag az-tag--amber">کامل</span>
-                  <strong>همه‌ی پروتکل‌ها (پیشرفته)</strong>
+                  <span class="az-tag az-tag--muted">کامل</span>
+                  <strong>همه پروتکل‌ها</strong>
                 </div>
                 <div class="az-sub-actions">
-                  <input type="text" id="urlSubFull" readonly dir="ltr">
-                  <button type="button" class="az-icon-btn" data-action="copy-input" data-target="urlSubFull">کپی</button>
-                  <button type="button" class="az-icon-btn az-icon-btn--ghost" data-action="qr-input" data-target="urlSubFull" data-title="QR اشتراک کامل">QR</button>
+                  <input type="text" id="urlSubFull" readonly dir="ltr" aria-label="لینک اشتراک کامل">
+                  <button type="button" class="az-btn az-btn--secondary az-btn--sm" data-action="copy-input" data-target="urlSubFull">کپی</button>
+                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" data-action="qr-input" data-target="urlSubFull" data-title="QR اشتراک کامل">QR</button>
                 </div>
               </article>
 
               <article class="az-sub-card" id="subRowWg" hidden>
                 <div class="az-sub-head">
                   <span class="az-tag az-tag--muted">WireGuard</span>
-                  <strong>پروفایل WireGuard (.conf)</strong>
+                  <strong>پروفایل WireGuard</strong>
                 </div>
                 <div class="az-sub-actions">
-                  <input type="text" id="urlWgConf" readonly dir="ltr">
-                  <button type="button" class="az-icon-btn" data-action="copy-input" data-target="urlWgConf">کپی</button>
-                  <a href="/az/wg.conf" id="btnDownloadWg" download="wg0.conf" class="az-icon-btn az-icon-btn--ghost">دانلود</a>
+                  <input type="text" id="urlWgConf" readonly dir="ltr" aria-label="لینک WireGuard">
+                  <button type="button" class="az-btn az-btn--secondary az-btn--sm" data-action="copy-input" data-target="urlWgConf">کپی</button>
+                  <a href="/az/wg.conf" id="btnDownloadWg" download="wg0.conf" class="az-btn az-btn--ghost az-btn--sm">دانلود</a>
                 </div>
               </article>
             </div>
@@ -432,33 +504,27 @@
         <div id="viewNodes" class="view-page">
           <section class="az-card">
             <div class="az-card-head">
-              <h2 class="az-card-title">کانفیگ‌های موجود</h2>
-              <span class="az-live-pill"><span class="az-dot ok"></span><span id="nodesLocation">در حال تشخیص...</span></span>
+              <h2 class="az-card-title">کانفیگ‌های فعال</h2>
+              <span class="az-live-pill"><span class="az-dot ok" aria-hidden="true"></span><span id="nodesLocation">—</span></span>
             </div>
-            <p class="az-card-sub">هر کانفیگ را جداگانه کپی کن، QR آفلاین آن را اسکن کن، جزئیات JSON/Clash را ببین یا تک‌تک تست تأخیر بگیر.</p>
 
             <div class="nodes-toolbar">
               <div class="nodes-toolbar-stats">
-                <span class="nt-stat"><b id="nodesCount">۰</b> کانفیگ</span>
+                <span><b id="nodesCount">۰</b> کانفیگ</span>
                 <span class="nt-sep"></span>
-                <span class="nt-stat" id="nodesEngines">در حال تشخیص موتور…</span>
+                <bdi dir="ltr" id="nodesEngines">—</bdi>
               </div>
               <div class="nodes-toolbar-actions">
-                <button type="button" class="nt-btn" id="btnCopyAllNodes" title="کپی همه کانفیگ‌ها">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
-                  <span>کپی همه</span>
-                </button>
-                <button type="button" class="nt-btn" id="btnExportNodes" title="دانلود فایل متنی کانفیگ‌ها">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8.5 9.5 3.5 3.5 3.5-3.5"/><path d="M5 17v2h14v-2"/></svg>
-                  <span>خروجی TXT</span>
-                </button>
+                <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="btnCopyAllNodes">کپی همه</button>
+                <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="btnExportNodes">خروجی TXT</button>
+                <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azNodeAntiDpi">دانلود Xray ضد فیلتر</button>
               </div>
             </div>
 
             <div class="az-node-filter">
               <div class="az-node-search">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <input type="text" id="azNodeSearch" placeholder="جستجو در نام، پروتکل یا یادداشت…" autocomplete="off">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="search" id="azNodeSearch" placeholder="جستجو در نام، پروتکل یا یادداشت…" autocomplete="off" aria-label="جستجو در کانفیگ‌ها">
               </div>
               <div class="az-node-chips" id="azNodeChips">
                 <button type="button" class="az-chipbtn on" data-proto="">همه</button>
@@ -471,32 +537,26 @@
                 <button type="button" class="az-chipbtn" data-proto="XHTTP">XHTTP</button>
                 <button type="button" class="az-chipbtn" data-proto="CUSTOM">دستی</button>
               </div>
-              <div class="az-node-extra">
-                <button type="button" class="az-btn az-btn--soft az-btn--sm" id="azNodeAntiDpi" title="دانلود پروفایل Xray JSON با Fragment واقعی TLS + XHTTP">
-                  <span class="az-btn-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6.5v5c0 4.4 3.1 8.2 7.5 9.5 4.4-1.3 7.5-5.1 7.5-9.5v-5z"/><path d="m9 12 2 2 4-4.5"/></svg></span>
-                  <span>کانفیگ ضد فیلتر</span>
-                </button>
-              </div>
             </div>
-            <div class="az-node-empty" id="azNodeEmpty" hidden>کانفیگی با این فیلتر پیدا نشد.</div>
 
+            <div class="az-node-empty" id="azNodeEmpty" hidden>کانفیگی با این فیلتر پیدا نشد.</div>
             <div id="nodesContainer" class="nodes-grid">
-              <div class="nodes-loading"><span class="spinner"></span><span>در حال بارگذاری کانفیگ‌ها...</span></div>
+              <div class="nodes-loading"><span class="spinner" aria-hidden="true"></span><span>در حال بارگذاری کانفیگ‌ها…</span></div>
             </div>
           </section>
         </div>
 
-        <!-- ================= VIEW: USAGE ================= -->
+        <!-- ================= VIEW: USAGE / TRAFFIC ================= -->
         <div id="viewUsage" class="view-page">
-          <section class="az-card">
-            <div class="az-card-head">
-              <h2 class="az-card-title">مصرف ترافیک</h2>
-              <span class="az-live-pill" title="سرعت لحظه‌ای (همه کانفیگ‌ها)">
-                <span class="az-dot ok"></span>
-                <span dir="ltr">&uarr; <b id="bkuLiveUp">۰ B/s</b> &nbsp; &darr; <b id="bkuLiveDown">۰ B/s</b></span>
+          <section class="az-card" style="display:flex;flex-direction:column;gap:16px">
+            <div class="az-card-head" style="margin-bottom:0">
+              <h2 class="az-card-title">ترافیک</h2>
+              <span class="az-live-pill">
+                <span class="az-dot ok" aria-hidden="true"></span>
+                <bdi dir="ltr">↑ <b id="bkuLiveUp">۰ B/s</b> · ↓ <b id="bkuLiveDown">۰ B/s</b></bdi>
               </span>
             </div>
-            <p class="az-card-sub">داده‌ای که از کانفیگ‌های شما عبور می‌کند (آپلود + دانلود). ماه در ساعت ۰۰:۰۰ UTC روز اول ریست می‌شود.</p>
+            <p class="az-card-sub" style="margin-bottom:0">مصرف تخمینی عبوری از همه کانفیگ‌ها (آپلود + دانلود). ماه در ساعت ۰۰:۰۰ UTC روز اول ریست می‌شود.</p>
 
             <figure class="az-chart" id="azChart">
               <div class="az-chart-head">
@@ -516,8 +576,8 @@
 
             <div class="bku-limit" id="bkuLimit" hidden>
               <div class="bku-limit-top">
-                <span id="bkuLimitText">&ndash;</span>
-                <span id="bkuLimitPct">&ndash;</span>
+                <span id="bkuLimitText">—</span>
+                <span id="bkuLimitPct">—</span>
               </div>
               <div class="bku-bar"><div class="bku-bar-fill" id="bkuBar"></div></div>
               <div class="bku-limit-msg" id="bkuLimitMsg"></div>
@@ -525,41 +585,37 @@
 
             <div class="bku-cards">
               <div class="bku-card">
-                <div class="bku-card-label">امروز <span class="bku-muted">(UTC)</span></div>
-                <div class="bku-card-total" id="bkuDayTotal" dir="ltr">&ndash;</div>
-                <div class="bku-card-split"><span>&uarr; <b id="bkuDayUp" dir="ltr">&ndash;</b></span><span>&darr; <b id="bkuDayDown" dir="ltr">&ndash;</b></span></div>
+                <div class="bku-card-label">امروز (UTC)</div>
+                <div class="bku-card-total"><bdi id="bkuDayTotal">—</bdi></div>
+                <div class="bku-card-split"><span>آپلود: <bdi id="bkuDayUp">—</bdi></span><span>دانلود: <bdi id="bkuDayDown">—</bdi></span></div>
               </div>
               <div class="bku-card">
-                <div class="bku-card-label">این ماه <span class="bku-muted" id="bkuMonthKey"></span></div>
-                <div class="bku-card-total" id="bkuMonthTotal" dir="ltr">&ndash;</div>
-                <div class="bku-card-split"><span>&uarr; <b id="bkuMonthUp" dir="ltr">&ndash;</b></span><span>&darr; <b id="bkuMonthDown" dir="ltr">&ndash;</b></span></div>
+                <div class="bku-card-label">این ماه <span id="bkuMonthKey"></span></div>
+                <div class="bku-card-total"><bdi id="bkuMonthTotal">—</bdi></div>
+                <div class="bku-card-split"><span>آپلود: <bdi id="bkuMonthUp">—</bdi></span><span>دانلود: <bdi id="bkuMonthDown">—</bdi></span></div>
               </div>
               <div class="bku-card">
                 <div class="bku-card-label">کل</div>
-                <div class="bku-card-total" id="bkuAllTotal" dir="ltr">&ndash;</div>
-                <div class="bku-card-split"><span>&uarr; <b id="bkuAllUp" dir="ltr">&ndash;</b></span><span>&darr; <b id="bkuAllDown" dir="ltr">&ndash;</b></span></div>
+                <div class="bku-card-total"><bdi id="bkuAllTotal">—</bdi></div>
+                <div class="bku-card-split"><span>آپلود: <bdi id="bkuAllUp">—</bdi></span><span>دانلود: <bdi id="bkuAllDown">—</bdi></span></div>
               </div>
             </div>
 
             <div class="bku-table-wrap">
               <table class="bku-table">
                 <thead>
-                  <tr><th>کانفیگ</th><th>لحظه‌ای</th><th>امروز</th><th>ماه &uarr;</th><th>ماه &darr;</th><th>جمع ماه</th><th>کل</th></tr>
+                  <tr><th>کانفیگ</th><th>اتصال زنده</th><th>امروز</th><th>آپلود ماه</th><th>دانلود ماه</th><th>جمع ماه</th><th>کل</th></tr>
                 </thead>
                 <tbody id="bkuRows"></tbody>
                 <tfoot id="bkuFoot"></tfoot>
               </table>
             </div>
 
-            <div class="bku-note">
-              <b>فقط تخمینی است.</b> این شمارنده داخل پنل کار می‌کند (همه‌ی ترافیک کانفیگ‌ها، هر دو جهت). با «همگام‌سازی» عدد را با پنل میزبان مطابق کن.
-            </div>
-
             <div class="bku-actions">
               <div class="bku-sync">
-                <span>همگام‌سازی این ماه:</span>
-                <input id="bkuSyncGb" type="number" min="0" step="0.01" inputmode="decimal" placeholder="GiB مصرف‌شده" aria-label="گیگابایت مصرف‌شده این ماه">
-                <button type="button" id="bkuSyncBtn" class="az-btn az-btn--sm">ثبت</button>
+                <label for="bkuSyncGb">همگام‌سازی این ماه (GiB):</label>
+                <input id="bkuSyncGb" type="number" min="0" step="0.01" inputmode="decimal">
+                <button type="button" id="bkuSyncBtn" class="az-btn az-btn--secondary az-btn--sm">ثبت</button>
               </div>
               <button type="button" id="bkuResetBtn" class="az-btn az-btn--danger az-btn--sm">ریست شمارنده</button>
             </div>
@@ -567,62 +623,59 @@
           </section>
         </div>
 
-        <!-- ================= VIEW: PROTOCOLS & POWER TUNING (NEW) ================= -->
+        <!-- ================= VIEW: PROTOCOLS ================= -->
         <div id="viewProtocols" class="view-page">
-          <section class="az-card">
-            <div class="az-card-head">
-              <h2 class="az-card-title">ویرایش پروتکل‌ها و قدرت کانفیگ‌ها</h2>
+          <section class="az-card" style="display:flex;flex-direction:column;gap:16px">
+            <div class="az-card-head" style="margin-bottom:0">
+              <h2 class="az-card-title">پروتکل‌ها و قدرت کانفیگ</h2>
               <div class="az-head-btns">
                 <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpRestartBtn">ری‌استارت موتورها</button>
                 <button type="button" class="az-btn az-btn--danger az-btn--sm" id="azpResetBtn">بازنشانی پیش‌فرض</button>
                 <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azpSaveBtn">ذخیره و اعمال زنده</button>
               </div>
             </div>
-            <p class="az-card-sub">همه‌ی پروتکل‌های قابل قطع به‌ازای کاربر، دامنه‌های Reality، تنظیمات TLS، آی‌پی‌های تمیز CDN، Fragment واقعی ضد فیلتر، Mux، مسیریابی، DNS و کانفیگ‌های دستی را زنده ویرایش کن.</p>
 
-            <div class="az-subtabs" id="azpTabs">
-              <button type="button" class="az-subtab on" data-ptab="enable">پروتکل‌ها</button>
-              <button type="button" class="az-subtab" data-ptab="reality">Reality Mesh</button>
-              <button type="button" class="az-subtab" data-ptab="tls">TLS و آی‌پی تمیز</button>
-              <button type="button" class="az-subtab" data-ptab="dpi">XHTTP و ضد فیلتر</button>
-              <button type="button" class="az-subtab" data-ptab="routing">مسیریابی و DNS</button>
-              <button type="button" class="az-subtab" data-ptab="paths">مسیرها</button>
-              <button type="button" class="az-subtab" data-ptab="custom">کانفیگ‌های دستی</button>
+            <div class="az-subtabs" id="azpTabs" role="tablist">
+              <button type="button" class="az-subtab on" data-ptab="enable" role="tab">پروتکل‌ها</button>
+              <button type="button" class="az-subtab" data-ptab="reality" role="tab">Reality Mesh</button>
+              <button type="button" class="az-subtab" data-ptab="tls" role="tab">TLS و آی‌پی تمیز</button>
+              <button type="button" class="az-subtab" data-ptab="dpi" role="tab">XHTTP و ضد فیلتر</button>
+              <button type="button" class="az-subtab" data-ptab="routing" role="tab">مسیریابی و DNS</button>
+              <button type="button" class="az-subtab" data-ptab="paths" role="tab">مسیرها</button>
+              <button type="button" class="az-subtab" data-ptab="custom" role="tab">کانفیگ‌های دستی</button>
             </div>
 
-            <!-- Tab: Enable Protocols -->
             <div class="azp-pane on" data-ppane="enable">
               <div class="az-toggle-grid" id="azpEnableGrid"></div>
-              <div class="az-callout" style="margin-top:14px">
-                <span class="az-callout-ico" style="color:var(--ink-3)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
-                <div><b>پروتکل‌های قفل‌شده (امنیت قطع کاربر):</b> پروتکل‌های دارای رمز مشترک مثل Shadowsocks و ShadowTLS یا نیازمند پورت UDP (Hysteria2 / TUIC / WireGuard) به صورت عمدی خاموش هستند تا قطع حجم و انقضای هر کاربر دقیق بماند. همچنین <b>VLESS-gRPC-TLS</b> و <b>Trojan-gRPC-TLS</b> هم‌زمان فعال نمی‌شوند (پورت مشترک ALPN h2).</div>
+              <div class="az-callout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                <div>فقط پروتکل‌هایی که هویت مستقل به‌ازای هر کاربر دارند فعال هستند تا قطع سهمیه و انقضا دقیق عمل کند. <bdi dir="ltr">VLESS-gRPC-TLS</bdi> و <bdi dir="ltr">Trojan-gRPC-TLS</bdi> هم‌زمان فعال نمی‌شوند.</div>
               </div>
             </div>
 
-            <!-- Tab: Reality Mesh -->
             <div class="azp-pane" data-ppane="reality">
               <div class="az-form-grid">
                 <div class="az-field az-col-2">
-                  <label>دامنه‌های هدف Reality (SNI Decoy — حداکثر ۶ مورد، هر خط یکی یا با کاما)</label>
-                  <textarea id="azpRealityTargets" rows="4" dir="ltr" placeholder="www.microsoft.com&#10;www.samsung.com&#10;www.bing.com&#10;dl.google.com"></textarea>
+                  <label for="azpRealityTargets">دامنه‌های هدف Reality</label>
+                  <textarea id="azpRealityTargets" rows="4" dir="ltr"></textarea>
+                  <span class="az-helper">حداکثر ۶ دامنه، هر خط یک دامنه یا جداشده با کاما.</span>
                   <div class="az-preset-row">
-                    <span class="az-mini-lbl">پیشنهادی:</span>
+                    <span class="az-mini-lbl">افزودن سریع:</span>
                     <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="www.microsoft.com">microsoft.com</button>
                     <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="www.samsung.com">samsung.com</button>
-                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="www.bing.com">bing.com</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="www.apple.com">apple.com</button>
                     <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="dl.google.com">dl.google.com</button>
                     <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="www.cloudflare.com">cloudflare.com</button>
-                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="www.apple.com">apple.com</button>
                   </div>
                 </div>
                 <div class="az-field">
-                  <label>پورت هدف Reality</label>
+                  <label for="azpRealityPort">پورت هدف Reality</label>
                   <input type="number" id="azpRealityPort" min="1" max="65535" dir="ltr" value="443">
                 </div>
                 <div class="az-field">
-                  <label>اثرانگشت uTLS</label>
+                  <label for="azpRealityFp">اثرانگشت uTLS</label>
                   <select id="azpRealityFp">
-                    <option value="rotate">چرخش خودکار (بهترین ضد تشخیص)</option>
+                    <option value="rotate">چرخش خودکار</option>
                     <option value="chrome">chrome</option>
                     <option value="safari">safari</option>
                     <option value="firefox">firefox</option>
@@ -633,23 +686,24 @@
                   </select>
                 </div>
                 <div class="az-field">
-                  <label>Flow</label>
+                  <label for="azpRealityFlow">Flow</label>
                   <select id="azpRealityFlow">
-                    <option value="xtls-rprx-vision">xtls-rprx-vision (پیشنهادی)</option>
+                    <option value="xtls-rprx-vision">xtls-rprx-vision</option>
                     <option value="">بدون flow</option>
                   </select>
                 </div>
                 <div class="az-field">
-                  <label>SpiderX</label>
-                  <input type="text" id="azpRealitySpiderX" dir="ltr" placeholder="/">
+                  <label for="azpRealitySpiderX">SpiderX</label>
+                  <input type="text" id="azpRealitySpiderX" dir="ltr">
+                  <span class="az-helper">مقدار پیش‌فرض <bdi dir="ltr">/</bdi> است.</span>
                 </div>
               </div>
 
-              <div class="az-info-box" id="azpRealityKeysBox">
-                <div class="az-info-row"><span>کلید عمومی (pbk):</span><code id="azpRealityPbk" dir="ltr">—</code><button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azpCopyPbk">کپی</button></div>
+              <div class="az-info-box">
+                <div class="az-info-row"><span>کلید عمومی:</span><code id="azpRealityPbk" dir="ltr">—</code><button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azpCopyPbk">کپی</button></div>
                 <div class="az-info-row"><span>Short IDs:</span><code id="azpRealitySids" dir="ltr">—</code></div>
                 <div class="az-inline-btns">
-                  <button type="button" class="az-btn az-btn--soft az-btn--sm" id="azpProbeSniBtn">تست واقعی TLS 1.3 روی SNIها</button>
+                  <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azpProbeSniBtn">تست واقعی TLS 1.3 روی SNIها</button>
                   <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpRotateSidsBtn">چرخاندن Short IDs</button>
                   <button type="button" class="az-btn az-btn--danger az-btn--sm" id="azpRegenRealityBtn">ساخت کلید جدید Reality</button>
                 </div>
@@ -657,19 +711,20 @@
               </div>
             </div>
 
-            <!-- Tab: TLS & Clean Hosts -->
             <div class="azp-pane" data-ppane="tls">
               <div class="az-form-grid">
                 <div class="az-field">
-                  <label>بازنویسی SNI (خالی = خودکار)</label>
-                  <input type="text" id="azpTlsSni" dir="ltr" placeholder="example.com">
+                  <label for="azpTlsSni">بازنویسی SNI <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azpTlsSni" dir="ltr">
+                  <span class="az-helper">در صورت خالی بودن، خودکار تشخیص داده می‌شود.</span>
                 </div>
                 <div class="az-field">
-                  <label>بازنویسی هدر Host (WS/XHTTP)</label>
-                  <input type="text" id="azpTlsHost" dir="ltr" placeholder="example.com">
+                  <label for="azpTlsHost">بازنویسی هدر Host <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azpTlsHost" dir="ltr">
+                  <span class="az-helper">مخصوص لینک‌های WS و XHTTP.</span>
                 </div>
                 <div class="az-field">
-                  <label>uTLS Fingerprint (لینک‌های TLS)</label>
+                  <label for="azpTlsFp">اثرانگشت uTLS</label>
                   <select id="azpTlsFp">
                     <option value="chrome">chrome</option>
                     <option value="firefox">firefox</option>
@@ -685,576 +740,524 @@
                   </select>
                 </div>
                 <div class="az-field">
-                  <label>ALPN (با کاما جدا شود)</label>
-                  <input type="text" id="azpTlsAlpn" dir="ltr" placeholder="http/1.1">
+                  <label for="azpTlsAlpn">ALPN</label>
+                  <input type="text" id="azpTlsAlpn" dir="ltr">
+                  <span class="az-helper">مقادیر را با کاما جدا کنید.</span>
                 </div>
                 <div class="az-field az-col-2">
-                  <label>Cipher Suites سفارشی TLS (با کاما جدا شود — خالی = پیش‌فرض)</label>
-                  <input type="text" id="azpTlsCiphers" dir="ltr" placeholder="TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256">
+                  <label for="azpTlsCiphers">Cipher Suites سفارشی <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azpTlsCiphers" dir="ltr">
+                  <span class="az-helper">در صورت خالی بودن، پیش‌فرض استاندارد استفاده می‌شود.</span>
                 </div>
                 <div class="az-field">
-                  <label>آدرس خروجی لینک‌ها (overrideHost)</label>
-                  <input type="text" id="azpExportHost" dir="ltr" placeholder="خالی = خودکار (یا آی‌پی تمیز / دامنه)">
+                  <label for="azpExportHost">آدرس خروجی لینک‌ها <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azpExportHost" dir="ltr">
+                  <span class="az-helper">خالی یعنی تشخیص خودکار هاست سرور.</span>
                 </div>
                 <div class="az-field">
-                  <label>پورت خروجی لینک‌ها (۰ = خودکار)</label>
+                  <label for="azpExportPort">پورت خروجی لینک‌ها</label>
                   <input type="number" id="azpExportPort" min="0" max="65535" dir="ltr" value="0">
+                  <span class="az-helper">۰ یعنی استفاده از پورت عمومی سرور.</span>
                 </div>
                 <div class="az-field">
-                  <label>حداقل نسخه TLS</label>
+                  <label for="azpTlsMin">حداقل نسخه TLS</label>
                   <select id="azpTlsMin"><option value="1.2">1.2</option><option value="1.3">1.3</option></select>
                 </div>
                 <div class="az-field">
-                  <label>حداکثر نسخه TLS</label>
+                  <label for="azpTlsMax">حداکثر نسخه TLS</label>
                   <select id="azpTlsMax"><option value="1.3">1.3</option><option value="1.2">1.2</option></select>
                 </div>
                 <div class="az-field az-col-2">
-                  <label>آدرس پایه لینک اشتراک (Sub Base URL — اختیاری)</label>
-                  <input type="text" id="azpSubBaseUrl" dir="ltr" placeholder="https://sub.example.com">
+                  <label for="azpSubBaseUrl">آدرس پایه لینک اشتراک <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azpSubBaseUrl" dir="ltr">
                 </div>
               </div>
 
-              <div class="az-toggle-grid az-toggle-grid--compact" style="margin-top:12px">
-                <label class="az-switch-card"><span><b>فقط کانفیگ‌های رمزنگاری‌شده</b><small>مخفی‌سازی لینک‌های بدون TLS در خروجی اشتراک</small></span><input type="checkbox" id="azpEncOnly"><i></i></label>
-                <label class="az-switch-card"><span><b>Pin کردن گواهی Self-Signed (pcs)</b><small>لازم برای Xray ≥ 26.2 و امنیت بیشتر</small></span><input type="checkbox" id="azpPcsPin"><i></i></label>
-                <label class="az-switch-card"><span><b>افزودن allowInsecure=1</b><small>فقط برای کلاینت‌های قدیمی‌تر (غیرضروری با pcs)</small></span><input type="checkbox" id="azpAllowInsec"><i></i></label>
+              <div class="az-toggle-grid az-toggle-grid--compact">
+                <label class="az-switch-card"><span><b>فقط کانفیگ‌های رمزنگاری‌شده</b><small>مخفی‌سازی لینک‌های بدون TLS در خروجی</small></span><input type="checkbox" id="azpEncOnly"><i></i></label>
+                <label class="az-switch-card"><span><b>Pin کردن گواهی (pcs)</b><small>لازم برای Xray 26.2 و بالاتر</small></span><input type="checkbox" id="azpPcsPin"><i></i></label>
+                <label class="az-switch-card"><span><b>افزودن allowInsecure</b><small>فقط برای کلاینت‌های قدیمی</small></span><input type="checkbox" id="azpAllowInsec"><i></i></label>
               </div>
 
               <div class="az-subsec">
-                <div class="az-subsec-head">
-                  <h4>فرمت‌های خروجی فعال در صفحه ساب</h4>
-                </div>
+                <div class="az-subsec-head"><h4>فرمت‌های خروجی فعال در صفحه اشتراک</h4></div>
                 <div class="az-inline-checks">
                   <label class="az-check"><input type="checkbox" id="azpFmtBase64"> Base64</label>
                   <label class="az-check"><input type="checkbox" id="azpFmtClash"> Clash Meta</label>
                   <label class="az-check"><input type="checkbox" id="azpFmtSb"> Sing-box</label>
                   <label class="az-check"><input type="checkbox" id="azpFmtXray"> Xray ضد فیلتر</label>
                 </div>
-                <div class="az-toggle-grid az-toggle-grid--compact" style="margin-top:10px">
-                  <label class="az-switch-card"><span><b>فرمت قدیمی خروجی Xray (vnext)</b><small>برای هسته‌های Xray قدیمی‌تر از 26.12؛ خاموش = فرمت جدید flat سازگار با Xray 26+</small></span><input type="checkbox" id="azpXrayLegacy"><i></i></label>
+                <div class="az-toggle-grid az-toggle-grid--compact">
+                  <label class="az-switch-card"><span><b>فرمت قدیمی خروجی Xray</b><small>برای هسته‌های قدیمی‌تر از 26.12</small></span><input type="checkbox" id="azpXrayLegacy"><i></i></label>
                 </div>
               </div>
 
               <div class="az-subsec">
                 <div class="az-subsec-head">
-                  <h4>آی‌پی‌های تمیز CDN / دامنه‌های کمکی (Multi-Host Cloning)</h4>
-                  <small>برای هر آدرس، از کانفیگ‌های TLS (WS / XHTTP / gRPC) یک نسخه اضافه با حفظ SNI اصلی ساخته می‌شود.</small>
+                  <div>
+                    <h4>آی‌پی‌های تمیز CDN و دامنه‌های کمکی</h4>
+                    <small>برای هر آدرس، از کانفیگ‌های TLS یک نسخه اضافه با حفظ SNI اصلی ساخته می‌شود.</small>
+                  </div>
                 </div>
                 <div id="azpCleanHostsList" class="az-repeat-list"></div>
                 <div class="az-add-row">
-                  <input type="text" id="azpNewChHost" dir="ltr" placeholder="مثلاً 104.18.x.x یا cdn.example.com">
-                  <input type="number" id="azpNewChPort" dir="ltr" min="0" max="65535" placeholder="پورت (اختیاری)" style="max-width:130px">
-                  <input type="text" id="azpNewChLabel" placeholder="برچسب (مثلاً ایرانسل)">
-                  <input type="text" id="azpNewChSni" dir="ltr" placeholder="SNI (اختیاری)">
-                  <button type="button" class="az-btn az-btn--soft az-btn--sm" id="azpAddCleanHost">افزودن</button>
+                  <input type="text" id="azpNewChHost" dir="ltr" aria-label="آدرس هاست یا IP تمیز">
+                  <input type="number" id="azpNewChPort" dir="ltr" min="0" max="65535" aria-label="پورت">
+                  <input type="text" id="azpNewChLabel" aria-label="برچسب">
+                  <input type="text" id="azpNewChSni" dir="ltr" aria-label="SNI">
+                  <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azpAddCleanHost">افزودن</button>
                 </div>
+                <span class="az-helper">به‌ترتیب از راست: آدرس یا IP، پورت (اختیاری)، برچسب نمایشی، و SNI (اختیاری).</span>
               </div>
             </div>
 
-            <!-- Tab: XHTTP & Anti-DPI -->
             <div class="azp-pane" data-ppane="dpi">
-              <div class="az-subsec" style="margin-top:0">
+              <div class="az-subsec">
                 <div class="az-subsec-head">
-                  <h4>Fragment واقعی Xray (ضد DPI / SNI Filtering)</h4>
-                  <small>از طریق outbound واقعی <code>freedom + dialerProxy</code> در پروفایل Xray ضد فیلتر اعمال می‌شود.</small>
+                  <div>
+                    <h4>Fragment واقعی Xray</h4>
+                    <small>تکه‌تکه‌کردن ClientHello در پروفایل Xray ضد فیلتر.</small>
+                  </div>
                 </div>
                 <div class="az-toggle-grid az-toggle-grid--compact">
-                  <label class="az-switch-card"><span><b>فعال‌سازی TLS Fragment</b><small>تکه‌تکه کردن ClientHello برای عبور از فیلترینگ SNI</small></span><input type="checkbox" id="azpFragEnabled"><i></i></label>
-                  <label class="az-switch-card"><span><b>نویز UDP (Noises)</b><small>ارسال بسته‌های تصادفی برای مقاوم‌سازی بیشتر</small></span><input type="checkbox" id="azpNoiseEnabled"><i></i></label>
+                  <label class="az-switch-card"><span><b>فعال‌سازی TLS Fragment</b><small>عبور پایدارتر از فیلترینگ SNI</small></span><input type="checkbox" id="azpFragEnabled"><i></i></label>
+                  <label class="az-switch-card"><span><b>نویز UDP</b><small>ارسال بسته‌های تصادفی کمکی</small></span><input type="checkbox" id="azpNoiseEnabled"><i></i></label>
                 </div>
-                <div class="az-form-grid" style="margin-top:10px">
+                <div class="az-form-grid">
                   <div class="az-field">
-                    <label>بسته‌ها (Packets)</label>
+                    <label for="azpFragPackets">بسته‌ها</label>
                     <select id="azpFragPackets">
-                      <option value="tlshello">tlshello (پیشنهادی)</option>
+                      <option value="tlshello">tlshello</option>
                       <option value="1-3">1-3</option>
                       <option value="1-1">1-1</option>
                       <option value="tlshello,1-2">tlshello,1-2</option>
                     </select>
                   </div>
-                  <div class="az-field"><label>طول تکه (Length)</label><input type="text" id="azpFragLength" dir="ltr" placeholder="100-200"></div>
-                  <div class="az-field"><label>فاصله زمانی ms (Interval)</label><input type="text" id="azpFragInterval" dir="ltr" placeholder="10-20"></div>
+                  <div class="az-field"><label for="azpFragLength">طول تکه</label><input type="text" id="azpFragLength" dir="ltr"></div>
+                  <div class="az-field"><label for="azpFragInterval">فاصله زمانی (ms)</label><input type="text" id="azpFragInterval" dir="ltr"></div>
                 </div>
               </div>
 
               <div class="az-subsec">
-                <div class="az-subsec-head"><h4>تنظیمات پیشرفته XHTTP (Xray-core)</h4></div>
+                <div class="az-subsec-head"><h4>تنظیمات XHTTP</h4></div>
                 <div class="az-form-grid">
                   <div class="az-field">
-                    <label>حالت XHTTP (Mode)</label>
+                    <label for="azpXhttpMode">حالت XHTTP</label>
                     <select id="azpXhttpMode">
-                      <option value="packet-up">packet-up (سازگارترین)</option>
+                      <option value="packet-up">packet-up</option>
                       <option value="auto">auto</option>
                       <option value="stream-up">stream-up</option>
                       <option value="stream-one">stream-one</option>
                     </select>
                   </div>
-                  <div class="az-field"><label>ALPN XHTTP</label><input type="text" id="azpXhttpAlpn" dir="ltr" placeholder="h2"></div>
-                  <div class="az-field"><label>پدینگ ضد DPI (xPaddingBytes)</label><input type="text" id="azpXhttpPad" dir="ltr" placeholder="100-1000"></div>
-                  <div class="az-field"><label>maxConcurrency (xmux)</label><input type="text" id="azpXhttpConc" dir="ltr" placeholder="16-32"></div>
-                  <div class="az-field"><label>scMaxEachPostBytes</label><input type="number" id="azpXhttpMaxPost" dir="ltr" placeholder="1000000"></div>
-                  <div class="az-field"><label>scMinPostsIntervalMs</label><input type="number" id="azpXhttpMinInt" dir="ltr" placeholder="30"></div>
+                  <div class="az-field"><label for="azpXhttpAlpn">ALPN</label><input type="text" id="azpXhttpAlpn" dir="ltr"></div>
+                  <div class="az-field"><label for="azpXhttpPad">پدینگ ضد DPI</label><input type="text" id="azpXhttpPad" dir="ltr"></div>
+                  <div class="az-field"><label for="azpXhttpConc">maxConcurrency</label><input type="text" id="azpXhttpConc" dir="ltr"></div>
+                  <div class="az-field"><label for="azpXhttpMaxPost">scMaxEachPostBytes</label><input type="number" id="azpXhttpMaxPost" dir="ltr"></div>
+                  <div class="az-field"><label for="azpXhttpMinInt">scMinPostsIntervalMs</label><input type="number" id="azpXhttpMinInt" dir="ltr"></div>
                 </div>
-                <div class="az-toggle-grid az-toggle-grid--compact" style="margin-top:10px">
-                  <label class="az-switch-card"><span><b>XMux فعال</b><small>چندمسیرسازی پیشرفته در XHTTP</small></span><input type="checkbox" id="azpXhttpXmux"><i></i></label>
-                  <label class="az-switch-card"><span><b>حذف هدر gRPC</b><small>noGRPCHeader برای شبیه‌سازی ترافیک وب</small></span><input type="checkbox" id="azpXhttpNoGrpc"><i></i></label>
+                <div class="az-toggle-grid az-toggle-grid--compact">
+                  <label class="az-switch-card"><span><b>XMux فعال</b><small>چندمسیرسازی پیشرفته</small></span><input type="checkbox" id="azpXhttpXmux"><i></i></label>
+                  <label class="az-switch-card"><span><b>حذف هدر gRPC</b><small>شبیه‌سازی بهتر ترافیک وب</small></span><input type="checkbox" id="azpXhttpNoGrpc"><i></i></label>
                 </div>
               </div>
 
               <div class="az-subsec">
-                <div class="az-subsec-head"><h4>Multiplex (WS) و سوکت سرور</h4></div>
+                <div class="az-subsec-head"><h4>Multiplex و سوکت سرور</h4></div>
                 <div class="az-form-grid">
                   <div class="az-field">
-                    <label>پروتکل Mux</label>
+                    <label for="azpMuxProto">پروتکل Mux</label>
                     <select id="azpMuxProto"><option value="h2mux">h2mux</option><option value="smux">smux</option><option value="yamux">yamux</option></select>
                   </div>
-                  <div class="az-field"><label>حداکثر stream در Mux</label><input type="number" id="azpMuxStreams" min="1" max="64" dir="ltr"></div>
-                  <div class="az-field"><label>WS Early Data (بایت)</label><input type="number" id="azpWsEarly" min="0" max="65536" dir="ltr"></div>
-                  <div class="az-field"><label>WS Heartbeat (ثانیه)</label><input type="number" id="azpWsHeartbeat" min="0" max="300" dir="ltr" placeholder="30"></div>
-                  <div class="az-field"><label>gRPC Idle Timeout (ثانیه)</label><input type="number" id="azpGrpcIdle" min="10" max="600" dir="ltr" placeholder="60"></div>
-                  <div class="az-field"><label>gRPC Health Timeout (ثانیه)</label><input type="number" id="azpGrpcHealth" min="5" max="120" dir="ltr" placeholder="20"></div>
-                  <div class="az-field"><label>TCP KeepAlive Idle (ثانیه)</label><input type="number" id="azpTcpKeepAlive" min="10" max="600" dir="ltr" placeholder="60"></div>
+                  <div class="az-field"><label for="azpMuxStreams">حداکثر stream</label><input type="number" id="azpMuxStreams" min="1" max="64" dir="ltr"></div>
+                  <div class="az-field"><label for="azpWsEarly">WS Early Data (بایت)</label><input type="number" id="azpWsEarly" min="0" max="65536" dir="ltr"></div>
+                  <div class="az-field"><label for="azpWsHeartbeat">WS Heartbeat (ثانیه)</label><input type="number" id="azpWsHeartbeat" min="0" max="300" dir="ltr"></div>
+                  <div class="az-field"><label for="azpGrpcIdle">gRPC Idle Timeout (ثانیه)</label><input type="number" id="azpGrpcIdle" min="10" max="600" dir="ltr"></div>
+                  <div class="az-field"><label for="azpGrpcHealth">gRPC Health Timeout (ثانیه)</label><input type="number" id="azpGrpcHealth" min="5" max="120" dir="ltr"></div>
+                  <div class="az-field"><label for="azpTcpKeepAlive">TCP KeepAlive Idle (ثانیه)</label><input type="number" id="azpTcpKeepAlive" min="10" max="600" dir="ltr"></div>
                   <div class="az-field">
-                    <label>Congestion Control سرور</label>
-                    <select id="azpTcpCc"><option value="bbr">bbr (پیشنهادی)</option><option value="cubic">cubic</option><option value="reno">reno</option><option value="">پیش‌فرض سیستم</option></select>
+                    <label for="azpTcpCc">Congestion Control</label>
+                    <select id="azpTcpCc"><option value="bbr">bbr</option><option value="cubic">cubic</option><option value="reno">reno</option><option value="">پیش‌فرض سیستم</option></select>
                   </div>
                 </div>
-                <div class="az-toggle-grid az-toggle-grid--compact" style="margin-top:10px">
-                  <label class="az-switch-card"><span><b>Multiplex فعال</b><small>خودکار روی Reality Vision و gRPC اعمال نمی‌شود</small></span><input type="checkbox" id="azpMuxEnabled"><i></i></label>
+                <div class="az-toggle-grid az-toggle-grid--compact">
+                  <label class="az-switch-card"><span><b>Multiplex فعال</b><small>روی Reality و gRPC اعمال نمی‌شود</small></span><input type="checkbox" id="azpMuxEnabled"><i></i></label>
                   <label class="az-switch-card"><span><b>Mux Padding</b><small>مخفی‌سازی الگوی طول بسته‌ها</small></span><input type="checkbox" id="azpMuxPadding"><i></i></label>
-                  <label class="az-switch-card"><span><b>TCP Fast Open</b><small>کاهش تأخیر اتصال اولیه</small></span><input type="checkbox" id="azpTfo"><i></i></label>
+                  <label class="az-switch-card"><span><b>TCP Fast Open</b><small>کاهش تأخیر اولیه</small></span><input type="checkbox" id="azpTfo"><i></i></label>
                   <label class="az-switch-card"><span><b>MPTCP</b><small>فقط روی کرنل‌های پشتیبان‌کننده</small></span><input type="checkbox" id="azpMptcp"><i></i></label>
                 </div>
               </div>
             </div>
 
-            <!-- Tab: Routing & DNS -->
             <div class="azp-pane" data-ppane="routing">
               <div class="az-form-grid">
                 <div class="az-field az-col-2">
-                  <label>حالت مسیریابی در پروفایل‌های Clash / Sing-box / Xray</label>
+                  <label for="azpRoutingMode">حالت مسیریابی کلاینت‌ها</label>
                   <select id="azpRoutingMode">
-                    <option value="global">جهانی (همه ترافیک از پروکسی — بدون نیاز به فایل Geo)</option>
-                    <option value="private-bypass">دور زدن شبکه داخلی / LAN (CIDR دقیق)</option>
-                    <option value="iran-bypass">دور زدن دامنه‌های .ir و ایران (مناسب مصرف روزمره)</option>
+                    <option value="global">جهانی (همه ترافیک از پروکسی)</option>
+                    <option value="private-bypass">دور زدن شبکه داخلی / LAN</option>
+                    <option value="iran-bypass">دور زدن دامنه‌های ایران</option>
                     <option value="iran-adblock">دور زدن ایران + مسدودسازی تبلیغات</option>
                   </select>
                 </div>
                 <div class="az-field">
-                  <label>حالت DNS کلاینت</label>
+                  <label for="azpDnsMode">حالت DNS کلاینت</label>
                   <select id="azpDnsMode">
-                    <option value="doh">DoH (رمزنگاری HTTPS — پیشنهادی)</option>
+                    <option value="doh">DoH (HTTPS)</option>
                     <option value="dot">DoT (TLS)</option>
-                    <option value="udp">UDP معمولی</option>
-                    <option value="local">سیستم (Local)</option>
+                    <option value="udp">UDP</option>
+                    <option value="local">Local</option>
                   </select>
                 </div>
+                <div class="az-field"><label for="azpDnsServer">DNS اصلی کلاینت</label><input type="text" id="azpDnsServer" dir="ltr"></div>
+                <div class="az-field"><label for="azpDnsFallback">DNS جایگزین</label><input type="text" id="azpDnsFallback" dir="ltr"></div>
                 <div class="az-field">
-                  <label>DNS سرور اصلی کلاینت</label>
-                  <input type="text" id="azpDnsServer" dir="ltr" placeholder="https://1.1.1.1/dns-query">
-                </div>
-                <div class="az-field">
-                  <label>DNS جایگزین (Fallback)</label>
-                  <input type="text" id="azpDnsFallback" dir="ltr" placeholder="1.1.1.1">
-                </div>
-                <div class="az-field">
-                  <label>DNS داخلی سرور (sing-box)</label>
+                  <label for="azpServerDns">DNS داخلی سرور</label>
                   <select id="azpServerDns">
-                    <option value="local">local (پایدارترین روی همه سرورها)</option>
-                    <option value="doh">DoH (1.1.1.1 / 8.8.8.8)</option>
-                    <option value="udp">UDP (1.1.1.1)</option>
+                    <option value="local">local</option>
+                    <option value="doh">DoH</option>
+                    <option value="udp">UDP</option>
                   </select>
                 </div>
               </div>
-              <div class="az-toggle-grid az-toggle-grid--compact" style="margin-top:12px">
-                <label class="az-switch-card"><span><b>مسدودسازی تبلیغات (AdBlock)</b><small>رد کردن دامنه‌های تبلیغاتی در Clash و Xray</small></span><input type="checkbox" id="azpBlockAds"><i></i></label>
-                <label class="az-switch-card"><span><b>مسدودسازی BitTorrent</b><small>جلوگیری از مصرف بی‌رویه و اخطار سرور</small></span><input type="checkbox" id="azpBlockBt"><i></i></label>
-                <label class="az-switch-card"><span><b>مسدودسازی QUIC (UDP 443)</b><small>اجبار به HTTP/2+TLS در شبکه‌های با UDP محدود</small></span><input type="checkbox" id="azpBlockQuic"><i></i></label>
+              <div class="az-toggle-grid az-toggle-grid--compact">
+                <label class="az-switch-card"><span><b>مسدودسازی تبلیغات</b></span><input type="checkbox" id="azpBlockAds"><i></i></label>
+                <label class="az-switch-card"><span><b>مسدودسازی BitTorrent</b></span><input type="checkbox" id="azpBlockBt"><i></i></label>
+                <label class="az-switch-card"><span><b>مسدودسازی QUIC (UDP 443)</b></span><input type="checkbox" id="azpBlockQuic"><i></i></label>
               </div>
             </div>
 
-            <!-- Tab: Custom Paths -->
             <div class="azp-pane" data-ppane="paths">
-              <div class="az-callout" style="margin-bottom:12px">
-                <span class="az-callout-ico" style="color:var(--accent)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg></span>
-                <div><b>شخصی‌سازی مسیر پروتکل‌ها (ضد شناسایی):</b> هر مسیر باید با <code>/</code> شروع شود و با مسیر پنل یا مسیرهای رزروشده تداخل نداشته باشد. خالی گذاشتن هر فیلد = مسیر پیش‌فرض. بعد از ذخیره، موتورها و لینک‌های اشتراک فوراً با مسیرهای جدید بازسازی می‌شوند و کاربران باید ساب را آپدیت کنند. نام سرویس gRPC فقط شامل حروف، عدد، نقطه، خط تیره و زیرخط باشد.</div>
+              <div class="az-callout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+                <div>هر مسیر باید با <bdi dir="ltr">/</bdi> شروع شود. خالی گذاشتن هر فیلد به معنی استفاده از مسیر پیش‌فرض است.</div>
               </div>
               <div class="az-form-grid">
-                <div class="az-field"><label>مسیر VLESS WebSocket</label><input type="text" id="azpPathVlessWs" dir="ltr" placeholder="/my-vless-ws" autocomplete="off"></div>
-                <div class="az-field"><label>مسیر VMess WebSocket</label><input type="text" id="azpPathVmessWs" dir="ltr" placeholder="/my-vmess-ws" autocomplete="off"></div>
-                <div class="az-field"><label>مسیر Trojan WebSocket</label><input type="text" id="azpPathTrojanWs" dir="ltr" placeholder="/my-trojan-ws" autocomplete="off"></div>
-                <div class="az-field"><label>مسیر VLESS XHTTP (Xray)</label><input type="text" id="azpPathXhttp" dir="ltr" placeholder="/my-xhttp" autocomplete="off"></div>
-                <div class="az-field"><label>نام سرویس gRPC</label><input type="text" id="azpPathGrpc" dir="ltr" placeholder="my-grpc-service" autocomplete="off"></div>
+                <div class="az-field"><label for="azpPathVlessWs">مسیر VLESS WebSocket <span class="opt">(اختیاری)</span></label><input type="text" id="azpPathVlessWs" dir="ltr" autocomplete="off"></div>
+                <div class="az-field"><label for="azpPathVmessWs">مسیر VMess WebSocket <span class="opt">(اختیاری)</span></label><input type="text" id="azpPathVmessWs" dir="ltr" autocomplete="off"></div>
+                <div class="az-field"><label for="azpPathTrojanWs">مسیر Trojan WebSocket <span class="opt">(اختیاری)</span></label><input type="text" id="azpPathTrojanWs" dir="ltr" autocomplete="off"></div>
+                <div class="az-field"><label for="azpPathXhttp">مسیر VLESS XHTTP <span class="opt">(اختیاری)</span></label><input type="text" id="azpPathXhttp" dir="ltr" autocomplete="off"></div>
+                <div class="az-field"><label for="azpPathGrpc">نام سرویس gRPC <span class="opt">(اختیاری)</span></label><input type="text" id="azpPathGrpc" dir="ltr" autocomplete="off"></div>
               </div>
-              <div class="az-inline-btns" style="margin-top:12px">
-                <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpPathResetBtn">بازگردانی مسیرهای پیش‌فرض</button>
+              <div class="az-inline-btns">
+                <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpPathResetBtn">خالی کردن مسیرها</button>
               </div>
             </div>
 
-            <!-- Tab: Custom Nodes -->
             <div class="azp-pane" data-ppane="custom">
-              <p class="az-card-sub" style="margin-top:0">لینک‌های خارجی یا دستی (<code>vless://</code>, <code>vmess://</code>, <code>trojan://</code>, <code>ss://</code>, <code>hy2://</code>, <code>tuic://</code>) را اضافه کن تا خودکار در همه اشتراک‌ها و صفحه ساب کاربران نمایش داده شوند.</p>
               <div id="azpCustomList" class="az-repeat-list"></div>
-              <div class="az-form-grid" style="margin-top:12px;padding:12px;border:1px dashed var(--line-2);border-radius:var(--r-md)">
-                <div class="az-field"><label>نام نمایشی (اختیاری)</label><input type="text" id="azpNewCnName" placeholder="مثلاً سرور آلمان کمکی"></div>
-                <div class="az-field"><label>یادداشت (اختیاری)</label><input type="text" id="azpNewCnNote" placeholder="مثلاً مناسب همراه اول"></div>
-                <div class="az-field az-col-2"><label>لینک کانفیگ (URI)</label><input type="text" id="azpNewCnUri" dir="ltr" placeholder="vless://... یا vmess://... یا trojan://..."></div>
-                <div class="az-col-2"><button type="button" class="az-btn az-btn--soft az-btn--sm" id="azpAddCustomNode">افزودن کانفیگ دستی</button></div>
+              <div class="az-subsec">
+                <div class="az-subsec-head"><h4>افزودن کانفیگ دستی</h4></div>
+                <div class="az-form-grid">
+                  <div class="az-field"><label for="azpNewCnName">نام نمایشی <span class="opt">(اختیاری)</span></label><input type="text" id="azpNewCnName"></div>
+                  <div class="az-field"><label for="azpNewCnNote">یادداشت <span class="opt">(اختیاری)</span></label><input type="text" id="azpNewCnNote"></div>
+                  <div class="az-field az-col-2">
+                    <label for="azpNewCnUri">لینک کانفیگ (URI)</label>
+                    <input type="text" id="azpNewCnUri" dir="ltr">
+                    <span class="az-helper">پشتیبانی از لینک‌های <bdi dir="ltr">vless://</bdi>، <bdi dir="ltr">vmess://</bdi>، <bdi dir="ltr">trojan://</bdi>، <bdi dir="ltr">ss://</bdi>، <bdi dir="ltr">hy2://</bdi> و <bdi dir="ltr">tuic://</bdi>.</span>
+                  </div>
+                </div>
+                <div><button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azpAddCustomNode">افزودن به فهرست</button></div>
               </div>
             </div>
           </section>
         </div>
 
-        <!-- ================= VIEW: BRANDING & SUB PAGE APPEARANCE (NEW) ================= -->
+        <!-- ================= VIEW: SETTINGS (no preview, no in-page tabs; sidebar routes) ================= -->
         <div id="viewBranding" class="view-page">
-          <div class="az-split-preview">
-            <section class="az-card">
-              <div class="az-card-head">
-                <h2 class="az-card-title">مشخصات ظاهری ساب و پنل</h2>
-                <div class="az-head-btns">
-                  <button type="button" class="az-btn az-btn--danger az-btn--sm" id="azbResetBtn">بازنشانی</button>
-                  <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azbSaveBtn">ذخیره تغییرات</button>
-                </div>
-              </div>
-              <p class="az-card-sub">تم، رنگ، نام سرویس، لوگو، اعلان، قالب نام کانفیگ‌ها و دکمه‌های صفحه اشتراک کاربران را با پیش‌نمایش زنده ویرایش کن.</p>
+          <div class="az-card-head" style="margin-bottom:0">
+            <div>
+              <h2 class="az-card-title" id="azSettingsHeading">برند و متن</h2>
+              <p class="az-card-sub" id="azSettingsDesc" style="margin:4px 0 0">مشخصات برند، متن‌ها، لوگو و اعلان صفحه اشتراک کاربران.</p>
+            </div>
+            <div class="az-head-btns">
+              <button type="button" class="az-btn az-btn--danger az-btn--sm" id="azbResetBtn">بازنشانی</button>
+              <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azbSaveBtn">ذخیره تغییرات</button>
+            </div>
+          </div>
 
-              <div class="az-subtabs" id="azbTabs">
-                <button type="button" class="az-subtab on" data-btab="identity">برند و متن</button>
-                <button type="button" class="az-subtab" data-btab="naming">نام‌گذاری</button>
-                <button type="button" class="az-subtab" data-btab="style">تم و رنگ</button>
-                <button type="button" class="az-subtab" data-btab="sections">بخش‌ها</button>
-                <button type="button" class="az-subtab" data-btab="security">امنیت و بکاپ</button>
-              </div>
-
-              <!-- Tab: Identity -->
-              <div class="azb-pane on" data-bpane="identity">
-                <div class="az-form-grid">
-                  <div class="az-field"><label>نام برند / سرویس</label><input type="text" id="azbBrandName" placeholder="AZ"></div>
-                  <div class="az-field"><label>عنوان تب مرورگر پنل</label><input type="text" id="azbPanelTitle" placeholder="AZ | پنل مدیریت"></div>
-                  <div class="az-field az-col-2"><label>شعار / توضیح کوتاه پنل</label><input type="text" id="azbPanelTagline" placeholder="مدیریت حرفه‌ای و بدون محدودیت"></div>
-                  <div class="az-field"><label>عنوان صفحه ساب (خالی = پرچم · برند · نام کاربر)</label><input type="text" id="azbSubTitle" placeholder="خودکار"></div>
-                  <div class="az-field"><label>بازه آپدیت ساب (ساعت)</label><input type="number" id="azbUpdateInterval" min="1" max="168" dir="ltr" value="12"></div>
-                  <div class="az-field"><label>زیرعنوان صفحه ساب</label><input type="text" id="azbSubSubtitle" placeholder="اشتراک اختصاصی پرسرعت"></div>
-                  <div class="az-field"><label>حرف یا ایموجی لوگو</label><input type="text" id="azbLogoText" maxlength="6" placeholder="AZ یا ⚡"></div>
-                  <div class="az-field"><label>آدرس تصویر لوگو (URL اختیاری)</label><input type="text" id="azbLogoUrl" dir="ltr" placeholder="https://.../logo.png"></div>
-                  <div class="az-field"><label>لینک پشتیبانی (Support-Url)</label><input type="text" id="azbSupportUrl" dir="ltr" placeholder="https://t.me/..."></div>
-                  <div class="az-field"><label>لینک کانال / دکمه</label><input type="text" id="azbChannelUrl" dir="ltr" placeholder="https://t.me/..."></div>
-                  <div class="az-field"><label>متن دکمه کانال</label><input type="text" id="azbChannelLabel" placeholder="کانال تلگرام"></div>
-                  <div class="az-field"><label>متن فوتر صفحه ساب</label><input type="text" id="azbFooterText" placeholder="اختیاری"></div>
-                  <div class="az-field az-col-2">
-                    <label>پیام اعلان صفحه ساب و هدر <code>Announce</code> کلاینت‌ها</label>
-                    <textarea id="azbAnnouncement" rows="2" placeholder="مثلاً: سرور جدید با پینگ عالی اضافه شد!"></textarea>
-                  </div>
-                  <div class="az-field">
-                    <label>رنگ اعلان</label>
-                    <select id="azbAnnTone"><option value="info">آبی (اطلاع‌رسانی)</option><option value="ok">سبز (موفق/مژده)</option><option value="warn">زرد (هشدار)</option><option value="bad">قرمز (مهم/فوری)</option></select>
-                  </div>
-                  <div class="az-field az-col-2">
-                    <label>باکس راهنمای اتصال در صفحه ساب (اختیاری)</label>
-                    <textarea id="azbCustomNotice" rows="2" placeholder="مثلاً: در همراه اول از کانفیگ Reality و در ایرانسل از XHTTP استفاده کنید."></textarea>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Tab: Custom Subscription & Config Naming -->
-              <div class="azb-pane" data-bpane="naming">
-                <div class="az-form-grid">
-                  <div class="az-field az-col-2">
-                    <label>قالب اسم ساب در اپلیکیشن‌ها (<code>Profile-Title</code> در v2rayNG / Hiddify / Clash)</label>
-                    <input type="text" id="azbSubTitleTpl" dir="ltr" placeholder="{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}">
-                    <div class="az-preset-row">
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{flag}">{flag}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{brand}">{brand}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{user}">{user}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{subName}">{subName}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{remaining}">{remaining}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{quota}">{quota}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{days}">{days}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{percent}">{percent}</button>
-                    </div>
-                    <div class="az-remark-preview"><span>نمایش در کلاینت:</span><b id="azbSubTitlePreview" dir="ltr">—</b></div>
-                  </div>
-                  <div class="az-field"><label>پیشوند پایه کانفیگ‌ها</label><input type="text" id="azbNodePrefix" placeholder="مثلاً ⚡ سرور آلمان - "></div>
-                  <div class="az-field"><label>قالب نام فایل دانلود اشتراک</label><input type="text" id="azbSubFileTpl" dir="ltr" placeholder="{brand}-{user}"></div>
-                  <div class="az-field az-col-2">
-                    <label>قالب نام زنده کانفیگ‌ها (Remark Template)</label>
-                    <input type="text" id="azbRemarkTpl" dir="ltr" placeholder="{flag} {brand} {user} | 📦 {remaining} | ⏳ {days} | {index}">
-                    <div class="az-preset-row">
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{flag}">{flag}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{type}">{type}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{index}">{index}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{prefix}">{prefix}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{brand}">{brand}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{user}">{user}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{subName}">{subName}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{remaining}">{remaining}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{used}">{used}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{quota}">{quota}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{days}">{days}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{sni}">{sni}</button>
-                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{clean}">{clean}</button>
-                    </div>
-                    <div class="az-remark-preview"><span>پیش‌نمایش:</span><b id="azbRemarkPreview" dir="ltr">—</b></div>
-                    <div class="az-live-preview-list" id="azbLiveRemarkList"></div>
-                  </div>
-                  <div class="az-field az-col-2">
-                    <label class="az-switch-card"><span><b>نمایش حجم و روز باقی‌مانده در نام کانفیگ‌ها</b><small>اگر خاموش باشد، نام سفارشی پروتکل و پیشوند همچنان اعمال می‌شوند</small></span><input type="checkbox" id="azbUseLiveRemark"><i></i></label>
-                  </div>
-                </div>
-                <div class="az-subsec">
-                  <div class="az-subsec-head" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                    <div>
-                      <h4>نام‌گذاری سفارشی هر پروتکل</h4>
-                      <small>برای هر نوع کانفیگ یک نام دلخواه فارسی یا انگلیسی بگذار؛ این نام جایگزین <code>{type}</code> می‌شود. (برای تغییر نام یک نود خاص هم می‌توانی از صفحه «کانفیگ‌ها» دکمه «نام» را بزنی.)</small>
-                    </div>
-                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azbClearNodeNames">پاک کردن همه</button>
-                  </div>
-                  <div class="az-name-grid" id="azbProtoNamesGrid"></div>
-                </div>
-              </div>
-
-              <!-- Tab: Theme & Color -->
-              <div class="azb-pane" data-bpane="style">
+          <!-- Route: #/settings/brand -->
+          <div class="azb-pane on" data-bpane="brand">
+            <section class="az-subsec">
+              <div class="az-subsec-head"><h4>هویت برند و پنل</h4></div>
+              <div class="az-form-grid">
                 <div class="az-field">
-                  <label>تم صفحه اشتراک (Subscriber Page)</label>
-                  <div class="az-theme-grid" id="azbSubThemes">
-                    <button type="button" class="az-theme-card" data-subtheme="obsidian"><span style="background:linear-gradient(135deg,#0a0b0d,#181b22)"></span><b>Obsidian</b></button>
-                    <button type="button" class="az-theme-card" data-subtheme="midnight"><span style="background:linear-gradient(135deg,#070b14,#1c2d4f)"></span><b>Midnight</b></button>
-                    <button type="button" class="az-theme-card" data-subtheme="emerald"><span style="background:linear-gradient(135deg,#060d0b,#1b362d)"></span><b>Emerald</b></button>
-                    <button type="button" class="az-theme-card" data-subtheme="ocean"><span style="background:linear-gradient(135deg,#070d12,#1d364a)"></span><b>Ocean</b></button>
-                    <button type="button" class="az-theme-card" data-subtheme="rose"><span style="background:linear-gradient(135deg,#0e090c,#35222c)"></span><b>Rose</b></button>
-                    <button type="button" class="az-theme-card" data-subtheme="sunset"><span style="background:linear-gradient(135deg,#120b08,#3a2318)"></span><b>Sunset</b></button>
-                    <button type="button" class="az-theme-card" data-subtheme="slate"><span style="background:linear-gradient(135deg,#0b0f14,#233346)"></span><b>Slate</b></button>
-                    <button type="button" class="az-theme-card" data-subtheme="light"><span style="background:linear-gradient(135deg,#f4f6f9,#e2e8f0)"></span><b>Light</b></button>
-                  </div>
+                  <label for="azbBrandName">نام برند / سرویس</label>
+                  <input type="text" id="azbBrandName">
                 </div>
-                <div class="az-form-grid" style="margin-top:14px">
-                  <div class="az-field">
-                    <label>رنگ اصلی صفحه ساب</label>
-                    <div class="az-color-pick">
-                      <input type="color" id="azbSubAccentColor" value="#5b8dd6">
-                      <input type="text" id="azbSubAccent" dir="ltr" value="#5b8dd6">
-                    </div>
-                  </div>
-                  <div class="az-field">
-                    <label>استایل کارت‌های صفحه ساب</label>
-                    <select id="azbCardStyle">
-                      <option value="glass">شیشه‌ای مدرن (Glass)</option>
-                      <option value="solid">یکدست و مینیمال (Solid)</option>
-                      <option value="bordered">خط‌دور ساده (Bordered)</option>
-                    </select>
-                  </div>
-                  <div class="az-field">
-                    <label>تب پیش‌فرض در صفحه ساب</label>
-                    <select id="azbDefaultTab">
-                      <option value="base">Base64 (v2rayN/NG/Hiddify)</option>
-                      <option value="xray">Xray ضد فیلتر (Fragment)</option>
-                      <option value="clash">Clash Meta</option>
-                      <option value="sb">Sing-box</option>
-                    </select>
-                  </div>
-                  <div class="az-field">
-                    <label>رنگ پیش‌فرض پنل مدیریت</label>
-                    <select id="azbPanelAccent">
-                      <option value="azure">آبی اقیانوسی</option>
-                      <option value="cyan">فیروزه‌ای</option>
-                      <option value="teal">سبزآبی</option>
-                      <option value="emerald">زمرد</option>
-                      <option value="amber">کهربا</option>
-                      <option value="rose">رز</option>
-                      <option value="violet">بنفشه</option>
-                      <option value="indigo">نیلی</option>
-                    </select>
-                  </div>
-                  <div class="az-field">
-                    <label>تم پیش‌فرض پنل مدیریت</label>
-                    <select id="azbPanelTheme">
-                      <option value="dark">تیره (Obsidian)</option>
-                      <option value="light">روشن (Daylight)</option>
-                    </select>
-                  </div>
-                  <div class="az-field">
-                    <label>چیدمان پیش‌فرض پنل مدیریت</label>
-                    <select id="azbPanelDensity">
-                      <option value="comfortable">راحت</option>
-                      <option value="compact">فشرده</option>
-                    </select>
-                  </div>
+                <div class="az-field">
+                  <label for="azbPanelTitle">عنوان تب مرورگر پنل</label>
+                  <input type="text" id="azbPanelTitle">
                 </div>
-                <div class="az-toggle-grid az-toggle-grid--compact" style="margin-top:12px">
-                  <label class="az-switch-card"><span><b>نور پس‌زمینه متحرک پنل</b><small>خاموش کردن برای مصرف باتری کمتر روی موبایل</small></span><input type="checkbox" id="azbPanelGlow"><i></i></label>
+                <div class="az-field az-col-2">
+                  <label for="azbPanelTagline">شعار یا توضیح کوتاه پنل</label>
+                  <input type="text" id="azbPanelTagline">
                 </div>
-              </div>
-
-              <!-- Tab: Sections -->
-              <div class="azb-pane" data-bpane="sections">
-                <div class="az-toggle-grid az-toggle-grid--compact">
-                  <label class="az-switch-card"><span><b>گیج‌های دایره‌ای حجم و زمان</b></span><input type="checkbox" id="azbShowGauges"><i></i></label>
-                  <label class="az-switch-card"><span><b>ردیف آمار سریع</b></span><input type="checkbox" id="azbShowStats"><i></i></label>
-                  <label class="az-switch-card"><span><b>دکمه‌های ایمپورت تک‌کلیک</b><small>v2rayNG, Hiddify, Clash, Sing-box, Streisand</small></span><input type="checkbox" id="azbShowImport"><i></i></label>
-                  <label class="az-switch-card"><span><b>کد QR درون‌صفحه (آفلاین)</b></span><input type="checkbox" id="azbShowQr"><i></i></label>
-                  <label class="az-switch-card"><span><b>فهرست تک‌تک کانفیگ‌ها</b></span><input type="checkbox" id="azbShowConfigs"><i></i></label>
-                  <label class="az-switch-card"><span><b>نمایش پینگ تست سلامت روی کانفیگ</b></span><input type="checkbox" id="azbShowLatency"><i></i></label>
-                  <label class="az-switch-card"><span><b>دکمه کانال / پشتیبانی در هدر</b></span><input type="checkbox" id="azbShowSupport"><i></i></label>
-                  <label class="az-switch-card"><span><b>بخش اپلیکیشن‌های پیشنهادی</b></span><input type="checkbox" id="azbShowApps"><i></i></label>
+                <div class="az-field">
+                  <label for="azbLogoText">حرف یا نشان کوتاه لوگو <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azbLogoText" maxlength="6">
+                  <span class="az-helper">وقتی تصویر لوگو تنظیم نشده باشد نمایش داده می‌شود.</span>
                 </div>
-                <div class="az-subsec">
-                  <div class="az-subsec-head"><h4>اپلیکیشن‌های نمایش‌داده‌شده در صفحه ساب</h4></div>
-                  <div class="az-inline-checks" id="azbAppsChecks">
-                    <label class="az-check"><input type="checkbox" data-app="v2rayng" checked> v2rayNG</label>
-                    <label class="az-check"><input type="checkbox" data-app="v2rayn" checked> v2rayN</label>
-                    <label class="az-check"><input type="checkbox" data-app="hiddify" checked> Hiddify</label>
-                    <label class="az-check"><input type="checkbox" data-app="mihomo" checked> Mihomo / Clash</label>
-                    <label class="az-check"><input type="checkbox" data-app="singbox" checked> Sing-box</label>
-                    <label class="az-check"><input type="checkbox" data-app="streisand" checked> Streisand</label>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Tab: Security & Backup -->
-              <div class="azb-pane" data-bpane="security">
-                <div class="az-subsec" style="margin-top:0">
-                  <div class="az-subsec-head"><h4>تغییر رمز عبور پنل</h4></div>
-                  <div class="az-form-grid">
-                    <div class="az-field"><label>رمز فعلی</label><input type="password" id="azsCurPw" dir="ltr" autocomplete="current-password"></div>
-                    <div class="az-field"><label>رمز جدید (حداقل ۸ کاراکتر)</label><input type="password" id="azsNewPw" dir="ltr" autocomplete="new-password"></div>
-                  </div>
-                  <button type="button" class="az-btn az-btn--soft az-btn--sm" id="azsChangePwBtn" style="margin-top:10px">تغییر رمز</button>
-                </div>
-
-                <div class="az-subsec">
-                  <div class="az-subsec-head"><h4>توکن اشتراک مالک (SUB_TOKEN)</h4><small>چرخاندن توکن باعث از کار افتادن لینک‌های اشتراک قبلی مالک می‌شود.</small></div>
-                  <button type="button" class="az-btn az-btn--danger az-btn--sm" id="azsRotateTokBtn">چرخاندن توکن مالک</button>
-                </div>
-
-                <div class="az-subsec">
-                  <div class="az-subsec-head"><h4>پشتیبان‌گیری و بازیابی تنظیمات</h4></div>
-                  <div class="az-inline-btns">
-                    <a href="/az/api/backup" id="azsBackupBtn" class="az-btn az-btn--soft az-btn--sm" download>دانلود بکاپ کامل (JSON)</a>
-                    <label class="az-btn az-btn--ghost az-btn--sm" style="cursor:pointer">
-                      <span>بازیابی تنظیمات از فایل</span>
-                      <input type="file" id="azsRestoreFile" accept=".json,application/json" hidden>
-                    </label>
-                  </div>
+                <div class="az-field">
+                  <label for="azbLogoUrl">آدرس تصویر لوگو <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azbLogoUrl" dir="ltr">
+                  <span class="az-helper">نشانی مستقیم تصویر با پروتکل HTTPS.</span>
                 </div>
               </div>
             </section>
 
-            <!-- Live Preview Column -->
-            <aside class="az-card az-preview-card">
-              <div class="az-card-head">
-                <h3 class="az-card-title">پیش‌نمایش زنده صفحه ساب</h3>
-                <div class="az-seg az-seg--sm" id="azbPreviewMode">
-                  <button type="button" data-pm="mobile" class="on">موبایل</button>
-                  <button type="button" data-pm="desktop">دسکتاپ</button>
+            <section class="az-subsec">
+              <div class="az-subsec-head"><h4>متن‌ها و لینک‌های صفحه اشتراک</h4></div>
+              <div class="az-form-grid">
+                <div class="az-field">
+                  <label for="azbSubTitle">عنوان صفحه اشتراک <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azbSubTitle">
+                  <span class="az-helper">خالی یعنی استفاده خودکار از پرچم، برند و نام کاربر.</span>
+                </div>
+                <div class="az-field">
+                  <label for="azbSubSubtitle">زیرعنوان صفحه اشتراک <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azbSubSubtitle">
+                </div>
+                <div class="az-field">
+                  <label for="azbUpdateInterval">بازه بروزرسانی خودکار ساب (ساعت)</label>
+                  <input type="number" id="azbUpdateInterval" min="1" max="168" dir="ltr" value="12">
+                </div>
+                <div class="az-field">
+                  <label for="azbChannelLabel">متن دکمه کانال</label>
+                  <input type="text" id="azbChannelLabel">
+                </div>
+                <div class="az-field">
+                  <label for="azbSupportUrl">لینک پشتیبانی <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azbSupportUrl" dir="ltr">
+                </div>
+                <div class="az-field">
+                  <label for="azbChannelUrl">لینک کانال تلگرام <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azbChannelUrl" dir="ltr">
+                </div>
+                <div class="az-field az-col-2">
+                  <label for="azbFooterText">متن فوتر صفحه اشتراک <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azbFooterText">
                 </div>
               </div>
-              <div class="az-preview-shell is-mobile" id="azbPreviewShell">
-                <div class="az-device-frame">
-                  <div class="az-device-notch" aria-hidden="true"></div>
-                  <div class="az-browser-bar" aria-hidden="true"><i></i><i></i><i></i><span>/u/preview</span></div>
-                  <iframe id="azbPreviewFrame" title="پیش‌نمایش صفحه اشتراک"></iframe>
+            </section>
+
+            <section class="az-subsec">
+              <div class="az-subsec-head"><h4>اعلان و راهنما</h4></div>
+              <div class="az-form-grid">
+                <div class="az-field az-col-2">
+                  <label for="azbAnnouncement">پیام اعلان <span class="opt">(اختیاری)</span></label>
+                  <textarea id="azbAnnouncement" rows="2"></textarea>
+                  <span class="az-helper">در بالای صفحه اشتراک و هدر کلاینت‌ها نمایش داده می‌شود.</span>
+                </div>
+                <div class="az-field">
+                  <label for="azbAnnTone">نوع اعلان</label>
+                  <select id="azbAnnTone">
+                    <option value="info">اطلاع‌رسانی</option>
+                    <option value="ok">موفقیت</option>
+                    <option value="warn">هشدار</option>
+                    <option value="bad">مهم / فوری</option>
+                  </select>
+                </div>
+                <div class="az-field az-col-2">
+                  <label for="azbCustomNotice">یادداشت راهنمای اتصال <span class="opt">(اختیاری)</span></label>
+                  <textarea id="azbCustomNotice" rows="2"></textarea>
                 </div>
               </div>
-            </aside>
+            </section>
           </div>
-        </div>
 
-        <!-- ================= VIEW: USERS ================= -->
-        <div id="viewUsers" class="view-page">
-          <section class="az-card azu">
-            <div class="az-card-head">
-              <h2 class="az-card-title">مدیریت کاربران</h2>
-              <span class="az-live-pill"><span class="az-dot ok"></span><span id="azuCount">۰ کاربر</span></span>
-            </div>
-            <p class="az-card-sub">
-              برای هر نفر یک کانفیگ و لینک اشتراک اختصاصی بساز. حجم (گیگابایت) و تاریخ انقضای شمسی تعیین کن؛
-              مصرف خودکار شمرده می‌شود و با رسیدن به سقف یا انقضا، دسترسی روی همه‌ی پروتکل‌ها فوراً قطع می‌شود.
-            </p>
-
-            <div class="azu-stats" id="azuStats"></div>
-
-            <div class="azu-toolbar">
-              <div class="azu-search">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
-                <input id="azuSearch" type="search" placeholder="جستجوی نام یا یادداشت…">
-              </div>
-              <select id="azuFilter">
-                <option value="all">همه</option>
-                <option value="active">فعال</option>
-                <option value="inactive">غیرفعال</option>
-                <option value="expired">منقضی</option>
-                <option value="over">اتمام حجم</option>
-                <option value="soon">نزدیک انقضا</option>
-              </select>
-              <select id="azuSort">
-                <option value="created">جدیدترین</option>
-                <option value="name">نام</option>
-                <option value="usage">بیشترین مصرف</option>
-                <option value="expiry">نزدیک‌ترین انقضا</option>
-              </select>
-              <div class="azu-toolbar-actions">
-                <button type="button" id="azuNewBtn" class="az-btn az-btn--primary az-btn--sm">کاربر جدید</button>
-                <a class="az-btn az-btn--ghost az-btn--sm" id="azuExportJson" href="#" download>JSON</a>
-                <a class="az-btn az-btn--ghost az-btn--sm" id="azuExportCsv" href="#" download>CSV</a>
-              </div>
-            </div>
-
-            <div class="azu-bulk" id="azuBulk" hidden aria-live="polite">
-              <span class="azu-bulk-count"><b id="azuSelectedCount">۰</b> کاربر انتخاب شده</span>
-              <div class="azu-bulk-actions">
-                <button type="button" data-bulk="enable">فعال‌سازی</button>
-                <button type="button" data-bulk="disable">غیرفعال‌سازی</button>
-                <button type="button" data-bulk="kick">قطع اتصال</button>
-                <button type="button" data-bulk="reset">ریست مصرف</button>
-                <button type="button" data-bulk="clear" class="muted">لغو انتخاب</button>
-              </div>
-            </div>
-
-            <div class="azu-form" id="azuForm" hidden>
-              <div class="azu-field"><label>نام کاربر</label><input id="azuName" type="text" maxlength="48" placeholder="مثلاً علی"></div>
-              <div class="azu-field"><label>حجم (گیگابایت)</label><input id="azuQuota" type="number" min="0" step="0.5" inputmode="decimal" placeholder="۰ = نامحدود"></div>
-              <div class="azu-field azu-field-wide">
-                <label>تاریخ انقضا (شمسی)</label>
-                <div class="azj-picker" id="azuExpiryPicker">
-                  <select id="azjYear" aria-label="سال"></select>
-                  <select id="azjMonth" aria-label="ماه"></select>
-                  <select id="azjDay" aria-label="روز"></select>
-                  <button type="button" class="azj-clear" id="azjClear" title="بدون انقضا">پاک کردن</button>
+          <!-- Route: #/settings/naming -->
+          <div class="azb-pane" data-bpane="naming">
+            <section class="az-subsec">
+              <div class="az-subsec-head"><h4>قالب عنوان اشتراک و کانفیگ‌ها</h4></div>
+              <div class="az-form-grid">
+                <div class="az-field az-col-2">
+                  <label for="azbSubTitleTpl">قالب اسم ساب در برنامه‌ها</label>
+                  <input type="text" id="azbSubTitleTpl" dir="ltr">
+                  <span class="az-helper">روی هدر <bdi dir="ltr">Profile-Title</bdi> در کلاینت‌ها اعمال می‌شود.</span>
+                  <div class="az-preset-row">
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{flag}">{flag}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{brand}">{brand}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{user}">{user}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{subName}">{subName}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{remaining}">{remaining}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{quota}">{quota}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{days}">{days}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-subtpl-tok="{percent}">{percent}</button>
+                  </div>
+                  <div class="az-remark-preview"><span>خروجی نمونه:</span><bdi dir="auto"><b id="azbSubTitlePreview">—</b></bdi></div>
                 </div>
-                <div class="azj-quick">
-                  <button type="button" data-addays="7">+۷ روز</button>
-                  <button type="button" data-addays="30">+۳۰ روز</button>
-                  <button type="button" data-addays="90">+۹۰ روز</button>
-                  <button type="button" data-addays="365">+۱ سال</button>
+                <div class="az-field">
+                  <label for="azbNodePrefix">پیشوند پایه کانفیگ‌ها <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azbNodePrefix">
                 </div>
-                <div class="azj-preview" id="azjPreview"></div>
+                <div class="az-field">
+                  <label for="azbSubFileTpl">قالب نام فایل دانلود</label>
+                  <input type="text" id="azbSubFileTpl" dir="ltr">
+                </div>
+                <div class="az-field az-col-2">
+                  <label for="azbRemarkTpl">قالب نام زنده کانفیگ‌ها</label>
+                  <input type="text" id="azbRemarkTpl" dir="ltr">
+                  <div class="az-preset-row">
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{flag}">{flag}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{type}">{type}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{index}">{index}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{prefix}">{prefix}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{brand}">{brand}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{user}">{user}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{remaining}">{remaining}</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-tpl-tok="{days}">{days}</button>
+                  </div>
+                  <div class="az-remark-preview"><span>پیش‌نمایش:</span><bdi dir="auto"><b id="azbRemarkPreview">—</b></bdi></div>
+                  <div class="az-live-preview-list" id="azbLiveRemarkList"></div>
+                </div>
+                <div class="az-field az-col-2">
+                  <label class="az-switch-card"><span><b>نمایش حجم و روز باقی‌مانده در نام کانفیگ‌ها</b><small>در صورت خاموش بودن، تنها نام سفارشی و پیشوند اعمال می‌شود</small></span><input type="checkbox" id="azbUseLiveRemark"><i></i></label>
+                </div>
               </div>
-              <div class="azu-field"><label>یادداشت (اختیاری)</label><input id="azuNote" type="text" maxlength="120" placeholder="شماره تماس / پلن"></div>
-              <div class="azu-field"><label>اسم ساب اختصاصی (اختیاری)</label><input id="azuSubName" type="text" maxlength="64" placeholder="مثلاً اشتراک ویژه علی"></div>
-              <div class="azu-field"><label>پیشوند کانفیگ اختصاصی (اختیاری)</label><input id="azuPrefix" type="text" maxlength="48" placeholder="مثلاً ⚡ VIP - "></div>
-              <div class="azu-form-actions">
-                <button type="button" id="azuCreateBtn" class="az-btn az-btn--primary">ساخت کاربر</button>
-                <button type="button" id="azuCancelBtn" class="az-btn az-btn--ghost" hidden>انصراف</button>
-              </div>
-            </div>
+            </section>
 
-            <div class="azu-list" id="azuList"></div>
-            <div class="azu-empty" id="azuEmpty">هنوز کاربری ساخته نشده — با دکمه‌ی «کاربر جدید» شروع کن.</div>
-          </section>
+            <section class="az-subsec">
+              <div class="az-subsec-head">
+                <div>
+                  <h4>نام سفارشی هر پروتکل</h4>
+                  <small>جایگزین متغیر <bdi dir="ltr">{type}</bdi> می‌شود. خالی یعنی نام پیش‌فرض.</small>
+                </div>
+                <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azbClearNodeNames">پاک کردن همه</button>
+              </div>
+              <div class="az-name-grid" id="azbProtoNamesGrid"></div>
+            </section>
+          </div>
+
+          <!-- Route: #/settings/layout -->
+          <div class="azb-pane" data-bpane="layout">
+            <section class="az-subsec">
+              <div class="az-subsec-head">
+                <div>
+                  <h4>چیدمان پنل و صفحه اشتراک</h4>
+                  <small>پنل و صفحه اشتراک به‌صورت اختصاصی با تم تیره اجرا می‌شوند.</small>
+                </div>
+              </div>
+              <div class="az-form-grid">
+                <div class="az-field">
+                  <label for="azbPanelDensity">تراکم چیدمان پنل</label>
+                  <select id="azbPanelDensity">
+                    <option value="comfortable">راحت</option>
+                    <option value="compact">فشرده</option>
+                  </select>
+                </div>
+                <div class="az-field">
+                  <label for="azbCardStyle">استایل کارت‌های صفحه اشتراک</label>
+                  <select id="azbCardStyle">
+                    <option value="solid">یکدست</option>
+                    <option value="bordered">خط‌دور</option>
+                    <option value="glass">شفاف</option>
+                  </select>
+                </div>
+                <div class="az-field">
+                  <label for="azbDefaultTab">فرمت پیش‌فرض صفحه اشتراک</label>
+                  <select id="azbDefaultTab">
+                    <option value="base">Base64</option>
+                    <option value="xray">Xray ضد فیلتر</option>
+                    <option value="clash">Clash Meta</option>
+                    <option value="sb">Sing-box</option>
+                  </select>
+                </div>
+                <div class="az-field">
+                  <label for="azbSubAccent">رنگ تاکیدی صفحه اشتراک</label>
+                  <div class="az-color-pick">
+                    <input type="color" id="azbSubAccentColor" value="#3DF5A7" aria-label="انتخابگر رنگ تاکیدی">
+                    <input type="text" id="azbSubAccent" dir="ltr" value="#3DF5A7">
+                  </div>
+                  <span class="az-helper">پیش‌فرض طراحی: سبز نعنایی <bdi dir="ltr">#3DF5A7</bdi>.</span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Route: #/settings/sections -->
+          <div class="azb-pane" data-bpane="sections">
+            <section class="az-subsec">
+              <div class="az-subsec-head"><h4>بخش‌های قابل نمایش در صفحه اشتراک</h4></div>
+              <div class="az-toggle-grid az-toggle-grid--compact">
+                <label class="az-switch-card"><span><b>کارت وضعیت حجم و زمان</b><small>نمایش حجم باقی‌مانده و روزهای مانده</small></span><input type="checkbox" id="azbShowGauges"><i></i></label>
+                <label class="az-switch-card"><span><b>جزئیات آماری</b><small>تاریخ انقضا، حجم کل و آخرین اتصال</small></span><input type="checkbox" id="azbShowStats"><i></i></label>
+                <label class="az-switch-card"><span><b>دکمه افزودن یک‌کلیک</b><small>اتصال مستقیم به برنامه منتخب</small></span><input type="checkbox" id="azbShowImport"><i></i></label>
+                <label class="az-switch-card"><span><b>کد QR درون صفحه</b><small>قابل بزرگ‌نمایی برای اسکن آسان</small></span><input type="checkbox" id="azbShowQr"><i></i></label>
+                <label class="az-switch-card"><span><b>فهرست فرمت‌ها و کانفیگ‌ها</b><small>بخش بازشو برای کپی تکی کانفیگ‌ها</small></span><input type="checkbox" id="azbShowConfigs"><i></i></label>
+                <label class="az-switch-card"><span><b>نمایش پینگ تست سلامت</b><small>در کنار هر کانفیگ</small></span><input type="checkbox" id="azbShowLatency"><i></i></label>
+                <label class="az-switch-card"><span><b>دکمه‌های پشتیبانی و کانال</b></span><input type="checkbox" id="azbShowSupport"><i></i></label>
+                <label class="az-switch-card"><span><b>مراحل نصب و لینک دانلود برنامه‌ها</b></span><input type="checkbox" id="azbShowApps"><i></i></label>
+              </div>
+            </section>
+
+            <section class="az-subsec">
+              <div class="az-subsec-head"><h4>اپلیکیشن‌های مجاز در صفحه اشتراک</h4></div>
+              <div class="az-inline-checks" id="azbAppsChecks">
+                <label class="az-check"><input type="checkbox" data-app="v2rayng" checked> v2rayNG</label>
+                <label class="az-check"><input type="checkbox" data-app="v2rayn" checked> v2rayN</label>
+                <label class="az-check"><input type="checkbox" data-app="hiddify" checked> Hiddify</label>
+                <label class="az-check"><input type="checkbox" data-app="mihomo" checked> Mihomo / Clash</label>
+                <label class="az-check"><input type="checkbox" data-app="singbox" checked> Sing-box</label>
+                <label class="az-check"><input type="checkbox" data-app="streisand" checked> Streisand</label>
+              </div>
+            </section>
+          </div>
+
+          <!-- Route: #/settings/security -->
+          <div class="azb-pane" data-bpane="security">
+            <section class="az-subsec">
+              <div class="az-subsec-head"><h4>تغییر رمز عبور پنل</h4></div>
+              <div class="az-form-grid">
+                <div class="az-field">
+                  <label for="azsCurPw">رمز فعلی</label>
+                  <input type="password" id="azsCurPw" dir="ltr" autocomplete="current-password">
+                </div>
+                <div class="az-field">
+                  <label for="azsNewPw">رمز جدید</label>
+                  <input type="password" id="azsNewPw" dir="ltr" autocomplete="new-password">
+                  <span class="az-helper">حداقل ۸ کاراکتر.</span>
+                </div>
+              </div>
+              <div><button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azsChangePwBtn">تغییر رمز عبور</button></div>
+            </section>
+
+            <section class="az-subsec">
+              <div class="az-subsec-head">
+                <div>
+                  <h4>توکن اشتراک مالک</h4>
+                  <small>با بازتولید توکن، لینک‌های اشتراک قبلی مالک بلافاصله از کار می‌افتند.</small>
+                </div>
+              </div>
+              <div><button type="button" class="az-btn az-btn--danger az-btn--sm" id="azsRotateTokBtn">بازتولید توکن مالک</button></div>
+            </section>
+
+            <section class="az-subsec">
+              <div class="az-subsec-head"><h4>پشتیبان‌گیری و بازیابی تنظیمات</h4></div>
+              <div class="az-inline-btns">
+                <a href="/az/api/backup" id="azsBackupBtn" class="az-btn az-btn--secondary az-btn--sm" download>دانلود بکاپ JSON</a>
+                <label class="az-btn az-btn--ghost az-btn--sm" style="cursor:pointer">
+                  <span>بازیابی از فایل بکاپ</span>
+                  <input type="file" id="azsRestoreFile" accept=".json,application/json" hidden>
+                </label>
+              </div>
+            </section>
+          </div>
         </div>
 
         <!-- ================= VIEW: HEALTH & LOGS ================= -->
         <div id="viewHealth" class="view-page">
-          <section class="az-card azh">
-            <div class="az-card-head">
-              <h2 class="az-card-title">سلامت و کیفیت سرویس</h2>
+          <section class="az-card" style="display:flex;flex-direction:column;gap:20px">
+            <div class="az-card-head" style="margin-bottom:0">
+              <div>
+                <h2 class="az-card-title">سلامت و کیفیت سرویس</h2>
+                <p class="az-card-sub" style="margin:4px 0 0">بررسی موتورها، گواهی TLS، DNS و منابع سرور.</p>
+              </div>
               <div class="az-head-btns">
-                <span class="az-live-pill" id="azhPill"><span class="az-dot idle"></span><span id="azhPillText">در حال بررسی…</span></span>
+                <span class="az-live-pill" id="azhPill"><span class="az-dot idle" aria-hidden="true"></span><span id="azhPillText">در حال بررسی…</span></span>
                 <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azhRestartBtn">ری‌استارت موتورها</button>
               </div>
             </div>
-            <p class="az-card-sub">موتورها، گواهی TLS، DNS، منابع سرور و تست واقعی هر کانفیگ با کلاینت واقعی.</p>
 
             <div class="azh-top">
               <div class="azh-score">
@@ -1264,7 +1267,12 @@
                 </svg>
                 <div class="azh-score-body">
                   <b id="azhScoreNum">—</b>
-                  <small>امتیاز کیفیت</small>
+                  <small>
+                    <span>امتیاز از ۱۰۰</span>
+                    <button type="button" class="az-tip" aria-label="توضیح امتیاز سلامت">؟
+                      <span class="az-tip-bubble">این عدد امتیاز سلامت کلی سرویس از ۱۰۰ است که بر اساس فعال بودن موتورها، گواهی TLS، هشدارها و نتیجه تست واقعی کانفیگ‌ها محاسبه می‌شود.</span>
+                    </button>
+                  </small>
                 </div>
               </div>
               <div class="azh-facts" id="azhFacts"></div>
@@ -1278,12 +1286,12 @@
           <section class="az-card">
             <div class="az-card-head">
               <h2 class="az-card-title">تست واقعی کانفیگ‌ها</h2>
-              <div class="azh-actions">
-                <button type="button" class="az-btn az-btn--soft az-btn--sm" id="azhRun">تست همه</button>
-                <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azhRefresh">به‌روزرسانی</button>
+              <div class="az-head-btns">
+                <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azhRun">تست همه</button>
+                <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azhRefresh">بروزرسانی</button>
               </div>
             </div>
-            <p class="az-card-sub">هر کانفیگ با یک کلاینت واقعی از همین سرور به پورت عمومی وصل می‌شود (sing-box و Xray برای XHTTP).</p>
+            <p class="az-card-sub">هر کانفیگ با کلاینت واقعی روی پورت عمومی سرور بررسی می‌شود.</p>
             <div class="azh-table-wrap">
               <table class="azh-table">
                 <thead>
@@ -1301,7 +1309,7 @@
             <div class="az-card-head">
               <h2 class="az-card-title">لاگ زنده موتورها</h2>
               <div class="az-head-btns">
-                <div class="az-seg az-seg--sm" id="azLogEngine">
+                <div class="az-seg" id="azLogEngine">
                   <button type="button" data-log="singbox" class="on">sing-box</button>
                   <button type="button" data-log="xray">xray</button>
                 </div>
@@ -1310,15 +1318,15 @@
             </div>
             <div class="az-term">
               <div class="az-term-bar">
-                <div class="az-term-dots"><i></i><i></i><i></i><span id="azLogTitle">sing-box.log</span></div>
+                <span class="az-term-title" id="azLogTitle" dir="ltr">sing-box.log</span>
                 <div class="az-term-tools">
-                  <div class="az-seg az-seg--sm" id="azLogLevel">
+                  <div class="az-seg" id="azLogLevel">
                     <button type="button" data-lvl="all" class="on">همه</button>
                     <button type="button" data-lvl="warn">هشدار</button>
                     <button type="button" data-lvl="err">خطا</button>
                   </div>
-                  <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogDownload" style="color:#cbd5e1;border-color:rgba(255,255,255,.14)">دانلود</button>
-                  <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogCopy" style="color:#cbd5e1;border-color:rgba(255,255,255,.14)">کپی</button>
+                  <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogDownload">دانلود</button>
+                  <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogCopy">کپی</button>
                 </div>
               </div>
               <pre class="az-logs" id="azLogBox" dir="ltr">برای نمایش لاگ کلیک کنید…</pre>
@@ -1326,94 +1334,184 @@
           </section>
         </div>
 
+        <!-- Sticky Unsaved Changes Bar -->
+        <div id="azDirtyBar" class="az-dirty-bar" role="status" aria-live="polite" hidden>
+          <span class="az-dirty-msg"><i aria-hidden="true"></i>تغییرات ذخیره نشده وجود دارد</span>
+          <div class="az-dirty-actions">
+            <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azDirtyDiscard">انصراف از تغییرات</button>
+            <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azDirtySave">ذخیره تغییرات</button>
+          </div>
+        </div>
+
       </main>
 
       <footer class="az-foot">
-        <span id="azFootBrand">AZ Panel</span>
-        <span class="az-foot-dot"></span>
-        <span id="azFootTagline">بدون محدودیت</span>
+        <div class="az-foot-meta">
+          <span id="azFootBrand">AZ Panel</span>
+          <span class="az-foot-dot" aria-hidden="true"></span>
+          <span id="azFootTagline">مدیریت حرفه‌ای و بدون محدودیت</span>
+        </div>
+        <span>تم تیره · فونت محلی</span>
       </footer>
     </div>
   </div>
 
-  <!-- Mobile bottom tab bar (6 spacious tabs; "بیشتر" opens full drawer) -->
-  <nav class="az-tabs" id="azTabs" aria-label="ناوبری موبایل">
-    <a href="#/home" class="az-tab active" data-page="home">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>
-      <span>خانه</span>
-    </a>
-    <a href="#/subs" class="az-tab" data-page="subs">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="m8.5 9.5 3.5 3.5 3.5-3.5"/><path d="M5 16v3h14v-3"/></svg>
-      <span>اشتراک</span>
-    </a>
-    <a href="#/nodes" class="az-tab" data-page="nodes">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="15" width="18" height="5" rx="1.5"/></svg>
-      <span>کانفیگ</span>
-    </a>
-    <a href="#/protocols" class="az-tab" data-page="protocols">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg>
-      <span>پروتکل</span>
-    </a>
-    <a href="#/users" class="az-tab" data-page="users">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c0-3 2.5-4.6 5.5-4.6s5.5 1.6 5.5 4.6"/></svg>
-      <span>کاربران</span>
-    </a>
-    <button type="button" class="az-tab" id="azMobMoreBtn" aria-label="منوی کامل">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>
-      <span>بیشتر</span>
-    </button>
-  </nav>
+  <!-- Create / Edit User Modal -->
+  <div id="userModal" class="az-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
+    <div class="az-modal az-modal--lg">
+      <div class="az-modal-head">
+        <h3 id="userModalTitle">کاربر جدید</h3>
+        <button type="button" class="btn-close-modal" id="userModalCloseBtn" aria-label="بستن">&times;</button>
+      </div>
+      <div class="az-modal-body">
+        <div class="az-modal-group">
+          <div class="az-modal-group-title">هویت</div>
+          <div class="az-form-grid">
+            <div class="az-field">
+              <label for="azuName">نام کاربر</label>
+              <input id="azuName" type="text" maxlength="48" autocomplete="off">
+              <span class="az-field-error" id="azuNameErr" hidden></span>
+            </div>
+            <div class="az-field">
+              <label for="azuNote">یادداشت <span class="opt">(اختیاری)</span></label>
+              <input id="azuNote" type="text" maxlength="120" autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <div class="az-modal-group">
+          <div class="az-modal-group-title">محدودیت‌ها</div>
+          <div class="az-form-grid">
+            <div class="az-field az-col-2">
+              <label for="azuQuota">حجم (گیگابایت) <span class="opt">(اختیاری)</span></label>
+              <input id="azuQuota" type="number" min="0" step="0.5" inputmode="decimal">
+              <span class="az-helper">خالی یا ۰ یعنی حجم نامحدود.</span>
+              <span class="az-field-error" id="azuQuotaErr" hidden></span>
+            </div>
+            <div class="az-field az-col-2">
+              <label>تاریخ انقضا (شمسی) <span class="opt">(اختیاری)</span></label>
+              <div class="azj-picker" id="azuExpiryPicker">
+                <select id="azjYear" aria-label="سال"></select>
+                <select id="azjMonth" aria-label="ماه"></select>
+                <select id="azjDay" aria-label="روز"></select>
+                <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azjClear">بدون انقضا</button>
+              </div>
+              <div class="azj-quick">
+                <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-addays="7"><bdi dir="ltr">+۷</bdi> روز</button>
+                <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-addays="30"><bdi dir="ltr">+۳۰</bdi> روز</button>
+                <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-addays="90"><bdi dir="ltr">+۹۰</bdi> روز</button>
+                <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-addays="365"><bdi dir="ltr">+۱</bdi> سال</button>
+              </div>
+              <div class="azj-preview" id="azjPreview"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="az-modal-group">
+          <div class="az-modal-group-title">شخصی‌سازی اشتراک</div>
+          <div class="az-form-grid">
+            <div class="az-field">
+              <label for="azuSubName">نام ساب اختصاصی <span class="opt">(اختیاری)</span></label>
+              <input id="azuSubName" type="text" maxlength="64" autocomplete="off">
+              <span class="az-helper">خالی یعنی استفاده از قالب عمومی پنل.</span>
+            </div>
+            <div class="az-field">
+              <label for="azuPrefix">پیشوند کانفیگ اختصاصی <span class="opt">(اختیاری)</span></label>
+              <input id="azuPrefix" type="text" maxlength="48" autocomplete="off">
+              <span class="az-helper">خالی یعنی استفاده از پیشوند پیش‌فرض.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="az-modal-foot">
+        <button type="button" id="azuCancelBtn" class="az-btn az-btn--ghost">انصراف</button>
+        <button type="button" id="azuCreateBtn" class="az-btn az-btn--primary">ساخت کاربر</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Details Drawer -->
+  <div id="userDrawer" class="az-drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="userDrawerTitle">
+    <div class="az-drawer">
+      <div class="az-drawer-head">
+        <h3 id="userDrawerTitle">جزئیات کاربر</h3>
+        <button type="button" class="btn-close-modal" id="userDrawerCloseBtn" aria-label="بستن">&times;</button>
+      </div>
+      <div class="az-drawer-body" id="userDrawerBody"></div>
+      <div class="az-drawer-foot" id="userDrawerFoot"></div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="az-modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
+    <div class="az-modal az-modal--sm">
+      <div class="az-modal-head">
+        <h3 id="confirmTitle">تأیید عملیات</h3>
+        <button type="button" class="btn-close-modal" id="confirmCloseBtn" aria-label="بستن">&times;</button>
+      </div>
+      <div class="az-modal-body">
+        <p id="confirmDesc" style="color:var(--text-muted);line-height:1.7"></p>
+      </div>
+      <div class="az-modal-foot">
+        <button type="button" class="az-btn az-btn--ghost" id="confirmCancelBtn">انصراف</button>
+        <button type="button" class="az-btn az-btn--danger" id="confirmOkBtn">تأیید</button>
+      </div>
+    </div>
+  </div>
 
   <!-- QR modal -->
-  <div id="qrModal" class="cinema-modal-backdrop">
-    <div class="cinema-modal-box">
+  <div id="qrModal" class="cinema-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="cinema-modal-box az-modal--sm">
       <div class="modal-top">
         <h3 id="qrModalTitle">اسکن کد QR</h3>
-        <button type="button" class="btn-close-modal" id="qrCloseBtn">&times;</button>
+        <button type="button" class="btn-close-modal" id="qrCloseBtn" aria-label="بستن">&times;</button>
       </div>
       <div class="modal-center">
         <div id="qrcodeWrapper"></div>
-        <p class="qr-notice">در v2rayN، v2rayNG، Hiddify یا Streisand اسکن کن (تولید آفلاین و امن).</p>
+        <p class="qr-notice">تولید آفلاین و محلی — قابل اسکن در v2rayNG، Hiddify، Clash و Sing-box.</p>
       </div>
     </div>
   </div>
 
   <!-- Rename Node Modal -->
-  <div id="renameNodeModal" class="cinema-modal-backdrop">
-    <div class="cinema-modal-box">
+  <div id="renameNodeModal" class="cinema-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rnModalTitle">
+    <div class="cinema-modal-box az-modal--sm">
       <div class="modal-top">
-        <h3>تغییر نام کانفیگ</h3>
-        <button type="button" class="btn-close-modal" id="rnCloseBtn">&times;</button>
+        <h3 id="rnModalTitle">تغییر نام کانفیگ</h3>
+        <button type="button" class="btn-close-modal" id="rnCloseBtn" aria-label="بستن">&times;</button>
       </div>
-      <div style="display:flex;flex-direction:column;gap:12px">
-        <div class="az-remark-preview" style="margin-top:0"><span>کلید کانفیگ:</span><b id="rnNodeKey" dir="ltr">—</b></div>
+      <div class="az-modal-body">
+        <div class="az-remark-preview"><span>کلید کانفیگ:</span><bdi dir="ltr"><b id="rnNodeKey">—</b></bdi></div>
         <div class="az-field">
-          <label>نام نمایشی سفارشی (خالی = بازگشت به نام پیش‌فرض)</label>
-          <input type="text" id="rnNameInput" maxlength="64" placeholder="مثلاً 🚀 همراه اول پرسرعت">
+          <label for="rnNameInput">نام نمایشی سفارشی <span class="opt">(اختیاری)</span></label>
+          <input type="text" id="rnNameInput" maxlength="64">
+          <span class="az-helper">خالی گذاشتن این فیلد نام پیش‌فرض را برمی‌گرداند.</span>
         </div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
-          <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="rnResetBtn">نام پیش‌فرض</button>
-          <button type="button" class="az-btn az-btn--primary az-btn--sm" id="rnSaveBtn">ذخیره نام</button>
-        </div>
+      </div>
+      <div class="az-modal-foot">
+        <button type="button" class="az-btn az-btn--ghost" id="rnResetBtn">نام پیش‌فرض</button>
+        <button type="button" class="az-btn az-btn--primary" id="rnSaveBtn">ذخیره نام</button>
       </div>
     </div>
   </div>
 
   <!-- Node Detail / JSON Modal -->
-  <div id="nodeDetailModal" class="cinema-modal-backdrop">
+  <div id="nodeDetailModal" class="cinema-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nodeDetailTitle">
     <div class="cinema-modal-box az-modal-wide">
       <div class="modal-top">
         <h3 id="nodeDetailTitle">جزئیات کانفیگ</h3>
-        <button type="button" class="btn-close-modal" id="nodeDetailCloseBtn">&times;</button>
+        <button type="button" class="btn-close-modal" id="nodeDetailCloseBtn" aria-label="بستن">&times;</button>
       </div>
-      <div class="az-subtabs" id="ndTabs" style="margin-bottom:10px">
-        <button type="button" class="az-subtab on" data-nd="uri">URI</button>
-        <button type="button" class="az-subtab" data-nd="singbox">Sing-box JSON</button>
-        <button type="button" class="az-subtab" data-nd="clash">Clash</button>
+      <div class="az-modal-body">
+        <div class="az-subtabs" id="ndTabs" style="margin-bottom:0">
+          <button type="button" class="az-subtab on" data-nd="uri">URI</button>
+          <button type="button" class="az-subtab" data-nd="singbox">Sing-box JSON</button>
+          <button type="button" class="az-subtab" data-nd="clash">Clash</button>
+        </div>
+        <pre class="az-logs az-logs--detail" id="nodeDetailCode" dir="ltr"></pre>
       </div>
-      <pre class="az-logs az-logs--detail" id="nodeDetailCode" dir="ltr"></pre>
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
-        <button type="button" class="az-btn az-btn--primary az-btn--sm" id="nodeDetailCopy">کپی محتوا</button>
+      <div class="az-modal-foot">
+        <button type="button" class="az-btn az-btn--primary" id="nodeDetailCopy">کپی محتوا</button>
       </div>
     </div>
   </div>
@@ -1422,28 +1520,21 @@
   <div id="azCmdBackdrop" class="az-cmd-backdrop" role="dialog" aria-modal="true" aria-label="جستجوی سریع">
     <div class="az-cmd">
       <div class="az-cmd-search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="text" class="az-cmd-input" id="azCmdInput" placeholder="جستجو در صفحه‌ها و کارها…" autocomplete="off" spellcheck="false" />
-        <span class="az-cmd-esc">ESC</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" class="az-cmd-input" id="azCmdInput" placeholder="جستجو در صفحه‌ها و کارها…" autocomplete="off" spellcheck="false" aria-label="جستجو در صفحه‌ها و کارها">
+        <span class="az-cmd-esc" dir="ltr">ESC</span>
       </div>
       <div class="az-cmd-list" id="azCmdList"></div>
       <div class="az-cmd-foot">
-        <span><span class="az-cmd-kbd">↑↓</span>جابجایی</span>
-        <span><span class="az-cmd-kbd">↵</span>انتخاب</span>
-        <span><span class="az-cmd-kbd">ESC</span>بستن</span>
+        <span><span class="az-cmd-kbd">↑↓</span> جابجایی</span>
+        <span><span class="az-cmd-kbd">↵</span> انتخاب</span>
+        <span><span class="az-cmd-kbd" dir="ltr">ESC</span> بستن</span>
       </div>
     </div>
   </div>
 
-  <!-- Floating Unsaved Changes Bar -->
-  <div id="azDirtyBar" class="az-dirty-bar" role="status" aria-live="polite">
-    <span class="az-dirty-msg"><i></i>تغییرات ذخیره نشده</span>
-    <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azDirtyDiscard">بازگردانی</button>
-    <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azDirtySave">ذخیره و اعمال</button>
-  </div>
-
   <div id="bkToast" class="cinema-toast" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="/az-assets/app.js?v=2.2.0-ui3"></script>
+  <script src="/az-assets/app.js?v=3.0.0"></script>
 </body>
 </html>
