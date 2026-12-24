@@ -2,6 +2,25 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [Unreleased]
+
+> Prepared release notes only — no release or version tag has been published yet.
+
+### Redesign & Visual System
+- **Complete dark-only black, mint & violet redesign** — unified `:root` CSS tokens (`#08080A` base, `#111114` / `#18181D` flat surfaces with 1px `#26262D` borders, `#3DF5A7` mint primary accent with black ink, `#8B7CFF` violet secondary accent, `#FF5C72` danger only). Removed the light theme, its toggle, unused CSS, navy backgrounds, cyan-to-blue gradients, and decorative glows.
+- **Self-hosted typography (zero external CDNs)** — bundled `Vazirmatn` (variable Persian) and `Inter` (Latin/numerals) WOFF2 fonts under `assets/fonts/`, served via a strict regex-validated route (`/az-assets/fonts/:file`). Fixed `letter-spacing` on Persian badges, enforced tabular numerals, isolated LTR strings with `<bdi dir="ltr">`, and replaced broken `∞` glyphs with crisp `Inter` symbols.
+- **Full-width RTL app shell** — fixed the wide-screen empty gap by removing `--shell-max: 1460px` so header, content, and footer fill the remaining viewport width cleanly across 390, 768, 1366, 1920, and 2560px. Collapsible 260px → 72px icon rail with non-truncated tagline and `< 900px` drawer.
+- **Full-width Users table, modal & drawer** — replaced the multi-column card grid with full-width 72px sortable rows (sticky header, mobile stacked layout below 900px), compact KPI summary row, grouped export/backup dropdown menu, bulk action bar, viewport-aware `position: fixed` row action menus (flip upward cleanly on bottom rows), quick renew (`+۳۰ روز`, `+۱۰ GB`, `+۵۰ GB`), confirmation dialogs before delete/block/reset/rotate, create/edit modal with sticky header/footer, single scroll body, focus trap, inline validation, and unsaved-changes guard, plus a user details drawer.
+- **Sidebar Settings accordion & dedicated sub-routes** — moved Settings tabs (`برند و متن`, `نام‌گذاری`, `چیدمان`, `بخش‌ها`, `امنیت و بکاپ`) into an animated collapsible sidebar group with persisted state, collapsed flyout menu, sticky unsaved-changes save bar, and confirmation on reset. Removed the in-page settings tab bar and preview iframe.
+- **Rebuilt mobile-first Subscription page (`/u/:token`)** — dark-only centered 1000px layout following a clear 9-step order (header, announcement, horizontal quota/expiry bars or compact unlimited `∞` card, OS auto-detect + override & app picker with primary «افزودن به برنامه», full-width 3-step horizontal guide on desktop, tap-to-enlarge QR, collapsible other formats & individual configs, collapsible FAQ, and footer with support/channel/refresh/offline banner). Full-width renewal card when expired/exhausted.
+- **Home Needs Attention & Health clarity** — added «نیازمند توجه» panel on Home (expiring soon, >80% usage, exhausted, expired, blocked) with quick `+۳۰ روز` renew, mint/violet 24h traffic chart, explicit tooltip explaining the Health score out of 100, and removed all example placeholders across non-search fields.
+- **Refreshed real screenshots & brand assets** — regenerated `banner.svg`, `banner.png`, `social-preview.png`, `showcase.png`, `architecture.png`, and 12 real demo-data screenshots (`assets/screenshots/*`); removed obsolete `home-light.png`, `home-dark.png`, and `branding.png`.
+
+### Notes & Backend Constraints
+- No backend APIs, DB schema, traffic accounting, auth, subscription URLs, or client export formats were changed or broken.
+- In-app self-update menu and per-user CSV/JSON import endpoint were skipped because no supporting backend endpoints exist.
+- User details drawer notes explicitly that per-user daily usage history is not stored in `users.json` (only aggregate upload/download totals exist).
+
 ## [2.2.0] — 2026-12-23
 
 ### Bug Fixes & Engine Stability
