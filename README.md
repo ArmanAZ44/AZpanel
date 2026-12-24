@@ -8,7 +8,7 @@
 
 *One port. Many paths. Zero compromise. A self-contained proxy multiplexer and Persian-first management panel with zero external database.*
 
-[![Version](https://img.shields.io/badge/release-v2.2.0-5b8dd6?style=flat-square&logo=github&logoColor=white)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
+[![Version](https://img.shields.io/badge/release-v3.0.0-3DF5A7?style=flat-square&logo=github&logoColor=08080A)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
 [![CI](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%E2%89%A518-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Express](https://img.shields.io/badge/express-5.x-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com)
@@ -127,7 +127,7 @@ flowchart LR
 - [🖥️ اجرای مستقیم با Node.js](#fa-node)
 - [🚂 استقرار در Railway](#fa-railway)
 - [☁️ استقرار در Replit](#fa-replit)
-- [🧪 تاریخچه تغییرات (v2.2.0)](./CHANGELOG.md)
+- [🧪 تاریخچه تغییرات (v3.0.0)](./CHANGELOG.md)
 - [🛡️ سیاست امنیتی](./SECURITY.md)
 - [💬 کانال تلگرام ArmanAZPC](https://t.me/ArmanAZPC)
 

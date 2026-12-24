@@ -1,6 +1,6 @@
 {
   "name": "az-panel",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "description": "AZ Panel — single-port multi-protocol proxy multiplexer (sing-box 1.14 + Xray-core 26) with a Persian-first web panel, Reality Mesh ×4, XHTTP-TLS, multi-user quota & Jalali expiry.",
   "main": "index.js",
   "scripts": {

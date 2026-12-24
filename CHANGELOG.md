@@ -2,9 +2,7 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
-## [Unreleased]
-
-> Prepared release notes only — no release or version tag has been published yet.
+## [3.0.0] — 2026-12-24
 
 ### Redesign & Visual System
 - **Complete dark-only black, mint & violet redesign** — unified `:root` CSS tokens (`#08080A` base, `#111114` / `#18181D` flat surfaces with 1px `#26262D` borders, `#3DF5A7` mint primary accent with black ink, `#8B7CFF` violet secondary accent, `#FF5C72` danger only). Removed the light theme, its toggle, unused CSS, navy backgrounds, cyan-to-blue gradients, and decorative glows.
