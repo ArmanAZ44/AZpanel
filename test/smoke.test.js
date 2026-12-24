@@ -543,3 +543,222 @@ test('XrayEngine.reload and SingBoxEngine.reload skip restart when config is unc
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('bkParseExpiry validates Jalali and Gregorian dates strictly without rollover', () => {
+  assert.equal(az.bkParseExpiry(''), 0);
+  assert.equal(az.bkParseExpiry('1405/12/30'), 0);
+  assert.equal(az.bkParseExpiry('1405/07/31'), 0);
+  assert.equal(az.bkParseExpiry('1405-07-31'), 0);
+  assert.equal(az.bkParseExpiry('2026-02-30'), 0);
+  assert.equal(az.bkParseExpiry('2026/02/30'), 0);
+  assert.equal(az.bkParseExpiry('not-a-date'), 0);
+
+  const jValid = az.bkParseExpiry('۱۴۰۵/۰۶/۳۱');
+  assert.ok(jValid > 0);
+  assert.equal(new Date(jValid).getUTCHours(), 23);
+  assert.equal(new Date(jValid).getUTCMinutes(), 59);
+
+  const jDash = az.bkParseExpiry('1403-12-30');
+  assert.ok(jDash > 0);
+  assert.equal(az.bkJalaliDate(jDash), '۱۴۰۳/۱۲/۳۰');
+
+  const gValid = az.bkParseExpiry('2026-12-31');
+  assert.equal(new Date(gValid).toISOString(), '2026-12-31T23:59:59.999Z');
+
+  const isoValid = az.bkParseExpiry('2027-01-15T12:30:00Z');
+  assert.equal(new Date(isoValid).toISOString(), '2027-01-15T12:30:00.000Z');
+});
+
+test('SingBoxEngine and XrayEngine emit per-user accounting config compatible with 1.11 and 1.14', () => {
+  const dir = tmpDataDir('az-meter-');
+  try {
+    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+    cfg.domain = 'panel.example.com';
+    cfg.publicPort = 26138;
+    cfg.paths = {
+      dataDir: dir,
+      certPath: path.join(dir, 'cert.pem'),
+      keyPath: path.join(dir, 'key.pem'),
+      singboxBin: path.join(dir, 'missing-sing-box'),
+      xrayBin: path.join(dir, 'missing-xray'),
+      xrayConfig: path.join(dir, 'xray.json')
+    };
+    az.BkSettings.init(dir, cfg);
+    az.BkUsers.init(dir);
+    const ownerUuid = '11111111-2222-4333-8444-555555555555';
+    const owner = az.BkUsers.ensureOwner(ownerUuid);
+    const u1 = az.BkUsers.create({ name: 'Alice', quotaGB: 10 });
+    const stateManager = {
+      state: {
+        uuid: ownerUuid,
+        realityPublicKey: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ',
+        realityPrivateKey: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ',
+        realityShortIds: ['a1b2c3d4', 'b2c3d4e5', 'c3d4e5f6', 'd4e5f607'],
+        realityShortId: 'a1b2c3d4'
+      },
+      save() {}
+    };
+
+    const sb = new az.SingBoxEngine(cfg, stateManager, {
+      vlessWs: 35101, vmessWs: 35102, trojanWs: 35103, vlessGrpc: 35104, reality: 35105, clashApi: 35110
+    });
+    const sbCfg = sb.buildJsonConfig();
+    assert.equal(sbCfg.experimental.clash_api.external_controller, '127.0.0.1:35110');
+    assert.ok(sbCfg.outbounds.some((o) => o.type === 'direct' && o.tag === 'u:' + owner.uid));
+    assert.ok(sbCfg.outbounds.some((o) => o.type === 'direct' && o.tag === 'u:' + u1.uid));
+    assert.ok(sbCfg.route.rules.some((r) => Array.isArray(r.auth_user) && r.auth_user[0] === 'u_' + u1.uid && r.outbound === 'u:' + u1.uid));
+    assert.ok(sbCfg.inbounds.find((ib) => ib.tag === 'vless-reality-in').users.some((u) => u.name === 'u_' + u1.uid));
+
+    const c11 = az.bkMigrateSingBoxConfig(JSON.parse(JSON.stringify(sbCfg)), '1.11.15');
+    const rule11 = c11.route.rules.find((r) => r.outbound === 'u:' + u1.uid);
+    assert.equal(rule11.action, undefined);
+
+    const c14 = az.bkMigrateSingBoxConfig(JSON.parse(JSON.stringify(sbCfg)), '1.14.4');
+    assert.equal(c14.route.rules[0].action, 'sniff');
+    const rule14 = c14.route.rules.find((r) => r.outbound === 'u:' + u1.uid);
+    assert.equal(rule14.action, 'route');
+
+    const xr = new az.XrayEngine(cfg, stateManager, { xhttp: 35120, xrayApi: 35121 });
+    const xrCfg = xr.buildConfig();
+    assert.equal(xrCfg.api.listen, '127.0.0.1:35121');
+    assert.deepEqual(xrCfg.api.services, ['StatsService']);
+    assert.equal(xrCfg.policy.levels['0'].statsUserUplink, true);
+    assert.equal(xrCfg.policy.levels['0'].statsUserDownlink, true);
+    assert.ok(xrCfg.inbounds[0].settings.clients.some((c) => c.email === 'u_' + u1.uid));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Users API supports Persian digits, durationDays, atomic bulk actions, import, and unlimited headers', async () => {
+  const dir = tmpDataDir('az-users-api-');
+  const prevPw = process.env.PANEL_PASSWORD;
+  process.env.PANEL_PASSWORD = 'UnitTestPassword123!';
+  let server = null;
+  try {
+    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+    cfg.publicPort = 0;
+    cfg.panelPath = 'az';
+    cfg.allowLocalHostLinks = true;
+    cfg.xhttpPort = 49999;
+    cfg.paths = {
+      dataDir: dir,
+      stateFile: path.join(dir, 'state.json'),
+      certDir: path.join(dir, 'cert'),
+      certPath: path.join(dir, 'cert', 'cert.pem'),
+      keyPath: path.join(dir, 'cert', 'key.pem'),
+      singboxLog: path.join(dir, 'sing-box.log'),
+      xrayLog: path.join(dir, 'xray.log')
+    };
+
+    az.BkTraffic.init(dir);
+    az.BkSettings.init(dir, cfg);
+    az.BkUsers.init(dir);
+    const ownerUuid = '11111111-2222-4333-8444-555555555555';
+    const owner = az.BkUsers.ensureOwner(ownerUuid);
+    const stateManager = {
+      paths: cfg.paths,
+      state: {
+        uuid: ownerUuid,
+        realityPublicKey: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ',
+        realityPrivateKey: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ',
+        realityShortIds: ['a1b2c3d4', 'b2c3d4e5', 'c3d4e5f6', 'd4e5f607'],
+        realityShortId: 'a1b2c3d4',
+        publicHost: '127.0.0.1'
+      },
+      save() {},
+      setLinks() {}
+    };
+
+    const panel = az.createHttpPanel(cfg, stateManager, () => ({ singbox: true, xray: true, argo: false }), () => '127.0.0.1');
+    server = panel.server;
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = server.address().port;
+
+    const login = await httpRequest(port, 'POST', '/az/login', {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'password=' + encodeURIComponent('UnitTestPassword123!')
+    });
+    const cookie = (login.headers['set-cookie'] || [])[0].split(';')[0];
+    const jh = { Cookie: cookie, 'X-BK-Req': '1', 'Content-Type': 'application/json' };
+
+    // Unlimited owner Subscription-Userinfo sends total=0; expire=0
+    const subOwner = await httpRequest(port, 'GET', '/sub/' + owner.token);
+    assert.equal(subOwner.status, 200);
+    assert.equal(subOwner.headers['subscription-userinfo'], 'upload=0; download=0; total=0; expire=0');
+
+    // Create with Persian digits quotaGb and durationDays
+    const c1 = JSON.parse((await httpRequest(port, 'POST', '/az/api/users/create', {
+      headers: jh,
+      body: JSON.stringify({ name: 'Sara', quotaGb: '۱۲.۵', durationDays: 5 })
+    })).body);
+    assert.equal(c1.ok, true);
+    assert.equal(c1.user.quotaGb, 12.5);
+    assert.equal(c1.user.status, 'soon');
+    assert.equal(c1.user.daysLeft, 5);
+    assert.ok(c1.user.hoursLeft > 100);
+
+    const c2 = JSON.parse((await httpRequest(port, 'POST', '/az/api/users/create', {
+      headers: jh,
+      body: JSON.stringify({ name: 'Reza', quotaGb: 20 })
+    })).body);
+    assert.equal(c2.ok, true);
+
+    // Simulate usage to verify lowQuota status and totals
+    az.BkUsers.addUsage(c2.user.uid, 2 * az.BkUsers.GIB, 15 * az.BkUsers.GIB);
+    const listRes = JSON.parse((await httpRequest(port, 'GET', '/az/api/users', { headers: { Cookie: cookie } })).body);
+    assert.equal(listRes.ok, true);
+    assert.ok(listRes.metering);
+    const reza = listRes.users.find((u) => u.id === c2.user.id);
+    assert.equal(reza.status, 'lowQuota');
+    assert.equal(listRes.totals.lowQuota, 1);
+    assert.equal(listRes.totals.soon, 1);
+
+    // Atomic bulk addQuota / extendDays / disable / delete (owner protected)
+    const bq = JSON.parse((await httpRequest(port, 'POST', '/az/api/users/bulk', {
+      headers: jh,
+      body: JSON.stringify({ action: 'addQuota', ids: [c1.user.id, c2.user.id], value: 10 })
+    })).body);
+    assert.equal(bq.affected, 2);
+    assert.equal(az.BkUsers.get(c1.user.id).quotaBytes, Math.round(22.5 * az.BkUsers.GIB));
+
+    const bdis = JSON.parse((await httpRequest(port, 'POST', '/az/api/users/bulk', {
+      headers: jh,
+      body: JSON.stringify({ action: 'disable', ids: [owner.id, c1.user.id] })
+    })).body);
+    assert.equal(bdis.affected, 1);
+    assert.equal(bdis.skipped, 1);
+    assert.equal(az.BkUsers.get(owner.id).enabled, true);
+    assert.equal(az.BkUsers.get(c1.user.id).enabled, false);
+
+    // Import skip & merge
+    const imp = JSON.parse((await httpRequest(port, 'POST', '/az/api/users/import', {
+      headers: jh,
+      body: JSON.stringify({
+        mode: 'merge',
+        users: [
+          { uuid: c2.user.uuid, name: 'RezaUpdated', quotaGb: 40 },
+          { name: 'Nima', quotaGb: 15, expiresAtJalali: '1408/06/31' }
+        ]
+      })
+    })).body);
+    assert.equal(imp.added, 1);
+    assert.equal(imp.updated, 1);
+    assert.equal(az.BkUsers.get(c2.user.id).name, 'RezaUpdated');
+
+    // Bulk delete ignores owner
+    const bdel = JSON.parse((await httpRequest(port, 'POST', '/az/api/users/bulk', {
+      headers: jh,
+      body: JSON.stringify({ action: 'delete', ids: [owner.id, c1.user.id] })
+    })).body);
+    assert.equal(bdel.affected, 1);
+    assert.equal(bdel.skipped, 1);
+    assert.ok(az.BkUsers.get(owner.id));
+    assert.equal(az.BkUsers.get(c1.user.id), null);
+  } finally {
+    if (server) await new Promise((resolve) => server.close(resolve));
+    if (prevPw === undefined) delete process.env.PANEL_PASSWORD;
+    else process.env.PANEL_PASSWORD = prevPw;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
