@@ -3207,3 +3207,247 @@ window.BkJalaliPicker = function (opts) {
   })();
   load();
 })();
+
+// --- Updates Modal (Panel self-update + sing-box / Xray-core updates) ---
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var btn = $('azUpdatesBtn');
+  var modal = $('updatesModal');
+  if (!btn || !modal) return;
+  var dot = $('azUpdatesDot');
+  var body = $('updatesModalBody');
+  var lastMeta = $('updatesLastMeta');
+  var checkBtn = $('updatesCheckBtn');
+  var closeBtn = $('updatesCloseBtn');
+  var cancelBtn = $('updatesDoneBtn');
+  var API = API_ROOT + '/api/updates';
+  var pollTimer = null;
+  var lastData = null;
+  var lastFocus = null;
+  var wasRestarting = false;
+
+  function fmtTime(ts) {
+    if (!ts) return 'بررسی نشده';
+    try { return new Date(ts).toLocaleString('fa-IR', { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' }); }
+    catch (_) { return '—'; }
+  }
+
+  function renderCoreCard(c) {
+    var hasUpd = !!c.updateAvailable;
+    var badge = !c.exists
+      ? '<span class="az-badge">نصب نشده</span>'
+      : (hasUpd
+        ? '<span class="az-badge ok"><span class="az-dot ok" aria-hidden="true"></span>نسخه جدید موجود</span>'
+        : '<span class="az-badge"><span class="az-dot idle" aria-hidden="true"></span>به‌روز</span>');
+    var instVer = c.installed ? ('v' + escapeHtml(c.installed)) : '—';
+    var latVer = c.latestStable ? ('v' + escapeHtml(c.latestStable)) : '—';
+    var dis = lastData && lastData.busy ? ' disabled' : '';
+    return '<div class="az-upd-card">' +
+      '<div class="az-upd-card-top">' +
+        '<div class="az-upd-info"><b><bdi dir="ltr">' + escapeHtml(c.label) + '</bdi></b><small>' + escapeHtml(c.desc || '') + '</small></div>' +
+        badge +
+      '</div>' +
+      '<div class="az-upd-vers">' +
+        '<span>فعلی: <code dir="ltr">' + instVer + '</code></span>' +
+        '<span>آخرین پایدار: <code dir="ltr">' + latVer + '</code></span>' +
+      '</div>' +
+      '<div class="az-upd-actions">' +
+        (hasUpd && c.latestStable
+          ? '<button type="button" class="az-btn az-btn--secondary az-btn--sm" data-upd-core="' + escapeHtml(c.id) + '" data-upd-ver="' + escapeHtml(c.latestStable) + '"' + dis + '>بروزرسانی هسته</button>'
+          : '') +
+        (c.latestNotesUrl
+          ? '<a class="az-btn az-btn--ghost az-btn--sm" href="' + escapeHtml(c.latestNotesUrl) + '" target="_blank" rel="noopener">تغییرات در GitHub</a>'
+          : '') +
+      '</div>' +
+    '</div>';
+  }
+
+  function render(d) {
+    lastData = d;
+    if (dot) dot.hidden = !d.hasUpdate;
+    if (lastMeta) lastMeta.textContent = 'آخرین بررسی: ' + fmtTime(d.lastCheckAt);
+    var p = d.panel || {};
+    var prog = p.progress || {};
+    var busyAll = !!d.busy;
+
+    var pBadge = p.updateAvailable
+      ? '<span class="az-badge ok"><span class="az-dot ok" aria-hidden="true"></span>نسخه جدید موجود</span>'
+      : '<span class="az-badge"><span class="az-dot idle" aria-hidden="true"></span>به‌روز</span>';
+
+    var panelStatusHtml = '';
+    if (prog.active || (prog.step && prog.step !== 'idle' && prog.step !== 'done' && prog.step !== 'failed')) {
+      panelStatusHtml = '<div class="az-upd-progress"><span>' + escapeHtml(prog.message || 'در حال انجام عملیات…') + '</span></div>';
+    } else if (prog.step === 'failed' && prog.error) {
+      panelStatusHtml = '<div class="az-upd-msg bad">' + escapeHtml(prog.error) + '</div>';
+    } else if (p.lastResult && p.lastResult.message) {
+      panelStatusHtml = '<div class="az-upd-msg ' + (p.lastResult.ok ? 'ok' : 'bad') + '">' + escapeHtml(p.lastResult.message) + '</div>';
+    }
+    if (d.lastCheckError) {
+      panelStatusHtml += '<div class="az-upd-msg bad">' + escapeHtml(d.lastCheckError) + '</div>';
+    }
+
+    var canInstallPanel = !!(p.updateAvailable && p.hasAsset);
+    var noAssetNote = (p.updateAvailable && !p.hasAsset)
+      ? '<div class="az-upd-msg">نسخه جدید شناسایی شد، اما آرشیو نصبی رسمی (<bdi dir="ltr">.tar.gz + .sha256</bdi>) در آن ریلیز پیدا نشد.</div>'
+      : '';
+
+    var coreProg = (d.coresProgress && d.coresProgress.active)
+      ? '<div class="az-upd-progress"><span><bdi dir="ltr">' + escapeHtml(d.coresProgress.core || '') + '</bdi>: ' + escapeHtml(d.coresProgress.message || 'در حال بروزرسانی…') + '</span></div>'
+      : (d.coresProgress && d.coresProgress.step === 'failed' && d.coresProgress.error
+        ? '<div class="az-upd-msg bad">' + escapeHtml(d.coresProgress.error) + '</div>'
+        : (d.coresProgress && d.coresProgress.step === 'done' && d.coresProgress.message
+          ? '<div class="az-upd-msg ok">' + escapeHtml(d.coresProgress.message) + '</div>'
+          : ''));
+
+    body.innerHTML =
+      '<div class="az-upd-section">' +
+        '<div class="az-upd-section-title">پنل مدیریت</div>' +
+        '<div class="az-upd-card">' +
+          '<div class="az-upd-card-top">' +
+            '<div class="az-upd-info"><b>AZ Panel</b><small>دانلود از GitHub Releases با بررسی SHA-256، بکاپ خودکار و بازگشت در صورت خطا</small></div>' +
+            pBadge +
+          '</div>' +
+          '<div class="az-upd-vers">' +
+            '<span>فعلی: <code dir="ltr">v' + escapeHtml(p.installed || '—') + '</code></span>' +
+            '<span>آخرین پایدار: <code dir="ltr">' + (p.latest ? ('v' + escapeHtml(p.latest)) : '—') + '</code></span>' +
+          '</div>' +
+          panelStatusHtml +
+          noAssetNote +
+          '<label class="az-switch-card">' +
+            '<span><b>بروزرسانی خودکار پنل</b><small>هر ۶ ساعت نسخه‌های پایدار را بررسی و پس از تأیید SHA-256 نصب و ری‌استارت می‌کند</small></span>' +
+            '<input type="checkbox" id="updatesPanelAuto"' + (p.autoUpdate ? ' checked' : '') + (busyAll ? ' disabled' : '') + '><i></i>' +
+          '</label>' +
+          '<div class="az-upd-actions">' +
+            (canInstallPanel
+              ? '<button type="button" class="az-btn az-btn--primary az-btn--sm" id="updatesInstallPanelBtn"' + (busyAll ? ' disabled' : '') + '>دانلود و نصب <bdi dir="ltr">v' + escapeHtml(p.latest) + '</bdi></button>'
+              : '') +
+            (p.notesUrl
+              ? '<a class="az-btn az-btn--ghost az-btn--sm" href="' + escapeHtml(p.notesUrl) + '" target="_blank" rel="noopener">تغییرات در GitHub</a>'
+              : '') +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="az-upd-section">' +
+        '<div class="az-upd-section-title">هسته‌های پروکسی</div>' +
+        coreProg +
+        (d.cores || []).map(renderCoreCard).join('') +
+      '</div>';
+
+    if (busyAll || (prog && prog.active)) startPoll();
+    else stopPoll();
+  }
+
+  async function loadStatus() {
+    try {
+      var d = await bkFetchJson(API);
+      if (d && d.ok) {
+        if (wasRestarting) {
+          wasRestarting = false;
+          showToast('پنل با موفقیت راه‌اندازی مجدد شد', 'ok');
+          setTimeout(function () { location.reload(); }, 900);
+          return;
+        }
+        render(d);
+      }
+    } catch (_) {
+      if (wasRestarting && modal.classList.contains('open')) {
+        body.innerHTML = '<div class="az-upd-progress"><span>در حال راه‌اندازی مجدد پنل و برقراری اتصال…</span></div>';
+      }
+    }
+  }
+
+  function startPoll() {
+    if (pollTimer) return;
+    pollTimer = setInterval(loadStatus, 1400);
+  }
+  function stopPoll() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  }
+
+  function openModal() {
+    lastFocus = document.activeElement;
+    modal.classList.add('open');
+    loadStatus();
+    setTimeout(function () { closeBtn?.focus(); }, 20);
+  }
+  function closeModal() {
+    modal.classList.remove('open');
+    if (!wasRestarting) stopPoll();
+    if (lastFocus && typeof lastFocus.focus === 'function') { try { lastFocus.focus(); } catch (_) {} }
+  }
+
+  btn.addEventListener('click', openModal);
+  closeBtn?.addEventListener('click', closeModal);
+  cancelBtn?.addEventListener('click', closeModal);
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+  modal.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeModal(); return; }
+    azTrapFocus(modal, e);
+  });
+
+  checkBtn?.addEventListener('click', async function () {
+    checkBtn.disabled = true; checkBtn.classList.add('is-loading');
+    try {
+      var d = await bkFetchJson(API + '/check', { method: 'POST', body: {} });
+      if (d && d.ok) {
+        render(d);
+        showToast(d.hasUpdate ? 'نسخه جدید یافت شد' : 'پنل و هسته‌ها به‌روز هستند', d.hasUpdate ? 'ok' : 'info');
+      }
+    } catch (err) {
+      showToast(err.message || 'بررسی بروزرسانی ناموفق بود', 'bad');
+    }
+    checkBtn.disabled = false; checkBtn.classList.remove('is-loading');
+  });
+
+  body?.addEventListener('change', async function (e) {
+    if (e.target && e.target.id === 'updatesPanelAuto') {
+      var on = !!e.target.checked;
+      try {
+        var d = await bkFetchJson(API + '/panel/settings', { method: 'POST', body: { autoUpdate: on } });
+        if (d && d.ok) showToast(on ? 'بروزرسانی خودکار پنل فعال شد' : 'بروزرسانی خودکار پنل غیرفعال شد', 'ok');
+      } catch (err) {
+        e.target.checked = !on;
+        showToast(err.message || 'ذخیره تنظیمات ناموفق بود', 'bad');
+      }
+    }
+  });
+
+  body?.addEventListener('click', async function (e) {
+    var pb = e.target.closest('#updatesInstallPanelBtn');
+    if (pb) {
+      var ver = lastData && lastData.panel ? lastData.panel.latest : '';
+      if (!(await azConfirm({ title: 'بروزرسانی پنل به نسخه v' + ver, message: 'نسخه جدید از GitHub دریافت و پس از تأیید SHA-256 و بکاپ فایل‌های برنامه نصب می‌شود. داده‌های کاربران حفظ می‌شوند و پنل یک‌بار ری‌استارت می‌شود.', okText: 'دانلود و نصب', danger: false }))) return;
+      pb.disabled = true;
+      try {
+        await bkFetchJson(API + '/panel', { method: 'POST', body: {} });
+        wasRestarting = true;
+        showToast('دانلود و نصب نسخه جدید آغاز شد', 'info');
+        startPoll();
+        loadStatus();
+      } catch (err) {
+        pb.disabled = false;
+        showToast(err.message || 'شروع بروزرسانی ناموفق بود', 'bad');
+      }
+      return;
+    }
+    var cb = e.target.closest('button[data-upd-core]');
+    if (cb) {
+      var core = cb.getAttribute('data-upd-core');
+      var cver = cb.getAttribute('data-upd-ver');
+      if (!(await azConfirm({ title: 'بروزرسانی ' + core, message: 'نسخه ' + cver + ' از GitHub دریافت، با SHA-256 بررسی و با کانفیگ فعلی تست می‌شود. در صورت خطا نسخه قبلی بازگردانده خواهد شد.', okText: 'بروزرسانی هسته', danger: false }))) return;
+      cb.disabled = true;
+      try {
+        await bkFetchJson(API_ROOT + '/api/cores/install', { method: 'POST', body: { core: core, version: cver } });
+        showToast('بروزرسانی ' + core + ' آغاز شد', 'info');
+        startPoll();
+        loadStatus();
+      } catch (err) {
+        cb.disabled = false;
+        showToast(err.message || 'شروع بروزرسانی هسته ناموفق بود', 'bad');
+      }
+    }
+  });
+
+  loadStatus();
+  setInterval(function () { if (document.visibilityState === 'visible') loadStatus(); }, 15 * 60 * 1000);
+})();

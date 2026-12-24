@@ -1,14 +1,14 @@
 {
   "name": "az-panel",
-  "version": "3.0.0",
-  "description": "AZ Panel — single-port multi-protocol proxy multiplexer (sing-box 1.14 + Xray-core 26) with a Persian-first web panel, Reality Mesh ×4, XHTTP-TLS, multi-user quota & Jalali expiry.",
+  "version": "3.1.0",
+  "description": "AZ Panel — single-port multi-protocol proxy multiplexer (sing-box 1.14 + Xray-core 26) with a dark Persian RTL panel, SHA-256 panel/core self-updater, zero-CDN fonts, multi-user quota & Jalali expiry.",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
     "check": "node --check index.js && node --check assets/panel-app.js && node --check assets/app-enhancements.js && node --check scripts/sync-assets.js",
     "sync-assets": "node scripts/sync-assets.js",
     "verify-assets": "node scripts/sync-assets.js --check",
-    "test": "node --test test/smoke.test.js"
+    "test": "node --test test/smoke.test.js test/core-updates.test.js"
   },
   "keywords": [
     "az-panel",

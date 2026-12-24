@@ -2,6 +2,16 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [3.1.0] — 2026-12-24
+
+### Features — Safe Self-Updater & Core Updater
+- **Panel self-updater (`BkPanelUpdater`)** — checks GitHub Releases automatically in the background (90s after boot, then every 6h) for new stable versions, displays a mint indicator dot in the header, and lets admins download and install updates in one click with strict HTTPS host allowlisting, official **SHA-256** verification, `tar` path-traversal rejection, `node --check` validation, automatic backup of app files only (never touching `/data`, `users.json`, `settings.json`, `state.json`, `traffic.json`, `auth.json`, `cert/`, or `bin/`), automatic rollback on failure, graceful restart, and post-boot health confirmation.
+- **Opt-in auto-update toggle** — «بروزرسانی خودکار پنل» persisted in `panel-update-state.json` (and optional `PANEL_UPDATE_REPO` env override).
+- **Safe core updater (`BkCoreUpdater`)** — checks and updates `sing-box`, `Xray-core`, and `cloudflared` from official GitHub Releases with SHA-256 verification, config validation (`sing-box check` / `xray run -test`), binary backup, automatic rollback on restart failure, and shared update mutex preventing concurrent panel/core installs.
+- **Unified Updates modal UI** — new «بروزرسانی» button in the top bar matching the black/mint/violet RTL design system, showing installed/latest versions, progress state, release notes links, auto-update toggle, and success/failure messages.
+- **Automated release packaging (`.github/workflows/release.yml`)** — every `v*.*.*` tag now runs verification tests and publishes `az-panel-v*.tar.gz` + `az-panel-v*.tar.gz.sha256` assets so deployed panels can verify and self-update seamlessly.
+- **Tests** — added `test/core-updates.test.js` (integrated into `npm test`) covering HTTPS allowlist, SHA-256 mismatch, missing checksum, incompatible config, rollback, `cloudflared` tags without `v`, rate-limit/offline errors, `autoUpdate` persistence, and `tar` path-traversal rejection.
+
 ## [3.0.0] — 2026-12-24
 
 ### Redesign & Visual System

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08080A">
   <title>AZ | پنل مدیریت</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/az-assets/app.css?v=3.0.0">
+  <link rel="stylesheet" href="/az-assets/app.css?v=3.1.0">
 </head>
 <body>
   <a href="#azMainContent" class="az-skip">پرش به محتوای اصلی</a>
@@ -143,6 +143,12 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <span>جستجو در پنل…</span>
             <kbd dir="ltr">Ctrl K</kbd>
+          </button>
+
+          <button type="button" class="az-btn az-btn--ghost az-btn--sm az-upd-btn" id="azUpdatesBtn" aria-label="بررسی بروزرسانی" title="بروزرسانی پنل و هسته‌ها">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span class="az-upd-lbl">بروزرسانی</span>
+            <span class="az-upd-dot" id="azUpdatesDot" hidden aria-hidden="true"></span>
           </button>
 
           <a href="#/subs" class="az-btn az-btn--secondary az-btn--sm az-top-cta" data-page="subs">
@@ -1516,6 +1522,24 @@
     </div>
   </div>
 
+  <!-- Updates Modal (Panel self-update + Core updates) -->
+  <div id="updatesModal" class="az-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="updatesModalTitle">
+    <div class="az-modal">
+      <div class="az-modal-head">
+        <h3 id="updatesModalTitle">بروزرسانی پنل و هسته‌ها</h3>
+        <button type="button" class="btn-close-modal" id="updatesCloseBtn" aria-label="بستن">&times;</button>
+      </div>
+      <div class="az-modal-body" id="updatesModalBody">
+        <div class="az-upd-msg">در حال دریافت وضعیت نسخه‌ها…</div>
+      </div>
+      <div class="az-modal-foot">
+        <span class="az-upd-foot-meta" id="updatesLastMeta">آخرین بررسی: —</span>
+        <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="updatesCheckBtn">بررسی مجدد</button>
+        <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="updatesDoneBtn">بستن</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Command Palette (Ctrl/⌘ + K) -->
   <div id="azCmdBackdrop" class="az-cmd-backdrop" role="dialog" aria-modal="true" aria-label="جستجوی سریع">
     <div class="az-cmd">
@@ -1535,6 +1559,6 @@
 
   <div id="bkToast" class="cinema-toast" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="/az-assets/app.js?v=3.0.0"></script>
+  <script src="/az-assets/app.js?v=3.1.0"></script>
 </body>
 </html>

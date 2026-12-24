@@ -3947,6 +3947,125 @@ body.az-folded .az-nav-sub-title {
   }
 }
 
+/* Updates button & modal */
+.az-upd-btn {
+  position: relative;
+}
+.az-upd-dot {
+  position: absolute;
+  top: 6px;
+  inset-inline-start: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  border: 2px solid var(--surface-1);
+}
+.az-upd-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.az-upd-section-title {
+  font-size: var(--fs-12);
+  font-weight: var(--fw-700);
+  color: var(--text-muted);
+}
+.az-upd-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.az-upd-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.az-upd-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.az-upd-info b {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-700);
+  color: var(--text);
+}
+.az-upd-info small {
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+}
+.az-upd-vers {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+}
+.az-upd-vers code {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  padding: 2px 8px;
+}
+.az-upd-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.az-upd-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-control);
+  border: 1px solid var(--accent-2-line);
+  background: var(--accent-2-soft);
+  color: var(--text);
+  font-size: var(--fs-12);
+}
+.az-upd-msg {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-control);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  line-height: 1.6;
+}
+.az-upd-msg.ok {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.az-upd-msg.bad {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.az-upd-foot-meta {
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+  margin-inline-end: auto;
+}
+@media (max-width: 600px) {
+  .az-upd-btn .az-upd-lbl {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -8,7 +8,7 @@
 
 *One port. Many paths. Zero compromise. A self-contained proxy multiplexer and Persian-first management panel with zero external database.*
 
-[![Version](https://img.shields.io/badge/release-v3.0.0-3DF5A7?style=flat-square&logo=github&logoColor=08080A)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
+[![Version](https://img.shields.io/badge/release-v3.1.0-3DF5A7?style=flat-square&logo=github&logoColor=08080A)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
 [![CI](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%E2%89%A518-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Express](https://img.shields.io/badge/express-5.x-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com)
@@ -127,7 +127,7 @@ flowchart LR
 - [🖥️ اجرای مستقیم با Node.js](#fa-node)
 - [🚂 استقرار در Railway](#fa-railway)
 - [☁️ استقرار در Replit](#fa-replit)
-- [🧪 تاریخچه تغییرات (v3.0.0)](./CHANGELOG.md)
+- [🧪 تاریخچه تغییرات (v3.1.0)](./CHANGELOG.md)
 - [🛡️ سیاست امنیتی](./SECURITY.md)
 - [💬 کانال تلگرام ArmanAZPC](https://t.me/ArmanAZPC)
 
@@ -146,6 +146,7 @@ flowchart LR
 | **مدیریت کامل و گروهی کاربران** | جدول تمام‌عرض با ردیف‌های ۷۲px و ستون‌های مرتب‌شونده، انتخاب گروهی، تمدید سریع، کشوی جزئیات، مودال اعتبارسنجی‌شده با تقویم شمسی، چرخش لینک، خروجی CSV/JSON امن و قطع آنی اتصال روی تمام پروتکل‌ها. |
 | **پورتال اختصاصی کاربر (`/u/:token`)** | صفحه فارسی، موبایل‌فرست و تم تیره یکپارچه (مشکی، نعنایی و بنفش) با تشخیص خودکار سیستم‌عامل، انتخاب برنامه و دکمه «افزودن به برنامه»، نوارهای پیشرفت واضح (یا نمایش فشرده `∞` برای نامحدود)، QR بزرگ‌شونده و فونت‌های محلی بدون CDN. |
 | **طراحی تیره یکپارچه و فونت محلی** | سیستم توکن CSS متمرکز، بدون تم روشن یا وابستگی به CDN خارجی؛ همراه با فونت‌های `Vazirmatn` و `Inter` در `assets/fonts/`، سایدبار جمع‌شونده با زیرمنوی بازشونده تنظیمات و نمایش تمام‌عرض روی نمایشگرهای عریض. |
+| **بروزرسانی امن پنل و هسته‌ها (Self-Updater)** | بررسی خودکار GitHub Releases، تأیید **SHA-256** رسمی، محافظت در برابر path-traversal، بکاپ خودکار فایل‌های برنامه (بدون دست‌زدن به داده‌های کاربران)، بررسی نحو، بازگشت خودکار در صورت خطا و گزینه نصب خودکار نسخه‌های پایدار برای پنل، `sing-box` و `Xray-core`. |
 | **تنظیمات زنده (Zero-Restart)** | مدیریت پروتکل‌ها، مسیرها، TLS Fragment، DNS، Routing، Clean IPها، برندینگ و نودهای دستی بدون نیاز به ری‌استارت کامل. |
 | **ری‌لود هوشمند و لاگ‌های تمیز** | مقایسه کانفیگ قبل از ری‌لود برای جلوگیری از ری‌استارت‌های بی‌دلیل Xray/sing-box؛ فیلترکردن پیام‌های عادی خاموشی/پروب محلی در شمارنده خطاها (همراه با نگه‌داشتن لاگ خام در فیلتر «همه»). |
 | **تست واقعی End-to-End** | اجرای کلاینت واقعی `sing-box` و `Xray` علیه پورت عمومی سرور برای گزارش پینگ واقعی HTTP 204 هر کانفیگ. |
@@ -243,6 +244,7 @@ PORT=8080 PANEL_PASSWORD="YourStrongPassword" npm start
 | `EXPORT_PLAINTEXT` | `false` | پیش‌فرض فقط کانفیگ‌های رمزنگاری‌شده صادر می‌شوند. |
 | `SINGBOX_VERSION` | `1.14.4` | نسخه `sing-box` برای دانلود خودکار. |
 | `XRAY_VERSION` | آخرین پایدار | نسخه دلخواه `Xray-core` (در صورت خالی‌بودن، آخرین نسخه تأییدشده). |
+| `PANEL_UPDATE_REPO` | تشخیص خودکار | مخزن GitHub برای بررسی و دانلود بروزرسانی پنل (مثال: `ArmanAZ44/AZpanel`). |
 | `TRAFFIC_LIMIT_GB` | — | سقف هشدار مصرف ماهانه (GiB). |
 
 <a id="fa-security"></a>
@@ -346,6 +348,7 @@ AZpanel/
 - **Strictly per-user revocable protocols** — instant socket termination and engine reload when quota runs out, expiry passes, or an account is disabled.
 - **Flag & emoji subscription naming** — titles format as `{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}` (e.g. `🇩🇪 AZ Ali | 📦 32.5 GB left | ⏳ 21d`), keeping node names clean and protocol-free. Override server flag detection with `SERVER_FLAG` or `SERVER_COUNTRY`.
 - **Persian-first RTL Admin Panel & Subscriber Portal** (`/u/:token`) — dark-only black, mint & violet design system (`#08080A` / `#3DF5A7` / `#8B7CFF`) with self-hosted `Vazirmatn` & `Inter` fonts (zero external CDNs), full-width 72px sortable user rows, Jalali calendar modal & details drawer, collapsible sidebar Settings routes, and a mobile-first subscriber portal with OS auto-detect, one-click app imports, horizontal progress bars (or compact `∞` unlimited view), and tap-to-enlarge offline SVG QR.
+- **Safe Panel & Core Self-Updater** — checks GitHub Releases automatically, verifies official **SHA-256** checksums, guards against `tar` path traversal, validates syntax/config (`node --check`, `sing-box check`, `xray run -test`), backs up app files without touching `/data`, rolls back automatically on failure, and includes an opt-in auto-update toggle for stable panel releases.
 - **Live Zero-Restart Configuration** — toggle protocols, tune TLS fragmentation, DNS, routing, clean CDN hosts, custom nodes, branding, and custom transport paths without restarting the server.
 - **Smart Reloads & Clean Telemetry** — skips restarting engines when rendered configs are unchanged and filters benign shutdown/probe log lines from error counters (while keeping raw logs under **All**).
 - **Real End-to-End Self-Test** — launches real `sing-box` / `Xray` clients against your public port and measures HTTP 204 latency per config.
@@ -424,6 +427,7 @@ See [.env.example](./.env.example) for the complete annotated template.
 | `GET/POST /:panelPath/api/settings/*` | Session | Live branding, protocol toggles, TLS/XHTTP/tuning, reset |
 | `POST /:panelPath/api/health/test` | Session | Real end-to-end client probe across exported configs |
 | `POST /:panelPath/api/protocols/probe-sni` | Session | TLS 1.3 + ALPN `h2` SNI probe (SSRF-guarded) |
+| `GET/POST /:panelPath/api/updates/*` · `/api/cores/*` | Session | Check, toggle auto-update, and SHA-256 install panel/core updates |
 | `GET /sub/:token[/(clash\|sb\|xray\|qr\|info)]` | User Token | Per-user subscriptions, offline SVG QR, live stats |
 | `GET /u/:token` | User Token | Dedicated subscriber portal dashboard |
 
