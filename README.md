@@ -38,29 +38,33 @@
 </div>
 
 <details>
-<summary><b>مشاهده همه‌ی تصاویر پنل (۱۰ نما) / View all 10 screenshots</b></summary>
+<summary><b>مشاهده همه‌ی تصاویر پنل (۱۲ نما) / View all 12 screenshots</b></summary>
 
 <br>
 
-| داشبورد تاریک (Dark Mode) | حالت روشن (Light Mode) |
+| خانه و نیازمند توجه (Home) | مدیریت کاربران — ردیف‌های تمام‌عرض (Users) |
 | :---: | :---: |
-| <img src="./assets/screenshots/home-dark.png" alt="Dashboard Dark Mode" width="100%"> | <img src="./assets/screenshots/home-light.png" alt="Dashboard Light Mode" width="100%"> |
+| <img src="./assets/screenshots/home.png" alt="Dashboard and Needs Attention" width="100%"> | <img src="./assets/screenshots/users.png" alt="Users Full-Width Table" width="100%"> |
 
-| مصرف ترافیک (Traffic Analytics) | مدیریت کاربران (Users) |
+| مودال ساخت/ویرایش کاربر (Create User Modal) | تنظیمات با زیرمنوی باز در سایدبار (Settings) |
 | :---: | :---: |
-| <img src="./assets/screenshots/usage.png" alt="Traffic Usage" width="100%"> | <img src="./assets/screenshots/users.png" alt="Users Management" width="100%"> |
+| <img src="./assets/screenshots/user-modal.png" alt="Create User Modal" width="100%"> | <img src="./assets/screenshots/settings.png" alt="Settings Accordion in Sidebar" width="100%"> |
 
-| پروتکل‌ها و قدرت (Protocols) | کانفیگ‌ها (Nodes) |
+| لینک‌های اشتراک (Subscription Links) | کانفیگ‌ها (Nodes) |
 | :---: | :---: |
-| <img src="./assets/screenshots/protocols.png" alt="Protocols and Power" width="100%"> | <img src="./assets/screenshots/nodes.png" alt="Nodes List" width="100%"> |
+| <img src="./assets/screenshots/subs.png" alt="Subscription Links" width="100%"> | <img src="./assets/screenshots/nodes.png" alt="Nodes List" width="100%"> |
 
-| ظاهر ساب و پیش‌نمایش زنده (Branding) | پورتال اختصاصی کاربر (Subscriber Portal) |
+| پروتکل‌ها و قدرت (Protocols) | مصرف ترافیک ۲۴ ساعته (Traffic Analytics) |
 | :---: | :---: |
-| <img src="./assets/screenshots/branding.png" alt="Branding and Live Preview" width="100%"> | <img src="./assets/screenshots/subscriber-portal.png" alt="Subscriber Portal" width="100%"> |
+| <img src="./assets/screenshots/protocols.png" alt="Protocols and Power" width="100%"> | <img src="./assets/screenshots/usage.png" alt="Traffic Usage" width="100%"> |
 
-| سلامت، تست واقعی و لاگ‌ها (Health & Logs) | صفحه ورود امن (Login) |
+| سلامت و لاگ‌ها (Health & Logs) | صفحه ورود امن (Login) |
 | :---: | :---: |
 | <img src="./assets/screenshots/health.png" alt="Health and Logs" width="100%"> | <img src="./assets/screenshots/login.png" alt="AZ Panel Login" width="100%"> |
+
+| صفحه اشتراک دسکتاپ (Subscriber Portal — Desktop) | صفحه اشتراک موبایل (Subscriber Portal — 390px) |
+| :---: | :---: |
+| <img src="./assets/screenshots/subscriber-portal.png" alt="Subscriber Portal Desktop" width="100%"> | <img src="./assets/screenshots/subscriber-portal-mobile.png" alt="Subscriber Portal Mobile" width="320"> |
 
 </details>
 
@@ -139,8 +143,9 @@ flowchart LR
 | **مالتی‌پلکسر تک‌پورت هوشمند** | مسیریابی Reality، WebSocket، gRPC، XHTTP و پنل وب روی **یک پورت عمومی** با تحلیل بسته‌های TLS ClientHello (`SNI` و `ALPN`). |
 | **Reality Mesh ×4** | اجرای هم‌زمان تا ۶ مقصد مستقل TLS 1.3 + HTTP/2 با `shortId` و uTLS اختصاصی (پیش‌فرض: Microsoft، Samsung، Apple، Google). |
 | **نام‌گذاری هوشمند با پرچم و ایموجی** | عنوان ساب به‌صورت «پرچم کشور + برند + کاربر + 📦 حجم باقی‌مانده + ⏳ روز باقی‌مانده» (مثلاً `🇩🇪 AZ Ali \| 📦 32.5 GB left \| ⏳ 21d`)؛ نام کانفیگ‌ها بدون نام پروتکل ساخته می‌شود و پرچم با `SERVER_FLAG` یا `SERVER_COUNTRY` قابل تنظیم است. |
-| **مدیریت کامل و گروهی کاربران** | ساخت، ویرایش، انتخاب گروهی، سهمیه حجمی، تقویم شمسی (جلالی)، چرخش رمز، خروجی CSV/JSON امن و قطع آنی اتصال روی تمام پروتکل‌ها. |
-| **پورتال اختصاصی کاربر (`/u/:token`)** | داشبورد فارسی و ریسپانسیو با گیج دایره‌ای حجم و انقضا، ۸ تم آماده، حالت تاریک/روشن، QR آفلاین و ایمپورت یک‌کلیک. |
+| **مدیریت کامل و گروهی کاربران** | جدول تمام‌عرض با ردیف‌های ۷۲px و ستون‌های مرتب‌شونده، انتخاب گروهی، تمدید سریع، کشوی جزئیات، مودال اعتبارسنجی‌شده با تقویم شمسی، چرخش لینک، خروجی CSV/JSON امن و قطع آنی اتصال روی تمام پروتکل‌ها. |
+| **پورتال اختصاصی کاربر (`/u/:token`)** | صفحه فارسی، موبایل‌فرست و تم تیره یکپارچه (مشکی، نعنایی و بنفش) با تشخیص خودکار سیستم‌عامل، انتخاب برنامه و دکمه «افزودن به برنامه»، نوارهای پیشرفت واضح (یا نمایش فشرده `∞` برای نامحدود)، QR بزرگ‌شونده و فونت‌های محلی بدون CDN. |
+| **طراحی تیره یکپارچه و فونت محلی** | سیستم توکن CSS متمرکز، بدون تم روشن یا وابستگی به CDN خارجی؛ همراه با فونت‌های `Vazirmatn` و `Inter` در `assets/fonts/`، سایدبار جمع‌شونده با زیرمنوی بازشونده تنظیمات و نمایش تمام‌عرض روی نمایشگرهای عریض. |
 | **تنظیمات زنده (Zero-Restart)** | مدیریت پروتکل‌ها، مسیرها، TLS Fragment، DNS، Routing، Clean IPها، برندینگ و نودهای دستی بدون نیاز به ری‌استارت کامل. |
 | **ری‌لود هوشمند و لاگ‌های تمیز** | مقایسه کانفیگ قبل از ری‌لود برای جلوگیری از ری‌استارت‌های بی‌دلیل Xray/sing-box؛ فیلترکردن پیام‌های عادی خاموشی/پروب محلی در شمارنده خطاها (همراه با نگه‌داشتن لاگ خام در فیلتر «همه»). |
 | **تست واقعی End-to-End** | اجرای کلاینت واقعی `sing-box` و `Xray` علیه پورت عمومی سرور برای گزارش پینگ واقعی HTTP 204 هر کانفیگ. |
@@ -265,12 +270,13 @@ AZpanel/
 │   ├── showcase.png          # شوکیس ترکیبی داشبورد، ترافیک و پورتال کاربر
 │   ├── architecture.png      # دیاگرام معماری تک‌پورت
 │   ├── social-preview.png    # تصویر OpenGraph / Social Preview (1280×640)
-│   ├── screenshots/          # ۱۰ اسکرین‌شات زنده از تمام بخش‌های پنل
+│   ├── fonts/                # فونت‌های محلی Vazirmatn و Inter (بدون CDN خارجی)
+│   ├── screenshots/          # ۱۲ اسکرین‌شات واقعی با داده‌های نمونه
 │   ├── panel-index.html      # ساختار HTML پنل مدیریت
-│   ├── panel-app.css         # استایل سیستم طراحی AZ Panel
-│   ├── panel-app.js          # منطق فرانت‌اند پنل (QR آفلاین، کاربران، پروتکل‌ها، برندینگ)
-│   ├── app-enhancements.css  # لایه پولیش بصری V2.2 و انیمیشن‌های ظریف
-│   └── app-enhancements.js   # نوار بینش کاربران و پروفایل‌های آماده ضد DPI
+│   ├── panel-app.css         # توکن‌ها و استایل تم تیره یکپارچه (مشکی، نعنایی و بنفش)
+│   ├── panel-app.js          # منطق فرانت‌اند پنل (QR آفلاین، کاربران، پروتکل‌ها، تنظیمات)
+│   ├── app-enhancements.css  # فایل همراه نگهداری‌شده (قواعد اصلی در panel-app.css)
+│   └── app-enhancements.js   # پروفایل‌های آماده ضد DPI و همگام‌سازی نوار تغییرات ذخیره‌نشده
 ├── scripts/
 │   └── sync-assets.js        # همگام‌سازی خودکار assets/ به داخل index.js
 ├── test/
@@ -339,7 +345,7 @@ AZpanel/
 - **Reality Mesh (×4 verified defaults)** — `www.microsoft.com`, `www.samsung.com`, `www.apple.com`, and `dl.google.com` (up to 6 custom targets via `REALITY_TARGETS`).
 - **Strictly per-user revocable protocols** — instant socket termination and engine reload when quota runs out, expiry passes, or an account is disabled.
 - **Flag & emoji subscription naming** — titles format as `{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}` (e.g. `🇩🇪 AZ Ali | 📦 32.5 GB left | ⏳ 21d`), keeping node names clean and protocol-free. Override server flag detection with `SERVER_FLAG` or `SERVER_COUNTRY`.
-- **Persian-first RTL Admin Panel & Subscriber Portal** (`/u/:token`) — circular quota/expiry gauges, Jalali calendar picker, bulk user management, 8 themes, Dark/Light mode, offline SVG QR, and one-click app imports.
+- **Persian-first RTL Admin Panel & Subscriber Portal** (`/u/:token`) — dark-only black, mint & violet design system (`#08080A` / `#3DF5A7` / `#8B7CFF`) with self-hosted `Vazirmatn` & `Inter` fonts (zero external CDNs), full-width 72px sortable user rows, Jalali calendar modal & details drawer, collapsible sidebar Settings routes, and a mobile-first subscriber portal with OS auto-detect, one-click app imports, horizontal progress bars (or compact `∞` unlimited view), and tap-to-enlarge offline SVG QR.
 - **Live Zero-Restart Configuration** — toggle protocols, tune TLS fragmentation, DNS, routing, clean CDN hosts, custom nodes, branding, and custom transport paths without restarting the server.
 - **Smart Reloads & Clean Telemetry** — skips restarting engines when rendered configs are unchanged and filters benign shutdown/probe log lines from error counters (while keeping raw logs under **All**).
 - **Real End-to-End Self-Test** — launches real `sing-box` / `Xray` clients against your public port and measures HTTP 204 latency per config.
