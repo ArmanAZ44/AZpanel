@@ -2,6 +2,43 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [4.0.1] — 2026-12-26
+
+### Bug Fixes
+- **Core & panel update modal stacking fix** — fixed the bug where the confirmation dialog rendered behind `#updatesModal` due to identical `z-index: 120` stacking order. Set explicit layering (`#updatesModal` `z-index: 140`, `#confirmModal` `z-index: 160`), added body scroll lock, focus trap, focus restoration, mobile bottom-sheet layout (`<= 640px`), and moved the entire confirmation & progress flow directly inside `#updatesModal`.
+- **Duplicate update mutex** — `/api/cores/install` now checks both `BkCoreUpdater.isBusy()` and `BkPanelUpdater.isBusy()`.
+
+### Features & UX Changes
+- **Real 0–100% update progress bar (7 stages)** — wired real `axios` `onDownloadProgress` byte streaming (`bytesReceived` / `bytesTotal`) and 7 verified stages (`download → verify → backup → test → install → restart → health_check`) in both `BkCoreUpdater` and `BkPanelUpdater`. Progress reaches `100%` **only** after installation, restart, and health check succeed; auto-resumes on page refresh, prevents accidental closing while running, rolls back automatically on failure (including failed health check), displays failure reason, and offers retry.
+- **Cleaner sidebar & full bilingual FA / EN switching** — removed only the bottom status box («آنلاین · ۲ موتور» and server RAM bar), aligned Logout + **`FA` / `EN`** text language toggle + Theme icon at the bottom, changed the brand subtitle to **«پنل اختصاصی»** (`"Private panel"`, never truncated), and implemented a `WeakMap`-backed bilingual `FA / EN` translation engine with RTL/LTR flipping, localized dynamic digits/units, and `localStorage` persistence (`az.pg.lang.v41`).
+- **Health & Logs moved into Settings** — removed «سلامت و لاگ‌ها» from the main sidebar and placed it inside **Settings → Health & Logs** (`#/settings/health`) with all features preserved (health ring, engine restart, config probes, live logs) and clean redirects from `#/health`, `#/status`, `#/quality`, `#/test`, and `#/logs`.
+- **Removed unneeded admin pages** — removed «لینک‌های اشتراک» (`#/subs`), «کانفیگ‌ها» (`#/nodes`), and the top-bar «اشتراک» button (redirecting dead hashes to `#/users`). All backend subscription URLs, config exports, and the public subscriber portal (`/u/:token`) remain fully intact.
+- **Upgraded User Management** — added `remaining` sort (`کمترین باقی‌مانده`), direct per-row quick actions (Copy, QR, Quick Renew `+30d`, Edit, Enable/Disable, Delete), quota presets (`Unlimited`, `10`, `30`, `50`, `100`, `200 GB`) alongside Jalali expiry presets, QR & Quick Renew (`+7D`, `+30D`, `+10GB`, `+50GB`) inside the User Details Drawer, welcome message copy button, user-named destructive confirmations, retryable error state, and overflow-free mobile cards (`360px` / `768px`).
+- **New default subscription remark format** — updated default template to `{BRAND} {USERNAME}👤 ({DATA}🔋)({TIME}📆)({STATUS})` (e.g. `AZ Ali👤 (∞🔋)(∞📆)(✅)`, `AZ Ali👤 (12.5GB🔋)(20D📆)(✅)`, `AZ Ali👤 (0GB🔋)(0D📆)(❌)`), using Latin digits and live status (`✅` only when enabled, unexpired, and has remaining quota; otherwise `❌`). Automatically migrates previous auto-default templates and taglines without overwriting custom admin templates.
+
+### Branding, Theme Defaults & Tools
+- **Custom AZ logo & favicon everywhere** — cropped the official white-`A` + mint-swoosh emblem cleanly into `assets/logo.png` (`256×256`) and `assets/favicon.png` (`64×64`), embedded `logo` inside `EMBEDDED_ASSETS` via `scripts/sync-assets.js`, enabled `/az-assets/logo.png` & `/az-assets/favicon.png` routes in `index.js`, and replaced every placeholder shield SVG across the Admin Panel sidebar, Login/Setup page, and Subscriber Portal (`/u/:token`).
+- **Dark Mode + Mint Green (`#3DF5A7`) default** — switched default theme storage key to `az.pg.theme.v41` so both Admin Panel and Subscriber Portal always launch in **Dark Mode** with **Mint Green** (`#3DF5A7` dark / `#0B9B68` light, violet/mint traffic chart pair). Kept PasarGuard's classic **Steel Blue (`#527FC0`)** selectable as an accent theme inside `#/settings/appearance` (15 accents total).
+- **New Subscriber Portal tools (`/u/:token`)** — live server RTT ping test (`ms`), Share Portal button (Web Share API + clipboard fallback), real Daily Pace / Burn-Rate box inside «سهم مصرف», and Violet vs Emerald contrast for Upload vs Download.
+- **Tests** — expanded `test/smoke.test.js` and `test/core-updates.test.js` (21/21 passing) covering real download bytes, 7 stages to 100%, rollback on health-check failure, new remark template (English + Persian usernames + Clash/Sing-box deduplication), and legacy migration without overwriting custom templates.
+
+## [4.0.0] — 2026-12-26
+
+### Redesign — PasarGuard-Inspired UI & Theme System
+- **PasarGuard neutral + steel-blue design language** — rebuilt `:root` design tokens inspired by [PasarGuard/panel](https://github.com/PasarGuard/panel), shifting the default dark canvas from harsh pure black to calm layered charcoal (`hsl(240 2% 11%)` base, `hsl(240 2% 12.5%)` cards, hairline `hsl(0 0% 18%)` borders) with refined steel-blue primary accent (`#527FC0` dark / `#375B95` light), emerald status/download indicators, and subtle `rounded-md` semantic badges.
+- **Full Light, Dark & System Mode support** — added zero-FOUC inline theme boot scripts and quick Sun/Moon toggles across the Admin Panel (top bar + sidebar footer + Command Palette `Ctrl+K`), Login/Setup page, and Subscriber Portal (`/u/:token`), all synced via `localStorage`.
+- **Built-in PasarGuard Theme Customizer (`#/settings/appearance`)** — new Appearance section inside the Settings sidebar accordion featuring:
+  - 3 display modes (`تیره` / `روشن` / `سیستم`)
+  - 4 style presets (`Vega`, `Nova`, `Maia`, `Lyra`) controlling density, card elevation shadow, and border radius
+  - 8 neutral base palettes (`Neutral`, `Zinc`, `Slate`, `Stone`, `Gray`, `Mauve`, `Olive`, `Mist`)
+  - 14 accent color themes (Default Steel Blue, Inverse, Green, Teal, Cyan, Blue, Indigo, Violet, Pink, Rose, Red, Orange, Amber, Yellow)
+  - 5 border-radius presets (`0`, `0.3rem`, `0.5rem`, `0.75rem`, `1rem`)
+  - Live interactive preview card and one-click reset to defaults (persisted per-browser, zero backend schema changes).
+- **Dashboard & Shell polish** — added frosted translucent sticky header (`backdrop-filter: blur(12px)`), 5px overlay thin scrollbars, tactile button press feedback, staggered card entrance animations, clickable `v4.0.0` version badge in the sidebar header (linked to Updates modal with update indicator), elevated shadcn-style segmented tabs (`TabsList`/`TabsTrigger`), and `active` sidebar polish.
+- **Home KPI CircularProgress rings & collapsible Engines Health strip** — fixed the stretched status badge in the Home hero, added SVG circular progress rings and percentage pills to KPI stat cards, and introduced a collapsible «وضعیت هسته‌ها و سرویس» summary strip (inspired by PasarGuard's `WorkersHealthCard`) showing live status dots for `sing-box`, `Xray-core`, and `Cloudflare Argo` alongside the overall health score.
+- **Dynamic chart & portal theming** — bound 24h traffic charts and legends to `--chart-1` / `--chart-2` so switching accent themes automatically updates chart colors, and aligned Subscriber Portal default accent to `#527FC0` (removing the old forced `#5b8dd6 -> #3DF5A7` override while continuing to honor any admin-selected custom hex).
+- **Redesigned Login & PasarGuard `subscription-template` Subscriber Portal (`/u/:token`)** — rebuilt Login in PasarGuard's clean centered layout and replaced `/u/:token` with a creative adaptation of [PasarGuard/subscription-template](https://github.com/PasarGuard/subscription-template): subtle grid backdrop with soft ambient glows, pulsing online status badge, bilingual **FA / EN** switcher (`rtl`/`ltr`), Dark/Light toggle synced with the panel, status-tinted hero bento card with 152px animated SVG circular progress gauge, real `↑ آپلود` / `↓ دانلود` breakdown cards, highlighted `SUB` + format/config links list with search & copy-all, tabbed **Quick Connect | Multi-Format Offline QR | Real Usage Share** hub, signature gradient divider with OS-grouped collapsible app accordions (`Hiddify`, `v2rayNG`, `Streisand`, `v2rayN`, `Sing-box`, `Clash Verge`), FAQ, QR modal with copy button, self-hosted `Vazirmatn` + `Inter` fonts, and zero external CDNs.
+
 ## [3.1.1] — 2026-12-26
 
 ### Changed — Xray-core Source

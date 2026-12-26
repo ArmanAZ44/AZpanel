@@ -223,6 +223,7 @@ const PATH_PREFIX = (window.location.pathname.split('/').filter(Boolean)[0]) || 
 const API_ROOT = '/' + PATH_PREFIX;
 
 function faNum(x) {
+  if (window.__azLang && window.__azLang() === 'en') return String(x == null ? '' : x);
   return String(x == null ? '' : x).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
 }
 function escapeHtml(str) {
@@ -230,6 +231,9 @@ function escapeHtml(str) {
   return String(str)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+function azPct(n) {
+  return faNum(n) + ((window.__azLang && window.__azLang() === 'en') ? '%' : '٪');
 }
 function azSetText(id, value) {
   const el = document.getElementById(id);
@@ -244,7 +248,8 @@ function azFmtRate(bps) {
 }
 function bkFmtBytes(bytes) {
   let b = Number(bytes) || 0;
-  const u = ['بایت', 'کیلوبایت', 'مگابایت', 'گیگابایت', 'ترابایت'];
+  const isEn = !!(window.__azLang && window.__azLang() === 'en');
+  const u = isEn ? ['B', 'KB', 'MB', 'GB', 'TB'] : ['بایت', 'کیلوبایت', 'مگابایت', 'گیگابایت', 'ترابایت'];
   let i = 0;
   while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
   const n = i === 0 ? b.toFixed(0) : b.toFixed(b >= 100 ? 0 : b >= 10 ? 1 : 2);
@@ -252,10 +257,17 @@ function bkFmtBytes(bytes) {
 }
 function bkFmtUptime(sec) {
   sec = Math.max(0, Math.floor(Number(sec) || 0));
+  const isEn = !!(window.__azLang && window.__azLang() === 'en');
   const d = Math.floor(sec / 86400);
   const h = Math.floor((sec % 86400) / 3600);
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;
+  if (isEn) {
+    if (d > 0) return d + 'd' + (h ? ' ' + h + 'h' : '');
+    if (h > 0) return h + 'h' + (m ? ' ' + m + 'm' : '');
+    if (m > 0) return m + 'm';
+    return s + 's';
+  }
   if (d > 0) return faNum(d) + ' روز' + (h ? ' و ' + faNum(h) + ' س' : '');
   if (h > 0) return faNum(h) + ' ساعت' + (m ? ' و ' + faNum(m) + ' د' : '');
   if (m > 0) return faNum(m) + ' دقیقه';
@@ -359,6 +371,15 @@ function bkGuessToastType(msg) {
 window.showToast = showToast;
 window.bkToast = showToast;
 
+// --- Body scroll lock helper for stacked modals/drawers ---
+function azSyncBodyLock() {
+  const locked = !!document.querySelector(
+    '.az-modal-backdrop.open, .cinema-modal-backdrop.active, .az-drawer-backdrop.open, #azCmdBackdrop.open'
+  );
+  document.body.classList.toggle('az-modal-open', locked);
+}
+window.azSyncBodyLock = azSyncBodyLock;
+
 // --- Focus Trap helper for modals & drawers ---
 function azTrapFocus(container, e) {
   if (e.key !== 'Tab' || !container) return;
@@ -393,6 +414,7 @@ const azConfirm = (function () {
   function finish(val) {
     if (!modal || !resolver) return;
     modal.classList.remove('open');
+    azSyncBodyLock();
     const r = resolver; resolver = null;
     if (lastFocus && typeof lastFocus.focus === 'function') { try { lastFocus.focus(); } catch (_) {} }
     r(!!val);
@@ -420,6 +442,7 @@ const azConfirm = (function () {
     }
     if (cancelBtn) cancelBtn.textContent = o.cancelText || 'انصراف';
     modal.classList.add('open');
+    azSyncBodyLock();
     setTimeout(() => { (o.danger === false ? okBtn : cancelBtn)?.focus(); }, 20);
     return new Promise((resolve) => { resolver = resolve; });
   };
@@ -496,9 +519,10 @@ function openQr(text, title) {
     wrapper.innerHTML = '<div style="padding:16px;font-size:13px;color:var(--danger);text-align:center">متن برای تولید کد QR طولانی است.</div>';
   }
   modal.classList.add('active');
+  azSyncBodyLock();
   setTimeout(() => document.getElementById('qrCloseBtn')?.focus(), 20);
 }
-function closeQr() { document.getElementById('qrModal')?.classList.remove('active'); }
+function closeQr() { document.getElementById('qrModal')?.classList.remove('active'); azSyncBodyLock(); }
 document.getElementById('qrCloseBtn')?.addEventListener('click', closeQr);
 document.getElementById('qrModal')?.addEventListener('click', (e) => { if (e.target.id === 'qrModal') closeQr(); });
 
@@ -568,7 +592,246 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { closeQr(); closeNodeDetail(); closeRenameNode(); }
 });
 
-// --- Density helper (dark-only panel) ---
+// --- PasarGuard Theme Customizer Engine (persisted per-browser, zero backend dependency) ---
+window.__azTheme = (function () {
+  const KEY = 'az.pg.theme.v41';
+  const DEFAULTS = { mode: 'dark', base: 'default', accent: 'default', style: 'vega', surface: 'subtle', density: 'comfortable', radius: '0.5rem' };
+  const STYLES = {
+    vega: { label: 'Vega', desc: 'متعادل، خوانا و ظریف', surface: 'subtle', density: 'comfortable', radius: '0.5rem' },
+    nova: { label: 'Nova', desc: 'فشرده، تخت و سریع', surface: 'flat', density: 'compact', radius: '0.3rem' },
+    maia: { label: 'Maia', desc: 'باز، برجسته و نرم', surface: 'elevated', density: 'spacious', radius: '0.75rem' },
+    lyra: { label: 'Lyra', desc: 'فشرده با گوشه‌های تیز', surface: 'flat', density: 'compact', radius: '0' }
+  };
+  const BASES = [
+    { id: 'default', label: 'Neutral', hex: '#4F6D8C' },
+    { id: 'zinc', label: 'Zinc', hex: '#71717A' },
+    { id: 'slate', label: 'Slate', hex: '#64748B' },
+    { id: 'stone', label: 'Stone', hex: '#78716C' },
+    { id: 'gray', label: 'Gray', hex: '#6B7280' },
+    { id: 'mauve', label: 'Mauve', hex: '#8B7D9A' },
+    { id: 'olive', label: 'Olive', hex: '#7D8A6F' },
+    { id: 'mist', label: 'Mist', hex: '#6B8A9A' }
+  ];
+  const ACCENTS = [
+    { id: 'default', label: 'سبز نعنایی', hex: '#3DF5A7' },
+    { id: 'steel', label: 'آبی فولادی', hex: '#527FC0' },
+    { id: 'inverse', label: 'مونوکروم', hex: '#E4E4E7' },
+    { id: 'green', label: 'سبز', hex: '#22C55E' },
+    { id: 'teal', label: 'سبزآبی', hex: '#14B8A6' },
+    { id: 'cyan', label: 'فیروزه‌ای', hex: '#06B6D4' },
+    { id: 'blue', label: 'آبی', hex: '#3B82F6' },
+    { id: 'indigo', label: 'نیلی', hex: '#6366F1' },
+    { id: 'violet', label: 'بنفش', hex: '#7C3AED' },
+    { id: 'pink', label: 'صورتی', hex: '#EC4899' },
+    { id: 'rose', label: 'رز', hex: '#F43F5E' },
+    { id: 'red', label: 'قرمز', hex: '#EF4444' },
+    { id: 'orange', label: 'نارنجی', hex: '#F97316' },
+    { id: 'amber', label: 'کهربایی', hex: '#F59E0B' },
+    { id: 'yellow', label: 'زرد', hex: '#EAB308' }
+  ];
+  const RADII = [
+    { value: '0', label: 'تیز' },
+    { value: '0.3rem', label: 'کوچک' },
+    { value: '0.5rem', label: 'متوسط' },
+    { value: '0.75rem', label: 'بزرگ' },
+    { value: '1rem', label: 'گرد' }
+  ];
+  const MODE_LABEL = { dark: 'تیره', light: 'روشن', system: 'سیستم' };
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return Object.assign({}, DEFAULTS);
+      const parsed = JSON.parse(raw);
+      return Object.assign({}, DEFAULTS, parsed && typeof parsed === 'object' ? parsed : {});
+    } catch (_) {
+      return Object.assign({}, DEFAULTS);
+    }
+  }
+  function save(cfg) {
+    try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (_) {}
+  }
+  function resolveMode(mode) {
+    if (mode === 'light' || mode === 'dark') return mode;
+    return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  }
+
+  let cur = load();
+  function apply(next, persist) {
+    if (next) cur = Object.assign({}, cur, next);
+    const resolved = resolveMode(cur.mode);
+    const el = document.documentElement;
+    el.setAttribute('data-theme', resolved);
+    el.setAttribute('data-base', cur.base || 'default');
+    el.setAttribute('data-accent', cur.accent || 'default');
+    el.setAttribute('data-surface', cur.surface || 'subtle');
+    el.setAttribute('data-density', cur.density || 'comfortable');
+    el.style.setProperty('--radius', cur.radius != null ? cur.radius : '0.5rem');
+    const meta = document.getElementById('azThemeColorMeta');
+    if (meta) meta.setAttribute('content', resolved === 'light' ? '#F4F4F6' : '#1B1B1D');
+    const ft = document.getElementById('azFootTheme');
+    if (ft) ft.textContent = 'تم ' + (resolved === 'light' ? 'روشن' : 'تیره') + ' · فونت محلی';
+    if (persist !== false) save(cur);
+    syncUI(resolved);
+  }
+
+  function syncUI(resolved) {
+    const lbl = document.getElementById('pgThemeCurrentLbl');
+    if (lbl) lbl.textContent = cur.mode === 'system' ? ('سیستم (' + MODE_LABEL[resolved] + ')') : MODE_LABEL[cur.mode];
+    document.querySelectorAll('#pgModeCtrl button[data-pg-mode]').forEach((b) => {
+      b.classList.toggle('on', b.getAttribute('data-pg-mode') === cur.mode);
+    });
+    document.querySelectorAll('#pgStyleGrid button[data-pg-style]').forEach((b) => {
+      b.classList.toggle('on', b.getAttribute('data-pg-style') === cur.style);
+    });
+    document.querySelectorAll('#pgBaseDots button[data-pg-base]').forEach((b) => {
+      b.classList.toggle('on', b.getAttribute('data-pg-base') === cur.base);
+    });
+    document.querySelectorAll('#pgAccentDots button[data-pg-accent]').forEach((b) => {
+      b.classList.toggle('on', b.getAttribute('data-pg-accent') === cur.accent);
+    });
+    document.querySelectorAll('#pgRadiusGrid button[data-pg-rad]').forEach((b) => {
+      b.classList.toggle('on', b.getAttribute('data-pg-rad') === cur.radius);
+    });
+    const pm = document.getElementById('pgPreviewMeta');
+    if (pm) {
+      const bObj = BASES.find((x) => x.id === cur.base) || BASES[0];
+      const aObj = ACCENTS.find((x) => x.id === cur.accent) || ACCENTS[0];
+      pm.textContent = bObj.label + ' / ' + aObj.label + ' · ' + MODE_LABEL[resolved];
+    }
+  }
+
+  function mountControls() {
+    const sg = document.getElementById('pgStyleGrid');
+    if (sg && !sg.children.length) {
+      sg.innerHTML = Object.keys(STYLES).map((k) => {
+        const s = STYLES[k];
+        return '<button type="button" class="pg-style-card" data-pg-style="' + k + '">' +
+          '<div class="pg-style-card-top"><b>' + s.label + '</b><svg class="pg-style-chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>' +
+          '<small>' + s.desc + '</small></button>';
+      }).join('');
+    }
+    const bd = document.getElementById('pgBaseDots');
+    if (bd && !bd.children.length) {
+      bd.innerHTML = BASES.map((b) =>
+        '<button type="button" class="pg-dot-btn" data-pg-base="' + b.id + '"><span class="pg-swatch" style="background:' + b.hex + '"></span><span>' + b.label + '</span></button>'
+      ).join('');
+    }
+    const ad = document.getElementById('pgAccentDots');
+    if (ad && !ad.children.length) {
+      ad.innerHTML = ACCENTS.map((a) =>
+        '<button type="button" class="pg-dot-btn" data-pg-accent="' + a.id + '"><span class="pg-swatch" style="background:' + a.hex + '"></span><span>' + a.label + '</span></button>'
+      ).join('');
+    }
+    const rg = document.getElementById('pgRadiusGrid');
+    if (rg && !rg.children.length) {
+      rg.innerHTML = RADII.map((r) =>
+        '<button type="button" class="pg-rad-btn" data-pg-rad="' + r.value + '"><span class="pg-rad-box" style="border-radius:' + r.value + '"><i style="border-radius:' + r.value + '"></i></span><span>' + r.label + '</span></button>'
+      ).join('');
+    }
+  }
+
+  function toggleMode() {
+    const next = resolveMode(cur.mode) === 'dark' ? 'light' : 'dark';
+    apply({ mode: next }, true);
+    showToast(next === 'light' ? 'تم روشن فعال شد' : 'تم تیره فعال شد', 'info');
+  }
+
+  mountControls();
+  apply(null, false);
+
+  document.getElementById('azThemeBtn')?.addEventListener('click', toggleMode);
+  document.getElementById('azSideThemeBtn')?.addEventListener('click', toggleMode);
+  document.getElementById('azSideVer')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    document.getElementById('azUpdatesBtn')?.click();
+  });
+  document.getElementById('pgEngToggle')?.addEventListener('click', () => {
+    const card = document.getElementById('homeEnginesCard');
+    const btn = document.getElementById('pgEngToggle');
+    if (!card) return;
+    const open = card.classList.toggle('is-open');
+    btn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  document.getElementById('pgModeCtrl')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pg-mode]');
+    if (!b) return;
+    apply({ mode: b.getAttribute('data-pg-mode') }, true);
+  });
+  document.getElementById('pgStyleGrid')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pg-style]');
+    if (!b) return;
+    const k = b.getAttribute('data-pg-style');
+    const st = STYLES[k];
+    if (!st) return;
+    apply({ style: k, surface: st.surface, density: st.density, radius: st.radius }, true);
+  });
+  document.getElementById('pgBaseDots')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pg-base]');
+    if (b) apply({ base: b.getAttribute('data-pg-base') }, true);
+  });
+  document.getElementById('pgAccentDots')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pg-accent]');
+    if (b) apply({ accent: b.getAttribute('data-pg-accent') }, true);
+  });
+  document.getElementById('pgRadiusGrid')?.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-pg-rad]');
+    if (b) apply({ radius: b.getAttribute('data-pg-rad') }, true);
+  });
+  document.getElementById('pgThemeResetBtn')?.addEventListener('click', () => {
+    cur = Object.assign({}, DEFAULTS);
+    apply(cur, true);
+    showToast('ظاهر پنل به پیش‌فرض بازنشانی شد', 'ok');
+  });
+  try {
+    const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (cur.mode === 'system') apply(null, false); });
+  } catch (_) {}
+
+  return {
+    get: () => Object.assign({}, cur),
+    setMode: (m) => apply({ mode: m }, true),
+    setAccent: (a) => apply({ accent: a }, true),
+    toggleMode
+  };
+})();
+
+// --- Keyboard Shortcuts Cheat-Sheet + Fast Navigation (T, ?, G+key) ---
+(function wireShortcuts() {
+  const modal = document.getElementById('shortcutsModal');
+  const openBtn = document.getElementById('azShortcutsBtn');
+  const closeBtn = document.getElementById('shortcutsCloseBtn');
+  const open = () => { if (modal) { modal.classList.add('open'); azSyncBodyLock(); setTimeout(() => closeBtn?.focus(), 20); } };
+  const close = () => { modal?.classList.remove('open'); azSyncBodyLock(); };
+  openBtn?.addEventListener('click', open);
+  closeBtn?.addEventListener('click', close);
+  modal?.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  window.__azOpenShortcuts = open;
+
+  let gArmed = false, gTimer = null;
+  const gMap = { h: '#/home', u: '#/users', p: '#/protocols', t: '#/usage', l: '#/settings/health', a: '#/settings/appearance' };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal?.classList.contains('open')) { close(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || document.activeElement?.isContentEditable) return;
+    const k = String(e.key || '').toLowerCase();
+    if (e.key === '?') { e.preventDefault(); modal?.classList.contains('open') ? close() : open(); return; }
+    if (k === 't') { e.preventDefault(); window.__azTheme?.toggleMode(); return; }
+    if (gArmed && gMap[k]) {
+      e.preventDefault(); gArmed = false; clearTimeout(gTimer);
+      location.hash = gMap[k];
+      return;
+    }
+    if (k === 'g') {
+      gArmed = true; clearTimeout(gTimer);
+      gTimer = setTimeout(() => { gArmed = false; }, 1100);
+    }
+  });
+})();
+
+// --- Density helper ---
 function bkApplyDensity(d) {
   document.body.classList.toggle('az-compact', d === 'compact');
   try { localStorage.setItem('bk.density', d === 'compact' ? 'compact' : 'comfortable'); } catch (_) {}
@@ -628,9 +891,10 @@ window.__bkApplyBrand = function (b) {
   azSetText('homeBrandTitle', brand);
   azSetText('azFootBrand', brand + (brand.toLowerCase().includes('panel') ? '' : ' Panel'));
   if (b.panelTagline !== undefined) {
-    azSetText('azBrandTagline', b.panelTagline || 'مدیریت حرفه‌ای و بدون محدودیت');
-    azSetText('homeBrandSub', b.panelTagline || 'مدیریت حرفه‌ای و بدون محدودیت');
-    azSetText('azFootTagline', b.panelTagline || 'مدیریت حرفه‌ای و بدون محدودیت');
+    const tg = b.panelTagline || 'پنل اختصاصی';
+    azSetText('azBrandTagline', tg);
+    azSetText('homeBrandSub', tg);
+    azSetText('azFootTagline', tg);
   }
   if (b.panelTitle) document.title = b.panelTitle;
   const mark = document.getElementById('azBrandMark');
@@ -640,7 +904,7 @@ window.__bkApplyBrand = function (b) {
     } else if (b.logoText) {
       mark.textContent = b.logoText;
     } else {
-      mark.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6.8v6c0 4.3 2.9 7.2 7 8 4.1-.8 7-3.7 7-8v-6L12 3z"/><path d="m9 12 2 2 4-4"/></svg>';
+      mark.innerHTML = '<img src="/az-assets/logo.png" alt="' + escapeHtml(brand) + '">';
     }
   }
   try {
@@ -687,21 +951,20 @@ document.addEventListener('click', (e) => {
 
 // --- SPA Hash Router (with dedicated Settings sub-routes + sidebar accordion) ---
 const BK_SETTINGS_META = {
-  brand:    { title: 'برند و متن',      crumb: 'تنظیمات · هویت برند، لوگو، متن‌ها و اعلان', desc: 'مشخصات برند، متن‌ها، لوگو و اعلان صفحه اشتراک کاربران.' },
-  naming:   { title: 'نام‌گذاری',       crumb: 'تنظیمات · قالب عنوان و نام زنده کانفیگ‌ها', desc: 'الگوی نام‌گذاری پروفایل و کانفیگ‌ها در کلاینت‌ها.' },
-  layout:   { title: 'چیدمان',          crumb: 'تنظیمات · تراکم پنل و ظاهر کارت‌های ساب', desc: 'تنظیم تراکم پنل، استایل کارت‌ها و رنگ تاکیدی صفحه اشتراک (تم تیره).' },
-  sections: { title: 'بخش‌ها',          crumb: 'تنظیمات · نمایش بخش‌ها و اپلیکیشن‌ها', desc: 'انتخاب بخش‌ها و اپلیکیشن‌های قابل نمایش در صفحه اشتراک.' },
-  security: { title: 'امنیت و بکاپ',    crumb: 'تنظیمات · رمز عبور، توکن مالک و پشتیبان', desc: 'تغییر رمز پنل، بازتولید توکن مالک و بازیابی تنظیمات.' }
+  brand:      { title: 'برند و متن',      crumb: 'تنظیمات · هویت برند، لوگو، متن‌ها و اعلان', desc: 'مشخصات برند، متن‌ها، لوگو و اعلان صفحه اشتراک کاربران.' },
+  appearance: { title: 'ظاهر و تم',       crumb: 'تنظیمات · حالت روشن/تیره، پالت رنگ و سبک', desc: 'شخصی‌سازی کامل ظاهر پنل (حالت نمایش، سبک، رنگ پایه، رنگ تاکیدی و گوشه‌ها).' },
+  naming:     { title: 'نام‌گذاری',       crumb: 'تنظیمات · قالب عنوان و نام زنده کانفیگ‌ها', desc: 'الگوی نام‌گذاری پروفایل و کانفیگ‌ها در کلاینت‌ها.' },
+  layout:     { title: 'چیدمان',          crumb: 'تنظیمات · تراکم پنل و ظاهر کارت‌های ساب', desc: 'تنظیم تراکم پنل، استایل کارت‌ها و رنگ تاکیدی صفحه اشتراک.' },
+  sections:   { title: 'بخش‌ها',          crumb: 'تنظیمات · نمایش بخش‌ها و اپلیکیشن‌ها', desc: 'انتخاب بخش‌ها و اپلیکیشن‌های قابل نمایش در صفحه اشتراک.' },
+  health:     { title: 'سلامت و لاگ‌ها',  crumb: 'تنظیمات · امتیاز کیفیت، منابع سرور و لاگ موتورها', desc: 'بررسی موتورها، گواهی TLS، تست واقعی کانفیگ‌ها و لاگ زنده.' },
+  security:   { title: 'امنیت و بکاپ',    crumb: 'تنظیمات · رمز عبور، توکن مالک و پشتیبان', desc: 'تغییر رمز پنل، بازتولید توکن مالک و بازیابی تنظیمات.' }
 };
 
 const BK_PAGES = {
   home:      { view: 'viewHome',      title: 'خانه',               crumb: 'نمای کلی سرور و وضعیت سرویس' },
   users:     { view: 'viewUsers',     title: 'کاربران',             crumb: 'ساخت، سهمیه، انقضای شمسی و قطع دسترسی' },
-  subs:      { view: 'viewSubs',      title: 'لینک‌های اشتراک',     crumb: 'دریافت لینک اشتراک برای کلاینت‌ها' },
-  nodes:     { view: 'viewNodes',     title: 'کانفیگ‌ها',           crumb: 'کپی، QR، تست و جزئیات کانفیگ‌های فعال' },
   protocols: { view: 'viewProtocols', title: 'پروتکل‌ها و قدرت',    crumb: 'Reality، Fragment، TLS، DNS و آی‌پی تمیز' },
-  usage:     { view: 'viewUsage',     title: 'ترافیک',             crumb: 'آمار مصرف و نمودار ۲۴ ساعت گذشته' },
-  health:    { view: 'viewHealth',    title: 'سلامت و لاگ‌ها',       crumb: 'امتیاز کیفیت، منابع سرور و لاگ موتورها' }
+  usage:     { view: 'viewUsage',     title: 'ترافیک',             crumb: 'آمار مصرف و نمودار ۲۴ ساعت گذشته' }
 };
 
 function bkResolveRoute(rawHash) {
@@ -711,15 +974,21 @@ function bkResolveRoute(rawHash) {
     if (BK_SETTINGS_META[sub]) return { page: 'settings', sub };
     return { page: 'settings', sub: 'brand' };
   }
-  if (['branding', 'brand', 'settings', 'theme', 'appearance'].includes(clean)) {
+  if (['theme', 'appearance'].includes(clean)) {
+    return { page: 'settings', sub: 'appearance', redirect: '#/settings/appearance' };
+  }
+  if (['branding', 'brand', 'settings'].includes(clean)) {
     return { page: 'settings', sub: 'brand' };
   }
-  if (clean === 'sub' || clean === 'subs') return { page: 'subs', sub: '' };
-  if (clean === 'node' || clean === 'nodes') return { page: 'nodes', sub: '' };
+  if (['health', 'status', 'quality', 'test', 'logs'].includes(clean)) {
+    return { page: 'settings', sub: 'health', redirect: '#/settings/health' };
+  }
+  if (['sub', 'subs', 'node', 'nodes'].includes(clean)) {
+    return { page: 'users', sub: '', redirect: '#/users' };
+  }
   if (clean === 'traffic' || clean === 'usage') return { page: 'usage', sub: '' };
   if (['protocol', 'protocols', 'config', 'tuning'].includes(clean)) return { page: 'protocols', sub: '' };
   if (clean === 'user' || clean === 'users') return { page: 'users', sub: '' };
-  if (['health', 'status', 'quality', 'test', 'logs'].includes(clean)) return { page: 'health', sub: '' };
   return { page: 'home', sub: '' };
 }
 
@@ -752,6 +1021,9 @@ let __azIgnoreHash = false;
 
 function applyRoute() {
   const route = bkResolveRoute(window.location.hash || '#/home');
+  if (route.redirect && window.location.hash !== route.redirect) {
+    try { history.replaceState(null, '', route.redirect); } catch (_) { __azIgnoreHash = true; window.location.hash = route.redirect; }
+  }
   document.querySelectorAll('.view-page').forEach((el) => el.classList.remove('active'));
   document.querySelectorAll('[data-page]').forEach((el) => el.classList.remove('active'));
   azSettingsAcc?.classList.remove('has-active');
@@ -770,11 +1042,12 @@ function applyRoute() {
     document.querySelectorAll('[data-page="settings-' + route.sub + '"]').forEach((el) => el.classList.add('active'));
     azSettingsAcc?.classList.add('has-active');
     setSettingsOpen(true, true);
-    const showFormBtns = route.sub !== 'security';
+    const showFormBtns = route.sub !== 'security' && route.sub !== 'appearance' && route.sub !== 'health';
     const saveB = document.getElementById('azbSaveBtn');
     const resetB = document.getElementById('azbResetBtn');
     if (saveB) saveB.hidden = !showFormBtns;
     if (resetB) resetB.hidden = !showFormBtns;
+    if (route.sub === 'health' && window.__bkLoadHealth) window.__bkLoadHealth();
   } else {
     const meta = BK_PAGES[route.page];
     const v = document.getElementById(meta.view);
@@ -791,6 +1064,7 @@ function applyRoute() {
   if (window.__bkDirty) window.__bkDirty.sync();
   azSettingsAcc?.classList.remove('is-flyout');
   closeDrawer();
+  if (window.__azI18n) window.__azI18n.apply();
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
@@ -869,22 +1143,50 @@ document.addEventListener('keydown', (e) => {
   if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
   e.preventDefault();
   if (document.getElementById('viewUsers')?.classList.contains('active')) document.getElementById('azuSearch')?.focus();
-  else if (document.getElementById('viewNodes')?.classList.contains('active')) document.getElementById('azNodeSearch')?.focus();
 });
 
 // --- Shell Bridge ---
+function pgSetRing(id, pct) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  const c = 100.53;
+  el.style.strokeDashoffset = (c * (1 - clamped / 100)).toFixed(2);
+}
 window.__bkShell = {
   setHealth(ok, text) {
-    const box = document.getElementById('azSideHealth');
-    if (!box) return;
-    box.classList.toggle('is-bad', !ok);
-    const dot = box.querySelector('.az-dot');
-    if (dot) { dot.classList.toggle('ok', ok); dot.classList.toggle('bad', !ok); }
-    const t = box.querySelector('.az-side-healthtext');
-    if (t) t.textContent = text;
+    const badge = document.getElementById('pgEngBadge');
+    if (badge) {
+      badge.className = 'az-badge ' + (ok ? 'ok' : 'bad');
+      const d = badge.querySelector('.az-dot');
+      if (d) d.className = 'az-dot ' + (ok ? 'ok' : 'bad');
+    }
+    azSetText('pgEngBadgeTxt', ok ? 'سالم' : 'بررسی لازم');
   },
-  setNodes(n) { azSetText('azNavNodes', faNum(n)); azSetText('homeNodeCount', faNum(n)); },
-  setUsers(info) { azSetText('azNavUsers', faNum(info.total || 0)); azSetText('homeActiveUsers', faNum(info.active || 0)); },
+  setEngines(eng) {
+    const e = eng || {};
+    const setDot = (id, on, tid, label) => {
+      const d = document.getElementById(id);
+      if (d) d.className = 'az-dot ' + (on ? 'ok' : 'idle');
+      azSetText(tid, on ? label : 'غیرفعال');
+    };
+    setDot('pgDotSb', !!e.singbox, 'pgEngSbText', 'در حال اجرا');
+    setDot('pgDotXr', !!e.xray, 'pgEngXrText', 'در حال اجرا');
+    setDot('pgDotArgo', !!e.argo, 'pgEngArgoText', 'متصل');
+  },
+  setNodes(n) {
+    azSetText('homeNodeCount', faNum(n));
+    pgSetRing('pgRingNodes', n > 0 ? 100 : 0);
+  },
+  setUsers(info) {
+    const total = Number(info.total) || 0;
+    const active = Number(info.active) || 0;
+    const pct = total > 0 ? Math.round((active / total) * 100) : 0;
+    azSetText('azNavUsers', faNum(total));
+    azSetText('homeActiveUsers', faNum(active));
+    azSetText('homeActivePct', azPct(pct));
+    pgSetRing('pgRingUsers', pct);
+  },
   setLive(up, down) {
     const on = (Number(up) || 0) + (Number(down) || 0) > 0;
     const pill = document.getElementById('azTopLive');
@@ -896,8 +1198,11 @@ window.__bkShell = {
     azSetText('azTopDown', azFmtRate(down));
   },
   setToday(bytes) { azSetText('homeUsedToday', bkFmtBytes(bytes)); },
-  setAlerts(items) {
-    azSetText('homeAlerts', faNum(items ? items.length : 0));
+  setAlerts(items, totalUsers) {
+    const cnt = items ? items.length : 0;
+    const denom = Math.max(1, Number(totalUsers) || cnt || 1);
+    azSetText('homeAlerts', faNum(cnt));
+    pgSetRing('pgRingAlerts', cnt > 0 ? Math.min(100, Math.round((cnt / denom) * 100)) : 0);
   },
   renderHomeAttention(users) {
     const box = document.getElementById('homeAttnList');
@@ -918,19 +1223,20 @@ window.__bkShell = {
       else if (u.expired) { cls = 'bad'; lbl = 'منقضی'; reason = 'مهلت اشتراک به پایان رسیده'; }
       else if (u.overQuota) { cls = 'bad'; lbl = 'اتمام حجم'; reason = 'سقف ترافیک پر شده است'; }
       else if (u.quotaBytes > 0 && u.percent >= 80 && typeof u.daysLeft === 'number' && u.daysLeft <= 7) {
-        cls = 'warn'; lbl = 'هشدار'; reason = faNum(Math.round(u.percent)) + '٪ مصرف · ' + faNum(u.daysLeft) + ' روز مانده';
+        cls = 'warn'; lbl = 'هشدار'; reason = (window.__azLang && window.__azLang() === 'en') ? (Math.round(u.percent) + '% used · ' + u.daysLeft + ' days left') : (faNum(Math.round(u.percent)) + '٪ مصرف · ' + faNum(u.daysLeft) + ' روز مانده');
       } else if (u.quotaBytes > 0 && u.percent >= 80) {
-        cls = 'warn'; lbl = 'بالای ۸۰٪'; reason = faNum(Math.round(u.percent)) + '٪ حجم مصرف شده';
+        cls = 'warn'; lbl = 'بالای ۸۰٪'; reason = (window.__azLang && window.__azLang() === 'en') ? (Math.round(u.percent) + '% quota used') : (faNum(Math.round(u.percent)) + '٪ حجم مصرف شده');
       } else {
-        cls = 'warn'; lbl = 'نزدیک انقضا'; reason = faNum(u.daysLeft) + ' روز باقی مانده';
+        cls = 'warn'; lbl = 'نزدیک انقضا'; reason = (window.__azLang && window.__azLang() === 'en') ? (u.daysLeft + ' days remaining') : (faNum(u.daysLeft) + ' روز باقی مانده');
       }
+      var renewTxt = (window.__azLang && window.__azLang() === 'en') ? '+30D' : '+۳۰ روز';
       return '<div class="az-attn-row">' +
         '<div class="az-attn-main">' +
           '<span class="az-badge ' + cls + '"><span class="az-dot ' + (cls === 'bad' ? 'bad' : (cls === 'off' ? 'idle' : 'warn')) + '"></span>' + lbl + '</span>' +
           '<div><div class="az-attn-name">' + escapeHtml(u.name) + '</div><div class="az-attn-meta">' + escapeHtml(reason) + '</div></div>' +
         '</div>' +
         '<div class="az-head-btns">' +
-          '<button type="button" class="az-btn az-btn--secondary az-btn--xs" data-home-renew="' + escapeHtml(u.id) + '"><bdi dir="ltr">+۳۰</bdi> روز</button>' +
+          '<button type="button" class="az-btn az-btn--secondary az-btn--xs" data-home-renew="' + escapeHtml(u.id) + '"><bdi dir="ltr">' + renewTxt + '</bdi></button>' +
           '<a href="#/users" class="az-btn az-btn--ghost az-btn--xs" data-page="users">مشاهده</a>' +
         '</div>' +
       '</div>';
@@ -1137,14 +1443,8 @@ async function loadGateData() {
 
     if (data.system && data.system.mem) {
       const pct = Math.min(100, Math.max(0, Number(data.system.mem.pct) || 0));
-      azSetText('homeRam', faNum(pct) + '٪');
-      azSetText('azSideRamPct', faNum(pct) + '٪');
-      const sBar = document.getElementById('azSideRamBar');
-      if (sBar) {
-        sBar.className = 'az-mini-bar' + (pct >= 85 ? ' bad' : (pct >= 70 ? ' warn' : ''));
-        const fill = sBar.querySelector('i');
-        if (fill) fill.style.width = pct + '%';
-      }
+      azSetText('homeRam', azPct(pct));
+      azSetText('homeRamChip', 'RAM ' + azPct(pct));
     }
 
     const engines = [];
@@ -1156,7 +1456,10 @@ async function loadGateData() {
     azSetText('homeEngines', engText);
     azSetText('nodesEngines', engText);
     azSetText('homeStatusText', (engines.length ? 'سرویس آنلاین است' : 'در حال بررسی موتورها'));
-    if (window.__bkShell) window.__bkShell.setHealth(engines.length > 0, (engines.length ? 'آنلاین · ' + faNum(engines.length) + ' موتور' : 'بدون موتور'));
+    if (window.__bkShell) {
+      window.__bkShell.setHealth(engines.length > 0, (engines.length ? 'آنلاین · ' + faNum(engines.length) + ' موتور' : 'بدون موتور'));
+      if (window.__bkShell.setEngines) window.__bkShell.setEngines(data.engines);
+    }
 
     let activeProto = (data.forceHttps || data.isEdgeHost || window.location.protocol === 'https:') ? 'https:' : 'http:';
     const updateSubscriptionUrls = (proto) => {
@@ -1247,6 +1550,7 @@ async function loadGateData() {
   }
 }
 window.__bkReloadGate = loadGateData;
+window.addEventListener('az-lang-change', loadGateData);
 
 document.addEventListener('DOMContentLoaded', () => {
   applyRoute();
@@ -1302,7 +1606,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const m = d.month.per[k] || {}; const a = d.active[k] || 0;
       const pct = Math.min(100, Math.round((tot(m) / monthSum) * 100));
       const dotCls = idx % 2 === 0 ? 'bku-dot is-dl' : 'bku-dot';
-      const barCol = idx % 2 === 0 ? 'var(--accent)' : 'var(--accent-2)';
+      const barCol = idx % 2 === 0 ? 'var(--chart-2)' : 'var(--chart-1)';
       html += '<tr><td><span class="' + dotCls + '"></span><bdi dir="ltr">' + escapeHtml(NAMES[k] || k) + '</bdi><span class="bku-share"><i style="width:' + pct + '%;background:' + barCol + '"></i></span></td>' +
         '<td><span class="bku-pill' + (a ? ' on' : '') + '">' + faNum(a) + '</span></td>' +
         '<td>' + fmt(tot(d.day.per[k])) + '</td><td>' + fmt(m.up) + '</td><td>' + fmt(m.down) + '</td><td>' + fmt(tot(m)) + '</td><td>' + fmt(tot(d.allTime.per[k])) + '</td></tr>';
@@ -1336,6 +1640,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const isActive = () => $('viewUsage').classList.contains('active') && document.visibilityState === 'visible';
   function schedule() { clearTimeout(timer); timer = setTimeout(async () => { await load(); schedule(); }, isActive() ? 3000 : 30000); }
   window.addEventListener('hashchange', () => { if (/usage|traffic/.test(window.location.hash)) load(); schedule(); });
+  window.addEventListener('az-lang-change', load);
   document.addEventListener('visibilitychange', () => { if (isActive()) load(); schedule(); });
 
   $('bkuResetBtn')?.addEventListener('click', async () => {
@@ -1495,8 +1800,9 @@ window.BkJalaliPicker = function (opts) {
       var alerts = users.filter(function (u) {
         return !u.enabled || u.expired || u.overQuota || (typeof u.daysLeft === 'number' && u.daysLeft <= 7) || (u.quotaBytes > 0 && u.percent >= 80);
       });
-      window.__bkShell.setAlerts(alerts);
+      window.__bkShell.setAlerts(alerts, t.users || users.length);
       window.__bkShell.renderHomeAttention(users);
+      if (window.__azI18n) window.__azI18n.apply(el);
     }
   }
 
@@ -1530,8 +1836,13 @@ window.BkJalaliPicker = function (opts) {
       return true;
     });
     list.sort(function (a, b) {
-      if (s === 'name') return String(a.name).localeCompare(String(b.name), 'fa');
+      if (s === 'name') return String(a.name).localeCompare(String(b.name), window.__azLang && window.__azLang() === 'en' ? 'en' : 'fa');
       if (s === 'usage') return b.usedBytes - a.usedBytes;
+      if (s === 'remaining') {
+        var ar = a.quotaBytes > 0 ? a.remainingBytes : 9e18;
+        var br = b.quotaBytes > 0 ? b.remainingBytes : 9e18;
+        return ar - br;
+      }
       if (s === 'expiry') return (a.expiresAt || 9e15) - (b.expiresAt || 9e15);
       return (b.createdAt || 0) - (a.createdAt || 0);
     });
@@ -1576,7 +1887,7 @@ window.BkJalaliPicker = function (opts) {
       } else {
         usageHtml =
           '<div class="azu-usage-wrap">' +
-            '<div class="azu-usage-top"><span>' + fmt(u.usedBytes) + ' از ' + fmt(u.quotaBytes) + '</span><span>' + faNum(Math.round(pct)) + '٪</span></div>' +
+            '<div class="azu-usage-top"><span>' + fmt(u.usedBytes) + ((window.__azLang && window.__azLang() === 'en') ? ' of ' : ' از ') + fmt(u.quotaBytes) + '</span><span>' + azPct(Math.round(pct)) + '</span></div>' +
             '<div class="az-progress ' + barClass + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
             '<div class="azu-usage-sub"><span>↑ ' + fmt(u.usedUp) + '</span><span>↓ ' + fmt(u.usedDown) + '</span></div>' +
           '</div>';
@@ -1584,9 +1895,11 @@ window.BkJalaliPicker = function (opts) {
       var remHtml = unlim
         ? '<span class="azu-unlim-pill"><span class="inf-sym" aria-hidden="true">∞</span> نامحدود</span>'
         : fmt(u.remainingBytes);
-      var expMain = u.expiresAt ? esc(u.expiresAtJalali) : '<span class="azu-unlim-pill"><span class="inf-sym" aria-hidden="true">∞</span> بدون انقضا</span>';
-      var expSub = u.expiresAt ? (u.expired ? 'منقضی شده' : (faNum(u.daysLeft) + ' روز مانده')) : '';
-      var last = u.lastOnline ? esc(BkCal.longFa(u.lastOnline)) : '—';
+      var expMain = u.expiresAt
+        ? ((window.__azLang && window.__azLang() === 'en') ? esc(u.expiresAtIso || new Date(u.expiresAt).toISOString().slice(0, 10)) : esc(u.expiresAtJalali))
+        : '<span class="azu-unlim-pill"><span class="inf-sym" aria-hidden="true">∞</span> بدون انقضا</span>';
+      var expSub = u.expiresAt ? (u.expired ? 'منقضی شده' : ((window.__azLang && window.__azLang() === 'en') ? (u.daysLeft + ' days left') : (faNum(u.daysLeft) + ' روز مانده'))) : '';
+      var last = u.lastOnline ? ((window.__azLang && window.__azLang() === 'en') ? esc(new Date(u.lastOnline).toISOString().slice(0, 10)) : esc(BkCal.longFa(u.lastOnline))) : '—';
       var menuId = 'uMenu-' + esc(u.id);
       var rowCls = 'azu-row' + (selected.has(u.id) ? ' is-selected' : '') + (u.active ? '' : ' is-blocked');
 
@@ -1622,6 +1935,18 @@ window.BkJalaliPicker = function (opts) {
             '<button type="button" class="az-btn az-btn--ghost az-btn--icon" data-act="qr" data-v="' + esc(u.subUrl) + '" data-t="' + esc(u.name) + '" title="کد QR" aria-label="نمایش کد QR برای ' + esc(u.name) + '">' +
               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6"/></svg>' +
             '</button>' +
+            '<button type="button" class="az-btn az-btn--ghost az-btn--icon is-ok" data-act="addd" data-id="' + esc(u.id) + '" data-days="30" title="تمدید سریع (+۳۰ روز)" aria-label="تمدید سریع ' + esc(u.name) + '">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>' +
+            '</button>' +
+            '<button type="button" class="az-btn az-btn--ghost az-btn--icon" data-act="edit" data-id="' + esc(u.id) + '" title="ویرایش" aria-label="ویرایش ' + esc(u.name) + '">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+            '</button>' +
+            '<button type="button" class="az-btn az-btn--ghost az-btn--icon ' + (u.enabled ? 'is-warn' : 'is-ok') + '" data-act="toggle" data-id="' + esc(u.id) + '" data-nm="' + esc(u.name) + '" data-on="' + (u.enabled ? '1' : '0') + '"' + (u.isOwner ? ' disabled' : '') + ' title="' + (u.enabled ? 'مسدودسازی' : 'فعال‌سازی') + '" aria-label="' + (u.enabled ? 'مسدودسازی ' : 'فعال‌سازی ') + esc(u.name) + '">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>' +
+            '</button>' +
+            (u.isOwner ? '' : '<button type="button" class="az-btn az-btn--ghost az-btn--icon is-danger" data-act="del" data-id="' + esc(u.id) + '" data-nm="' + esc(u.name) + '" title="حذف کاربر" aria-label="حذف ' + esc(u.name) + '">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>' +
+            '</button>') +
             '<div class="az-menu-wrap">' +
               '<button type="button" class="az-btn az-btn--ghost az-btn--icon" data-act="menu" aria-haspopup="menu" aria-expanded="false" aria-controls="' + menuId + '" title="عملیات بیشتر" aria-label="عملیات بیشتر برای ' + esc(u.name) + '">' +
                 '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>' +
@@ -1648,6 +1973,7 @@ window.BkJalaliPicker = function (opts) {
       '</tr>';
     }).join('');
     syncBulkBar();
+    if (window.__azI18n) window.__azI18n.apply($('azuList'));
   }
 
   async function load() {
@@ -1666,7 +1992,9 @@ window.BkJalaliPicker = function (opts) {
     } catch (_) {
       var listEl = $('azuList');
       if (listEl && !users.length) {
-        listEl.innerHTML = '<tr><td colspan="7"><div class="az-error-state">خطا در دریافت لیست کاربران.</div></td></tr>';
+        listEl.innerHTML = '<tr><td colspan="7"><div class="az-error-state"><p>خطا در دریافت لیست کاربران.</p><button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azuRetryBtn">تلاش مجدد</button></div></td></tr>';
+        $('azuRetryBtn')?.addEventListener('click', load);
+        if (window.__azI18n) window.__azI18n.apply(listEl);
       }
     }
   }
@@ -1716,6 +2044,7 @@ window.BkJalaliPicker = function (opts) {
       modalDirty = false;
     }
     $('userModal').classList.add('open');
+    azSyncBodyLock();
     setTimeout(function () { $('azuName')?.focus(); }, 30);
   }
   async function closeUserModal(force) {
@@ -1732,6 +2061,7 @@ window.BkJalaliPicker = function (opts) {
       if (!ok) return;
     }
     modal.classList.remove('open');
+    azSyncBodyLock();
     modalDirty = false;
     if (modalLastFocus && typeof modalLastFocus.focus === 'function') { try { modalLastFocus.focus(); } catch (_) {} }
   }
@@ -1797,6 +2127,15 @@ window.BkJalaliPicker = function (opts) {
   });
   $('azuNewBtn')?.addEventListener('click', function () { openUserModal(null); });
   $('azuCreateBtn')?.addEventListener('click', submitForm);
+  $('azuQuotaPresets')?.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-setq]'); if (!b) return;
+    var val = b.getAttribute('data-setq');
+    if ($('azuQuota')) {
+      $('azuQuota').value = val === '0' ? '' : val;
+      modalDirty = (getFormSnapshot() !== modalSnapshot);
+      validateForm();
+    }
+  });
 
   // --- User Details Drawer ---
   function openDrawerById(id) {
@@ -1826,24 +2165,34 @@ window.BkJalaliPicker = function (opts) {
         '<div class="az-kv"><span>UUID</span><bdi dir="ltr"><b style="font-family:var(--font-mono);font-size:12px">' + esc(u.uuid) + '</b></bdi></div>' +
         '<div class="az-kv"><span>شناسه (UID)</span><bdi dir="ltr"><b style="font-family:var(--font-mono);font-size:12px">' + esc(u.uid) + '</b></bdi></div>' +
       '</div>' +
-      '<div class="az-field"><label>لینک اشتراک</label><div style="display:flex;gap:8px"><input type="text" class="az-input" readonly dir="ltr" value="' + esc(u.subUrl) + '" onclick="this.select()"><button type="button" class="az-btn az-btn--secondary az-btn--sm" data-drawer-copy="' + esc(u.subUrl) + '">کپی</button></div></div>' +
+      '<div class="az-field"><label>لینک اشتراک</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" class="az-input" style="flex:1;min-width:180px" readonly dir="ltr" value="' + esc(u.subUrl) + '" onclick="this.select()"><button type="button" class="az-btn az-btn--secondary az-btn--sm" data-drawer-copy="' + esc(u.subUrl) + '">کپی</button><button type="button" class="az-btn az-btn--ghost az-btn--sm" data-drawer-qr="' + esc(u.subUrl) + '" data-drawer-qr-t="' + esc(u.name) + '">QR</button></div></div>' +
+      '<div class="az-field"><label>تمدید سریع</label><div class="az-quick-renew-grid">' +
+        '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-drawer-addd="' + esc(u.id) + '" data-days="7"><bdi dir="ltr">+7D</bdi></button>' +
+        '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-drawer-addd="' + esc(u.id) + '" data-days="30"><bdi dir="ltr">+30D</bdi></button>' +
+        '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-drawer-addq="' + esc(u.id) + '" data-gb="10"><bdi dir="ltr">+10GB</bdi></button>' +
+        '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-drawer-addq="' + esc(u.id) + '" data-gb="50"><bdi dir="ltr">+50GB</bdi></button>' +
+      '</div></div>' +
       '<div class="az-callout"><span>تاریخچه روزانه به‌ازای هر کاربر در ساختار داده فعلی بک‌اند ذخیره نمی‌شود؛ فقط آمار کل آپلود و دانلود در دسترس است.</span></div>';
 
     $('userDrawerFoot').innerHTML =
       '<button type="button" class="az-btn az-btn--primary az-btn--sm" data-drawer-edit="' + esc(u.id) + '">ویرایش</button>' +
       '<button type="button" class="az-btn az-btn--secondary az-btn--sm" data-drawer-renew="' + esc(u.id) + '"><bdi dir="ltr">+۳۰</bdi> روز</button>' +
+      '<button type="button" class="az-btn az-btn--secondary az-btn--sm" data-drawer-msg="' + esc(u.id) + '">کپی پیام اشتراک</button>' +
       '<a href="' + esc(u.pageUrl) + '" target="_blank" rel="noopener" class="az-btn az-btn--ghost az-btn--sm">صفحه ساب</a>';
 
     if (!$('userDrawer').classList.contains('open')) {
       drawerLastFocus = document.activeElement;
       $('userDrawer').classList.add('open');
+      azSyncBodyLock();
       setTimeout(function () { $('userDrawerCloseBtn')?.focus(); }, 20);
     }
+    if (window.__azI18n) window.__azI18n.apply($('userDrawer'));
   }
   function closeUserDrawer() {
     var dr = $('userDrawer');
     if (!dr || !dr.classList.contains('open')) return;
     dr.classList.remove('open');
+    azSyncBodyLock();
     drawerUserId = '';
     if (drawerLastFocus && typeof drawerLastFocus.focus === 'function') { try { drawerLastFocus.focus(); } catch (_) {} }
   }
@@ -1858,6 +2207,42 @@ window.BkJalaliPicker = function (opts) {
   $('userDrawer')?.addEventListener('click', async function (e) {
     var cp = e.target.closest('[data-drawer-copy]');
     if (cp) { copyTextToClipboard(cp.getAttribute('data-drawer-copy'), 'لینک اشتراک کپی شد'); bkFlashCopied(cp); return; }
+    var qrBtn = e.target.closest('[data-drawer-qr]');
+    if (qrBtn) { openQr(qrBtn.getAttribute('data-drawer-qr'), qrBtn.getAttribute('data-drawer-qr-t') || 'QR'); return; }
+    var dBtn = e.target.closest('[data-drawer-addd]');
+    if (dBtn) {
+      dBtn.disabled = true;
+      var dd = parseFloat(dBtn.getAttribute('data-days')) || 30;
+      try { await api('/update', { id: dBtn.getAttribute('data-drawer-addd'), extendDays: dd }); showToast(faNum(dd) + ' روز تمدید شد', 'ok'); await load(); }
+      catch (err) { showToast(err.message || 'تمدید ناموفق بود', 'bad'); }
+      dBtn.disabled = false; return;
+    }
+    var qBtn = e.target.closest('[data-drawer-addq]');
+    if (qBtn) {
+      qBtn.disabled = true;
+      var qq = parseFloat(qBtn.getAttribute('data-gb')) || 10;
+      try { await api('/update', { id: qBtn.getAttribute('data-drawer-addq'), addQuotaGb: qq }); showToast(faNum(qq) + ' گیگابایت حجم اضافه شد', 'ok'); await load(); }
+      catch (err) { showToast(err.message || 'تمدید ناموفق بود', 'bad'); }
+      qBtn.disabled = false; return;
+    }
+    var ms = e.target.closest('[data-drawer-msg]');
+    if (ms) {
+      var mu = users.find(function (x) { return x.id === ms.getAttribute('data-drawer-msg'); });
+      if (mu) {
+        var qTxt = mu.quotaBytes > 0 ? fmt(mu.quotaBytes) : 'نامحدود';
+        var eTxt = mu.expiresAt ? (mu.expiresAtJalali || '—') : 'بدون انقضا';
+        var msg = [
+          '✨ اشتراک ' + (window.__bkBrandName || 'AZ') + ' — ' + mu.name,
+          '📦 حجم: ' + qTxt,
+          '⏳ اعتبار تا: ' + eTxt,
+          '🔗 صفحه اشتراک و نصب آسان:',
+          mu.pageUrl || mu.subUrl || ''
+        ].join('\n');
+        copyTextToClipboard(msg, 'پیام آماده اشتراک کپی شد');
+        bkFlashCopied(ms);
+      }
+      return;
+    }
     var ed = e.target.closest('[data-drawer-edit]');
     if (ed) { var u = users.find(function (x) { return x.id === ed.getAttribute('data-drawer-edit'); }); if (u) { closeUserDrawer(); openUserModal(u); } return; }
     var rn = e.target.closest('[data-drawer-renew]');
@@ -2029,6 +2414,7 @@ window.BkJalaliPicker = function (opts) {
   });
 
   window.addEventListener('hashchange', function () { if (/users?|home/.test(window.location.hash)) load(); });
+  window.addEventListener('az-lang-change', function () { render(); load(); });
   document.addEventListener('visibilitychange', function () { if ($('viewUsers').classList.contains('active') && document.visibilityState === 'visible') load(); });
   (function schedule() {
     setTimeout(async function () {
@@ -2519,14 +2905,18 @@ window.BkJalaliPicker = function (opts) {
       .replace(/\{type\}/gi, vars.type || '')
       .replace(/\{rawType\}/gi, vars.rawType || '')
       .replace(/\{brand\}/gi, vars.brand || 'AZ')
-      .replace(/\{user\}/gi, vars.user || 'کاربر')
+      .replace(/\{username\}/gi, vars.user || 'Ali')
+      .replace(/\{user\}/gi, vars.user || 'Ali')
+      .replace(/\{data\}/gi, vars.data || '12.5GB')
+      .replace(/\{time\}/gi, vars.time || '20D')
+      .replace(/\{status\}/gi, vars.status || '✅')
       .replace(/\{subName\}/gi, vars.subName || 'AZ')
       .replace(/\{prefix\}/gi, vars.prefix || '')
-      .replace(/\{remaining\}/gi, '32.4GB left')
-      .replace(/\{used\}/gi, '17.6GB')
-      .replace(/\{quota\}/gi, '50GB')
-      .replace(/\{days\}/gi, '21d')
-      .replace(/\{percent\}/gi, '35%')
+      .replace(/\{remaining\}/gi, '12.5 GB left')
+      .replace(/\{used\}/gi, '37.5 GB')
+      .replace(/\{quota\}/gi, '50 GB')
+      .replace(/\{days\}/gi, '20d')
+      .replace(/\{percent\}/gi, '75%')
       .replace(/\{index\}/gi, vars.index || '01')
       .replace(/\{sni\}/gi, vars.sni || '')
       .replace(/\{clean\}/gi, vars.clean || '')
@@ -2536,21 +2926,22 @@ window.BkJalaliPicker = function (opts) {
       .trim();
   }
   function updateRemarkPreview() {
-    var tpl = ($('azbRemarkTpl')?.value || '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days} | {index}');
-    var subTpl = ($('azbSubTitleTpl')?.value || '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}');
+    var defTpl = '{BRAND} {USERNAME}👤 ({DATA}🔋)({TIME}📆)({STATUS})';
+    var tpl = ($('azbRemarkTpl')?.value || defTpl);
+    var subTpl = ($('azbSubTitleTpl')?.value || defTpl);
     var brand = ($('azbBrandName')?.value || 'AZ').trim();
     var prefix = ($('azbNodePrefix')?.value || '');
     var nn = collectNodeNames();
-    var subOut = formatSample(subTpl, { flag: '🇩🇪', brand: brand, user: 'نمونه', subName: '🇩🇪 ' + brand });
+    var subOut = formatSample(subTpl, { flag: '🇩🇪', brand: brand, user: 'Ali', data: '12.5GB', time: '20D', status: '✅', subName: '🇩🇪 ' + brand });
     azSetText('azbSubTitlePreview', subOut || brand);
     var rName = nn['VLESS-REALITY'] || 'VLESS REALITY';
-    var xName = nn['VLESS-XHTTP'] || 'VLESS XHTTP';
-    azSetText('azbRemarkPreview', formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, prefix: prefix, index: '01' }));
+    azSetText('azbRemarkPreview', formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, user: 'Ali', data: '12.5GB', time: '20D', status: '✅', prefix: prefix, index: '01' }));
     var listEl = $('azbLiveRemarkList');
     if (listEl) {
       listEl.innerHTML = [
-        formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, prefix: prefix, index: '01' }),
-        formatSample(tpl, { flag: '🇩🇪', type: xName, brand: brand, prefix: prefix, index: '02' })
+        formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, user: 'Ali', data: '∞', time: '∞', status: '✅', prefix: prefix, index: '01' }),
+        formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, user: 'Ali', data: '12.5GB', time: '20D', status: '✅', prefix: prefix, index: '02' }),
+        formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, user: 'Ali', data: '0GB', time: '0D', status: '❌', prefix: prefix, index: '03' })
       ].map(function (s) { return '<div class="az-live-chip"><bdi dir="auto">' + escapeHtml(s) + '</bdi></div>'; }).join('');
     }
   }
@@ -2669,12 +3060,12 @@ window.BkJalaliPicker = function (opts) {
   }
 
   $('viewBranding').addEventListener('input', function (e) {
-    if (e.target.closest('.azb-pane[data-bpane="security"]')) return;
+    if (e.target.closest('.azb-pane[data-bpane="security"]') || e.target.closest('.azb-pane[data-bpane="appearance"]')) return;
     if (e.target.id === 'azbRemarkTpl' || e.target.id === 'azbSubTitleTpl' || e.target.id === 'azbBrandName' || e.target.id === 'azbNodePrefix' || e.target.hasAttribute('data-nnkey')) updateRemarkPreview();
     if (window.__bkDirty) window.__bkDirty.set('branding', true);
   });
   $('viewBranding').addEventListener('change', function (e) {
-    if (e.target.closest('.azb-pane[data-bpane="security"]')) return;
+    if (e.target.closest('.azb-pane[data-bpane="security"]') || e.target.closest('.azb-pane[data-bpane="appearance"]')) return;
     updateRemarkPreview();
     if (window.__bkDirty) window.__bkDirty.set('branding', true);
   });
@@ -2771,14 +3162,25 @@ window.BkJalaliPicker = function (opts) {
     items.push({ group: 'کارها', label: 'کاربر جدید', hint: 'ساخت اشتراک جدید', icon: ICON.bolt, run: function () {
       location.hash = '#/users'; setTimeout(function () { document.getElementById('azuNewBtn')?.click(); }, 90);
     }});
-    items.push({ group: 'کارها', label: 'کپی لینک اشتراک مالک', hint: 'کپی لینک استاندارد', icon: ICON.copy, run: function () {
-      var inp = document.getElementById('urlSubCompat');
-      if (inp && inp.value) copyTextToClipboard(inp.value, 'کپی شد'); else location.hash = '#/subs';
-    }});
     items.push({ group: 'کارها', label: 'ری‌استارت موتورها', hint: 'بارگذاری مجدد sing-box و xray', icon: ICON.refresh, run: async function () {
       try { await bkFetchJson(API_ROOT + '/api/engines/restart', { method: 'POST', body: {} }); showToast('موتورها مجدداً بارگذاری شدند', 'ok'); }
       catch (err) { showToast(err.message || 'خطا', 'bad'); }
     }});
+    items.push({ group: 'کارها', label: 'تست سریع همه کانفیگ‌ها', hint: 'رفتن به تنظیمات سلامت و اجرای تست', icon: ICON.bolt, run: function () {
+      location.hash = '#/settings/health'; setTimeout(function () { document.getElementById('azhRun')?.click(); }, 180);
+    }});
+    items.push({ group: 'کارها', label: 'بروزرسانی پنل و هسته‌ها', hint: 'باز کردن پنجره بررسی بروزرسانی', icon: ICON.refresh, run: function () {
+      document.getElementById('azUpdatesBtn')?.click();
+    }});
+    items.push({ group: 'کارها', label: 'راهنمای کلیدهای میانبر', hint: 'نمایش لیست میانبرهای صفحه‌کلید (?)', icon: ICON.page, run: function () {
+      window.__azOpenShortcuts?.();
+    }});
+    items.push({ group: 'ظاهر و تم', label: 'رنگ سبز نعنایی', hint: 'رنگ تاکیدی پیش‌فرض AZ Panel', icon: ICON.bolt, run: function () { window.__azTheme?.setAccent('default'); }});
+    items.push({ group: 'ظاهر و تم', label: 'رنگ آبی فولادی', hint: 'رنگ تاکیدی کلاسیک PasarGuard', icon: ICON.bolt, run: function () { window.__azTheme?.setAccent('steel'); }});
+    items.push({ group: 'ظاهر و تم', label: 'تم روشن', hint: 'تغییر حالت پنل به روشن', icon: ICON.bolt, run: function () { window.__azTheme?.setMode('light'); }});
+    items.push({ group: 'ظاهر و تم', label: 'تم تیره', hint: 'تغییر حالت پنل به تیره', icon: ICON.bolt, run: function () { window.__azTheme?.setMode('dark'); }});
+    items.push({ group: 'ظاهر و تم', label: 'همگام با سیستم', hint: 'انتخاب خودکار حالت بر اساس سیستم‌عامل', icon: ICON.bolt, run: function () { window.__azTheme?.setMode('system'); }});
+    items.push({ group: 'ظاهر و تم', label: 'تنظیمات ظاهر و تم', hint: 'پالت رنگ، رنگ تاکیدی، سبک و انحنای گوشه‌ها', icon: ICON.page, run: function () { location.hash = '#/settings/appearance'; }});
     return items;
   }
   var backdrop = document.getElementById('azCmdBackdrop'), input = document.getElementById('azCmdInput'), list = document.getElementById('azCmdList');
@@ -2805,10 +3207,10 @@ window.BkJalaliPicker = function (opts) {
   }
   function openPalette() {
     if (!backdrop) return; items = buildItems(); sel = 0; if (input) input.value = '';
-    filtered = items.slice(); renderList(); backdrop.classList.add('open');
+    filtered = items.slice(); renderList(); backdrop.classList.add('open'); azSyncBodyLock();
     setTimeout(function () { if (input) input.focus(); }, 20);
   }
-  function closePalette() { backdrop?.classList.remove('open'); }
+  function closePalette() { backdrop?.classList.remove('open'); azSyncBodyLock(); }
   function runSel() { var it = filtered[sel]; if (!it) return; closePalette(); setTimeout(it.run, 10); }
   if (backdrop) {
     backdrop.addEventListener('click', function (e) { if (e.target === backdrop) closePalette(); });
@@ -2934,8 +3336,8 @@ window.BkJalaliPicker = function (opts) {
     [0.25, 0.5, 0.75].forEach(function (f) {
       svg.appendChild(el('line', { x1: 0, y1: (H * f).toFixed(1), x2: W, y2: (H * f).toFixed(1), stroke: 'var(--chart-grid)', 'stroke-dasharray': '4 4', 'stroke-width': '1', 'vector-effect': 'non-scaling-stroke' }));
     });
-    svg.appendChild(el('path', { d: linePath(ulTop), fill: 'none', stroke: 'var(--accent-2)', 'stroke-width': '2', 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
-    svg.appendChild(el('path', { d: linePath(dlTop), fill: 'none', stroke: 'var(--accent)', 'stroke-width': '2.2', 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
+    svg.appendChild(el('path', { d: linePath(ulTop), fill: 'none', stroke: 'var(--chart-1)', 'stroke-width': '2', 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
+    svg.appendChild(el('path', { d: linePath(dlTop), fill: 'none', stroke: 'var(--chart-2)', 'stroke-width': '2.2', 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
     hoverLine = el('line', { x1: 0, y1: 0, x2: 0, y2: H, class: 'az-chart-hover', opacity: '0' });
     svg.appendChild(hoverLine);
     if (!tip) { tip = document.createElement('div'); tip.className = 'az-chart-tip'; svg.parentNode.appendChild(tip); }
@@ -2961,8 +3363,8 @@ window.BkJalaliPicker = function (opts) {
       }
       hSvg.innerHTML =
         '<line x1="0" y1="' + (HH * 0.5) + '" x2="' + HW + '" y2="' + (HH * 0.5) + '" stroke="var(--chart-grid)" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke"/>' +
-        '<path d="' + ulL + '" fill="none" stroke="var(--accent-2)" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>' +
-        '<path d="' + dlL + '" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
+        '<path d="' + ulL + '" fill="none" stroke="var(--chart-1)" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>' +
+        '<path d="' + dlL + '" fill="none" stroke="var(--chart-2)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
       if (hEmpty) hEmpty.hidden = true;
     }
   }
@@ -3005,6 +3407,9 @@ window.BkJalaliPicker = function (opts) {
     var card = document.querySelector('.azh-score');
     if (card) { card.classList.toggle('is-warn', score < 80 && score >= 55); card.classList.toggle('is-bad', score < 55); }
     azSetText('azNavHealth', faNum(score));
+    azSetText('homeHealthPill', faNum(score) + '/' + faNum(100));
+    pgSetRing('pgRingNodes', score);
+    azSetText('pgEngScore', faNum(score) + ' / ' + faNum(100));
   }
   function fact(label, value, tone, ltr) {
     return '<div class="azh-fact"' + (tone ? ' data-tone="' + tone + '"' : '') + '>' +
@@ -3198,22 +3603,26 @@ window.BkJalaliPicker = function (opts) {
     loadLogs();
   });
   $('azLogRefresh')?.addEventListener('click', loadLogs);
-  window.addEventListener('hashchange', function () { if (/health|quality|status|logs/.test(window.location.hash)) { load(); loadLogs(); } });
+  window.addEventListener('hashchange', function () { if (/settings\/health|health|quality|status|logs/.test(window.location.hash)) { load(); loadLogs(); } });
+  window.addEventListener('az-lang-change', function () { if (state.data) { renderFacts(state.data); renderWarnings(state.data); renderRows(state.results); } loadSystem(); });
+  window.__bkLoadHealth = function () { load(); loadLogs(); };
   (function schedule() {
     setTimeout(async function () {
-      if ($('viewHealth').classList.contains('active') && document.visibilityState === 'visible') await load();
+      if ($('viewHealth').classList.contains('on') && document.visibilityState === 'visible') await load();
       schedule();
     }, 30000);
   })();
   load();
 })();
 
-// --- Updates Modal (Panel self-update + sing-box / Xray-core updates) ---
+// --- Updates Modal (Single-window flow: overview -> confirm -> real 0-100% 7-stage progress, rollback & resume) ---
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var btn = $('azUpdatesBtn');
   var modal = $('updatesModal');
   if (!btn || !modal) return;
+  var box = modal.querySelector('.az-modal');
+  var titleEl = $('updatesModalTitle');
   var dot = $('azUpdatesDot');
   var body = $('updatesModalBody');
   var lastMeta = $('updatesLastMeta');
@@ -3225,20 +3634,83 @@ window.BkJalaliPicker = function (opts) {
   var lastData = null;
   var lastFocus = null;
   var wasRestarting = false;
+  var viewMode = 'overview'; // 'overview' | 'confirm' | 'progress'
+  var pendingTarget = null; // { kind: 'core'|'panel', core, label, fromVer, toVer, notesUrl }
+  var activeKind = ''; // 'core' | 'panel'
+  var didAutoResume = false;
 
+  var STAGES = [
+    { key: 'download',     fa: 'دانلود فایل رسمی',            en: 'Download official release' },
+    { key: 'verify',       fa: 'بررسی اعتبار SHA-256',        en: 'Verify SHA-256 & extract' },
+    { key: 'backup',       fa: 'پشتیبان‌گیری از نسخه فعلی',    en: 'Backup current version' },
+    { key: 'test',         fa: 'تست سازگاری کانفیگ',          en: 'Test configuration compatibility' },
+    { key: 'install',      fa: 'نصب نسخه جدید',               en: 'Install new version' },
+    { key: 'restart',      fa: 'راه‌اندازی مجدد سرویس',        en: 'Restart service' },
+    { key: 'health_check', fa: 'بررسی سلامت پس از اجرا',      en: 'Health check after startup' }
+  ];
+  var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>';
+  var CROSS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  var WARN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.5h.01"/></svg>';
+
+  function isEn() { return window.__azLang && window.__azLang() === 'en'; }
+  function tr(fa, en) { return isEn() ? en : fa; }
+  function fmtBytesShort(b) {
+    b = Number(b) || 0;
+    if (b <= 0) return '0 B';
+    var u = ['B', 'KB', 'MB', 'GB'], i = 0;
+    while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+    return (i === 0 ? b.toFixed(0) : b.toFixed(b >= 100 ? 0 : 1)) + ' ' + u[i];
+  }
   function fmtTime(ts) {
-    if (!ts) return 'بررسی نشده';
-    try { return new Date(ts).toLocaleString('fa-IR', { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' }); }
+    if (!ts) return tr('بررسی نشده', 'Never checked');
+    try { return new Date(ts).toLocaleString(isEn() ? 'en-US' : 'fa-IR', { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' }); }
     catch (_) { return '—'; }
+  }
+  function currentProg(d) {
+    if (!d) return null;
+    if (activeKind === 'panel' && d.panel && d.panel.progress) return { kind: 'panel', label: 'AZ Panel', p: d.panel.progress };
+    if (activeKind === 'core' && d.coresProgress) return { kind: 'core', label: d.coresProgress.core || '', p: d.coresProgress };
+    if (d.coresProgress && d.coresProgress.active) return { kind: 'core', label: d.coresProgress.core || '', p: d.coresProgress };
+    if (d.panel && d.panel.progress && d.panel.progress.active) return { kind: 'panel', label: 'AZ Panel', p: d.panel.progress };
+    if (d.coresProgress && (d.coresProgress.step === 'done' || d.coresProgress.step === 'failed') && d.coresProgress.finishedAt) {
+      return { kind: 'core', label: d.coresProgress.core || '', p: d.coresProgress };
+    }
+    return null;
+  }
+  function isLocked() {
+    if (wasRestarting) return true;
+    return !!(lastData && (lastData.busy || (lastData.coresProgress && lastData.coresProgress.active) || (lastData.panel && lastData.panel.progress && lastData.panel.progress.active)));
+  }
+  function syncModalChrome() {
+    var locked = isLocked();
+    if (closeBtn) closeBtn.disabled = locked;
+    if (cancelBtn) {
+      cancelBtn.disabled = locked;
+      cancelBtn.hidden = viewMode === 'confirm';
+      cancelBtn.textContent = tr('بستن', 'Close');
+    }
+    if (checkBtn) {
+      checkBtn.hidden = viewMode !== 'overview';
+      checkBtn.disabled = locked;
+      checkBtn.textContent = tr('بررسی مجدد', 'Check again');
+    }
+    if (lastMeta) lastMeta.hidden = viewMode !== 'overview';
+  }
+  function shakeBox() {
+    if (!box) return;
+    box.classList.remove('is-shake');
+    void box.offsetWidth;
+    box.classList.add('is-shake');
+    showToast(tr('در حال به‌روزرسانی است؛ تا پایان عملیات پنجره را نبندید', 'Update in progress; please wait until it finishes'), 'warn');
   }
 
   function renderCoreCard(c) {
     var hasUpd = !!c.updateAvailable;
     var badge = !c.exists
-      ? '<span class="az-badge">نصب نشده</span>'
+      ? '<span class="az-badge">' + tr('نصب نشده', 'Not installed') + '</span>'
       : (hasUpd
-        ? '<span class="az-badge ok"><span class="az-dot ok" aria-hidden="true"></span>نسخه جدید موجود</span>'
-        : '<span class="az-badge"><span class="az-dot idle" aria-hidden="true"></span>به‌روز</span>');
+        ? '<span class="az-badge ok"><span class="az-dot ok" aria-hidden="true"></span>' + tr('نسخه جدید موجود', 'Update available') + '</span>'
+        : '<span class="az-badge"><span class="az-dot idle" aria-hidden="true"></span>' + tr('به‌روز', 'Up to date') + '</span>');
     var instVer = c.installed ? ('v' + escapeHtml(c.installed)) : '—';
     var latVer = c.latestStable ? ('v' + escapeHtml(c.latestStable)) : '—';
     var dis = lastData && lastData.busy ? ' disabled' : '';
@@ -3248,93 +3720,204 @@ window.BkJalaliPicker = function (opts) {
         badge +
       '</div>' +
       '<div class="az-upd-vers">' +
-        '<span>فعلی: <code dir="ltr">' + instVer + '</code></span>' +
-        '<span>آخرین پایدار: <code dir="ltr">' + latVer + '</code></span>' +
+        '<span>' + tr('فعلی:', 'Current:') + ' <code dir="ltr">' + instVer + '</code></span>' +
+        '<span>' + tr('آخرین پایدار:', 'Latest stable:') + ' <code dir="ltr">' + latVer + '</code></span>' +
       '</div>' +
       '<div class="az-upd-actions">' +
         (hasUpd && c.latestStable
-          ? '<button type="button" class="az-btn az-btn--secondary az-btn--sm" data-upd-core="' + escapeHtml(c.id) + '" data-upd-ver="' + escapeHtml(c.latestStable) + '"' + dis + '>بروزرسانی هسته</button>'
+          ? '<button type="button" class="az-btn az-btn--secondary az-btn--sm" data-upd-core="' + escapeHtml(c.id) + '" data-upd-label="' + escapeHtml(c.label) + '" data-upd-from="' + escapeHtml(c.installed || '') + '" data-upd-ver="' + escapeHtml(c.latestStable) + '" data-upd-notes="' + escapeHtml(c.latestNotesUrl || '') + '"' + dis + '>' + tr('بروزرسانی هسته', 'Update core') + '</button>'
           : '') +
         (c.latestNotesUrl
-          ? '<a class="az-btn az-btn--ghost az-btn--sm" href="' + escapeHtml(c.latestNotesUrl) + '" target="_blank" rel="noopener">تغییرات در GitHub</a>'
+          ? '<a class="az-btn az-btn--ghost az-btn--sm" href="' + escapeHtml(c.latestNotesUrl) + '" target="_blank" rel="noopener">' + tr('تغییرات در GitHub', 'Release notes') + '</a>'
           : '') +
       '</div>' +
     '</div>';
   }
 
-  function render(d) {
-    lastData = d;
-    if (dot) dot.hidden = !d.hasUpdate;
-    if (lastMeta) lastMeta.textContent = 'آخرین بررسی: ' + fmtTime(d.lastCheckAt);
+  function renderConfirm() {
+    var t = pendingTarget;
+    if (!t) { viewMode = 'overview'; renderOverview(lastData); return; }
+    if (titleEl) titleEl.textContent = tr('تأیید به‌روزرسانی ', 'Confirm update: ') + t.label;
+    body.innerHTML =
+      '<div class="az-upd-confirm-box">' +
+        '<div class="az-upd-ver-compare">' +
+          '<div class="az-upd-ver-col"><span>' + tr('نسخه فعلی', 'Current version') + '</span><code dir="ltr">' + (t.fromVer ? ('v' + escapeHtml(t.fromVer)) : '—') + '</code></div>' +
+          '<span class="az-upd-ver-arrow" aria-hidden="true">→</span>' +
+          '<div class="az-upd-ver-col is-new"><span>' + tr('نسخه جدید', 'New version') + '</span><code dir="ltr">v' + escapeHtml(t.toVer) + '</code></div>' +
+        '</div>' +
+        (t.notesUrl ? '<div><a class="az-btn az-btn--ghost az-btn--sm" href="' + escapeHtml(t.notesUrl) + '" target="_blank" rel="noopener">' + tr('مشاهده تغییرات در GitHub', 'View release notes on GitHub') + ' ↗</a></div>' : '') +
+        '<div class="az-upd-warn">' + WARN_SVG +
+          '<div>' + (t.kind === 'panel'
+            ? tr('در هنگام راه‌اندازی مجدد پنل ممکن است اتصال چند ثانیه قطع شود. داده‌های کاربران حفظ می‌شوند و در صورت خطا، نسخه قبلی به‌صورت خودکار بازگردانده می‌شود.', 'The panel will restart briefly. User data is preserved, and automatic rollback restores the previous version if anything fails.')
+            : tr('در حین جایگزینی و راه‌اندازی مجدد هسته ممکن است اتصال کاربران چند ثانیه قطع شود. نسخه جدید با SHA-256 و کانفیگ فعلی تست می‌شود و در صورت خطا، نسخه قبلی خودکار بازگردانده می‌شود.', 'Connections may disconnect briefly while the core restarts. The new binary is verified with SHA-256 and tested against your config, with automatic rollback on failure.')) +
+          '</div>' +
+        '</div>' +
+        '<div class="az-upd-actions" style="justify-content:flex-end;padding-top:4px">' +
+          '<button type="button" class="az-btn az-btn--ghost" id="updatesConfirmCancel">' + tr('انصراف', 'Cancel') + '</button>' +
+          '<button type="button" class="az-btn az-btn--primary" id="updatesConfirmStart">' + tr('تأیید و به‌روزرسانی', 'Confirm and update') + '</button>' +
+        '</div>' +
+      '</div>';
+    syncModalChrome();
+    setTimeout(function () { $('updatesConfirmCancel')?.focus(); }, 20);
+  }
+
+  function renderProgress(d) {
+    var cp = currentProg(d);
+    if (!cp || !cp.p) { viewMode = 'overview'; renderOverview(d); return; }
+    var p = cp.p;
+    var stage = p.stage || p.step || 'download';
+    var isDone = stage === 'done';
+    var isFail = stage === 'failed';
+    var pct = isDone ? 100 : Math.max(0, Math.min(99, Number(p.percent) || 0));
+    var stagesMap = p.stages || {};
+    var label = cp.label || (pendingTarget ? pendingTarget.label : '');
+    if (titleEl) {
+      titleEl.textContent = isDone
+        ? tr('به‌روزرسانی انجام شد', 'Update completed')
+        : (isFail ? tr('خطا در به‌روزرسانی', 'Update failed') : tr('در حال به‌روزرسانی ', 'Updating ') + label);
+    }
+    var curStageObj = STAGES.find(function (s) { return s.key === stage; });
+    var headline = isDone
+      ? tr('نسخه جدید با موفقیت نصب و اجرا شد', 'New version installed and running')
+      : (isFail ? tr('به‌روزرسانی متوقف شد', 'Update stopped') : (curStageObj ? tr(curStageObj.fa, curStageObj.en) : tr('در حال انجام…', 'Working…')));
+    var bytesHtml = '';
+    if (p.bytesTotal > 0 || p.bytesReceived > 0) {
+      bytesHtml = '<div class="az-upd-bytes" dir="ltr">' +
+        fmtBytesShort(p.bytesReceived || 0) + (p.bytesTotal > 0 ? (' / ' + fmtBytesShort(p.bytesTotal)) : '') +
+      '</div>';
+    }
+    var listHtml = STAGES.map(function (st) {
+      var stState = stagesMap[st.key] || (isDone ? 'done' : 'pending');
+      var ico = stState === 'done'
+        ? CHECK_SVG
+        : (stState === 'failed'
+          ? CROSS_SVG
+          : (stState === 'active' ? '<span class="az-upd-spin" aria-hidden="true"></span>' : '<span class="az-dot idle" aria-hidden="true"></span>'));
+      return '<div class="az-upd-stage is-' + stState + '">' +
+        '<span class="az-upd-stage-ico" aria-hidden="true">' + ico + '</span>' +
+        '<span>' + tr(st.fa, st.en) + '</span>' +
+      '</div>';
+    }).join('');
+    var resultHtml = '';
+    if (isDone) {
+      resultHtml = '<div class="az-upd-msg ok">' +
+        tr('نسخه فعال جدید: ', 'New active version: ') + '<code dir="ltr">v' + escapeHtml(p.version || (pendingTarget && pendingTarget.toVer) || '') + '</code>' +
+        (p.message ? (' — ' + escapeHtml(p.message)) : '') +
+      '</div>';
+    } else if (isFail) {
+      resultHtml = '<div class="az-upd-msg bad">' + escapeHtml(p.error || p.message || tr('خطای ناشناخته', 'Unknown error')) + '</div>' +
+        (p.rolledBack ? '<div class="az-upd-msg ok">' + tr('نسخه قبلی به‌صورت خودکار بازگردانده شد و سرویس فعال است.', 'Previous version was automatically restored.') + '</div>' : '');
+    } else if (p.message) {
+      resultHtml = '<div class="az-upd-msg">' + escapeHtml(p.message) + '</div>';
+    }
+    var footActs = '';
+    if (isDone || isFail) {
+      footActs = '<div class="az-upd-actions" style="justify-content:flex-end">' +
+        (isFail && pendingTarget ? '<button type="button" class="az-btn az-btn--primary az-btn--sm" id="updatesRetryBtn">' + tr('تلاش مجدد', 'Retry') + '</button>' : '') +
+        '<button type="button" class="az-btn az-btn--ghost az-btn--sm" id="updatesBackOverviewBtn">' + tr('بازگشت به فهرست', 'Back to list') + '</button>' +
+      '</div>';
+    }
+    body.innerHTML =
+      '<div class="az-upd-prog-wrap">' +
+        '<div class="az-upd-prog-head"><b>' + escapeHtml(headline) + '</b><span class="az-upd-prog-pct" dir="ltr">' + pct + '%</span></div>' +
+        '<div class="az-upd-bar-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '">' +
+          '<div class="az-upd-bar-fill' + (isDone ? ' is-ok' : (isFail ? ' is-bad' : '')) + '" style="width:' + pct + '%"></div>' +
+        '</div>' +
+        bytesHtml +
+        '<div class="az-upd-stages">' + listHtml + '</div>' +
+        resultHtml +
+        footActs +
+      '</div>';
+    syncModalChrome();
+  }
+
+  function renderOverview(d) {
+    if (!d) return;
+    if (titleEl) titleEl.textContent = tr('بروزرسانی پنل و هسته‌ها', 'Panel & core updates');
+    if (lastMeta) lastMeta.textContent = tr('آخرین بررسی: ', 'Last checked: ') + fmtTime(d.lastCheckAt);
     var p = d.panel || {};
-    var prog = p.progress || {};
     var busyAll = !!d.busy;
-
     var pBadge = p.updateAvailable
-      ? '<span class="az-badge ok"><span class="az-dot ok" aria-hidden="true"></span>نسخه جدید موجود</span>'
-      : '<span class="az-badge"><span class="az-dot idle" aria-hidden="true"></span>به‌روز</span>';
-
+      ? '<span class="az-badge ok"><span class="az-dot ok" aria-hidden="true"></span>' + tr('نسخه جدید موجود', 'Update available') + '</span>'
+      : '<span class="az-badge"><span class="az-dot idle" aria-hidden="true"></span>' + tr('به‌روز', 'Up to date') + '</span>';
     var panelStatusHtml = '';
-    if (prog.active || (prog.step && prog.step !== 'idle' && prog.step !== 'done' && prog.step !== 'failed')) {
-      panelStatusHtml = '<div class="az-upd-progress"><span>' + escapeHtml(prog.message || 'در حال انجام عملیات…') + '</span></div>';
-    } else if (prog.step === 'failed' && prog.error) {
-      panelStatusHtml = '<div class="az-upd-msg bad">' + escapeHtml(prog.error) + '</div>';
-    } else if (p.lastResult && p.lastResult.message) {
+    if (p.lastResult && p.lastResult.message) {
       panelStatusHtml = '<div class="az-upd-msg ' + (p.lastResult.ok ? 'ok' : 'bad') + '">' + escapeHtml(p.lastResult.message) + '</div>';
     }
     if (d.lastCheckError) {
       panelStatusHtml += '<div class="az-upd-msg bad">' + escapeHtml(d.lastCheckError) + '</div>';
     }
-
     var canInstallPanel = !!(p.updateAvailable && p.hasAsset);
     var noAssetNote = (p.updateAvailable && !p.hasAsset)
-      ? '<div class="az-upd-msg">نسخه جدید شناسایی شد، اما آرشیو نصبی رسمی (<bdi dir="ltr">.tar.gz + .sha256</bdi>) در آن ریلیز پیدا نشد.</div>'
+      ? '<div class="az-upd-msg">' + tr('نسخه جدید شناسایی شد، اما آرشیو نصبی رسمی (.tar.gz + .sha256) در آن ریلیز پیدا نشد.', 'A new release was found, but no official .tar.gz + .sha256 archive is attached.') + '</div>'
       : '';
-
-    var coreProg = (d.coresProgress && d.coresProgress.active)
-      ? '<div class="az-upd-progress"><span><bdi dir="ltr">' + escapeHtml(d.coresProgress.core || '') + '</bdi>: ' + escapeHtml(d.coresProgress.message || 'در حال بروزرسانی…') + '</span></div>'
-      : (d.coresProgress && d.coresProgress.step === 'failed' && d.coresProgress.error
-        ? '<div class="az-upd-msg bad">' + escapeHtml(d.coresProgress.error) + '</div>'
-        : (d.coresProgress && d.coresProgress.step === 'done' && d.coresProgress.message
-          ? '<div class="az-upd-msg ok">' + escapeHtml(d.coresProgress.message) + '</div>'
-          : ''));
-
     body.innerHTML =
       '<div class="az-upd-section">' +
-        '<div class="az-upd-section-title">پنل مدیریت</div>' +
+        '<div class="az-upd-section-title">' + tr('پنل مدیریت', 'Management panel') + '</div>' +
         '<div class="az-upd-card">' +
           '<div class="az-upd-card-top">' +
-            '<div class="az-upd-info"><b>AZ Panel</b><small>دانلود از GitHub Releases با بررسی SHA-256، بکاپ خودکار و بازگشت در صورت خطا</small></div>' +
+            '<div class="az-upd-info"><b>AZ Panel</b><small>' + tr('دانلود از GitHub Releases با بررسی SHA-256، بکاپ خودکار و بازگشت در صورت خطا', 'GitHub Releases download with SHA-256 verification, backup, and rollback') + '</small></div>' +
             pBadge +
           '</div>' +
           '<div class="az-upd-vers">' +
-            '<span>فعلی: <code dir="ltr">v' + escapeHtml(p.installed || '—') + '</code></span>' +
-            '<span>آخرین پایدار: <code dir="ltr">' + (p.latest ? ('v' + escapeHtml(p.latest)) : '—') + '</code></span>' +
+            '<span>' + tr('فعلی:', 'Current:') + ' <code dir="ltr">v' + escapeHtml(p.installed || '—') + '</code></span>' +
+            '<span>' + tr('آخرین پایدار:', 'Latest stable:') + ' <code dir="ltr">' + (p.latest ? ('v' + escapeHtml(p.latest)) : '—') + '</code></span>' +
           '</div>' +
           panelStatusHtml +
           noAssetNote +
           '<label class="az-switch-card">' +
-            '<span><b>بروزرسانی خودکار پنل</b><small>هر ۶ ساعت نسخه‌های پایدار را بررسی و پس از تأیید SHA-256 نصب و ری‌استارت می‌کند</small></span>' +
+            '<span><b>' + tr('بروزرسانی خودکار پنل', 'Auto-update panel') + '</b><small>' + tr('هر ۶ ساعت نسخه‌های پایدار را بررسی و پس از تأیید SHA-256 نصب و ری‌استارت می‌کند', 'Checks every 6 hours and installs verified stable releases automatically') + '</small></span>' +
             '<input type="checkbox" id="updatesPanelAuto"' + (p.autoUpdate ? ' checked' : '') + (busyAll ? ' disabled' : '') + '><i></i>' +
           '</label>' +
           '<div class="az-upd-actions">' +
             (canInstallPanel
-              ? '<button type="button" class="az-btn az-btn--primary az-btn--sm" id="updatesInstallPanelBtn"' + (busyAll ? ' disabled' : '') + '>دانلود و نصب <bdi dir="ltr">v' + escapeHtml(p.latest) + '</bdi></button>'
+              ? '<button type="button" class="az-btn az-btn--primary az-btn--sm" id="updatesInstallPanelBtn" data-upd-from="' + escapeHtml(p.installed || '') + '" data-upd-ver="' + escapeHtml(p.latest) + '" data-upd-notes="' + escapeHtml(p.notesUrl || '') + '"' + (busyAll ? ' disabled' : '') + '>' + tr('دانلود و نصب ', 'Download & install ') + '<bdi dir="ltr">v' + escapeHtml(p.latest) + '</bdi></button>'
               : '') +
             (p.notesUrl
-              ? '<a class="az-btn az-btn--ghost az-btn--sm" href="' + escapeHtml(p.notesUrl) + '" target="_blank" rel="noopener">تغییرات در GitHub</a>'
+              ? '<a class="az-btn az-btn--ghost az-btn--sm" href="' + escapeHtml(p.notesUrl) + '" target="_blank" rel="noopener">' + tr('تغییرات در GitHub', 'Release notes') + '</a>'
               : '') +
           '</div>' +
         '</div>' +
       '</div>' +
       '<div class="az-upd-section">' +
-        '<div class="az-upd-section-title">هسته‌های پروکسی</div>' +
-        coreProg +
+        '<div class="az-upd-section-title">' + tr('هسته‌های پروکسی', 'Proxy cores') + '</div>' +
         (d.cores || []).map(renderCoreCard).join('') +
       '</div>';
+    syncModalChrome();
+  }
 
-    if (busyAll || (prog && prog.active)) startPoll();
-    else stopPoll();
+  function render(d) {
+    lastData = d;
+    if (dot) dot.hidden = !d.hasUpdate;
+    var sideVer = $('azSideVer');
+    if (sideVer) {
+      if (d.panel && d.panel.installed) sideVer.textContent = 'v' + d.panel.installed;
+      sideVer.classList.toggle('has-upd', !!d.hasUpdate);
+    }
+    var running = !!(d.busy || (d.coresProgress && d.coresProgress.active) || (d.panel && d.panel.progress && d.panel.progress.active));
+    if (running) {
+      if (!activeKind) activeKind = (d.panel && d.panel.progress && d.panel.progress.active) ? 'panel' : 'core';
+      viewMode = 'progress';
+      if (!didAutoResume) {
+        didAutoResume = true;
+        if (!modal.classList.contains('open')) openModal(true);
+      }
+      renderProgress(d);
+      startPoll();
+      return;
+    }
+    if (viewMode === 'progress') {
+      renderProgress(d);
+      stopPoll();
+      return;
+    }
+    if (viewMode === 'confirm') {
+      renderConfirm();
+      stopPoll();
+      return;
+    }
+    renderOverview(d);
+    stopPoll();
   }
 
   async function loadStatus() {
@@ -3343,7 +3926,7 @@ window.BkJalaliPicker = function (opts) {
       if (d && d.ok) {
         if (wasRestarting) {
           wasRestarting = false;
-          showToast('پنل با موفقیت راه‌اندازی مجدد شد', 'ok');
+          showToast(tr('پنل با موفقیت راه‌اندازی مجدد شد', 'Panel restarted successfully'), 'ok');
           setTimeout(function () { location.reload(); }, 900);
           return;
         }
@@ -3351,37 +3934,71 @@ window.BkJalaliPicker = function (opts) {
       }
     } catch (_) {
       if (wasRestarting && modal.classList.contains('open')) {
-        body.innerHTML = '<div class="az-upd-progress"><span>در حال راه‌اندازی مجدد پنل و برقراری اتصال…</span></div>';
+        body.innerHTML = '<div class="az-upd-progress"><span class="az-upd-spin" aria-hidden="true"></span><span>' + tr('در حال راه‌اندازی مجدد پنل و برقراری اتصال…', 'Restarting panel and reconnecting…') + '</span></div>';
+        syncModalChrome();
       }
     }
   }
-
   function startPoll() {
     if (pollTimer) return;
-    pollTimer = setInterval(loadStatus, 1400);
+    pollTimer = setInterval(loadStatus, 650);
   }
   function stopPoll() {
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
   }
-
-  function openModal() {
+  function openModal(keepMode) {
     lastFocus = document.activeElement;
+    if (!keepMode) {
+      viewMode = isLocked() ? 'progress' : 'overview';
+      pendingTarget = null;
+    }
     modal.classList.add('open');
+    azSyncBodyLock();
+    syncModalChrome();
     loadStatus();
-    setTimeout(function () { closeBtn?.focus(); }, 20);
+    setTimeout(function () {
+      var focusEl = modal.querySelector('button:not([disabled]), a[href]');
+      if (focusEl) focusEl.focus();
+    }, 20);
   }
   function closeModal() {
+    if (isLocked()) { shakeBox(); return; }
     modal.classList.remove('open');
+    azSyncBodyLock();
+    viewMode = 'overview';
+    pendingTarget = null;
     if (!wasRestarting) stopPoll();
     if (lastFocus && typeof lastFocus.focus === 'function') { try { lastFocus.focus(); } catch (_) {} }
   }
 
-  btn.addEventListener('click', openModal);
+  async function startPendingUpdate() {
+    var t = pendingTarget;
+    if (!t) return;
+    activeKind = t.kind;
+    viewMode = 'progress';
+    syncModalChrome();
+    try {
+      if (t.kind === 'panel') {
+        await bkFetchJson(API + '/panel', { method: 'POST', body: {} });
+        wasRestarting = true;
+      } else {
+        await bkFetchJson(API_ROOT + '/api/cores/install', { method: 'POST', body: { core: t.core, version: t.toVer } });
+      }
+      startPoll();
+      await loadStatus();
+    } catch (err) {
+      viewMode = 'overview';
+      showToast(err.message || tr('شروع به‌روزرسانی ناموفق بود', 'Failed to start update'), 'bad');
+      renderOverview(lastData);
+    }
+  }
+
+  btn.addEventListener('click', function () { openModal(false); });
   closeBtn?.addEventListener('click', closeModal);
   cancelBtn?.addEventListener('click', closeModal);
   modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
   modal.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closeModal(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); closeModal(); return; }
     azTrapFocus(modal, e);
   });
 
@@ -3391,10 +4008,10 @@ window.BkJalaliPicker = function (opts) {
       var d = await bkFetchJson(API + '/check', { method: 'POST', body: {} });
       if (d && d.ok) {
         render(d);
-        showToast(d.hasUpdate ? 'نسخه جدید یافت شد' : 'پنل و هسته‌ها به‌روز هستند', d.hasUpdate ? 'ok' : 'info');
+        showToast(d.hasUpdate ? tr('نسخه جدید یافت شد', 'Update available') : tr('پنل و هسته‌ها به‌روز هستند', 'Everything is up to date'), d.hasUpdate ? 'ok' : 'info');
       }
     } catch (err) {
-      showToast(err.message || 'بررسی بروزرسانی ناموفق بود', 'bad');
+      showToast(err.message || tr('بررسی بروزرسانی ناموفق بود', 'Failed to check updates'), 'bad');
     }
     checkBtn.disabled = false; checkBtn.classList.remove('is-loading');
   });
@@ -3404,50 +4021,380 @@ window.BkJalaliPicker = function (opts) {
       var on = !!e.target.checked;
       try {
         var d = await bkFetchJson(API + '/panel/settings', { method: 'POST', body: { autoUpdate: on } });
-        if (d && d.ok) showToast(on ? 'بروزرسانی خودکار پنل فعال شد' : 'بروزرسانی خودکار پنل غیرفعال شد', 'ok');
+        if (d && d.ok) showToast(on ? tr('بروزرسانی خودکار پنل فعال شد', 'Auto-update enabled') : tr('بروزرسانی خودکار پنل غیرفعال شد', 'Auto-update disabled'), 'ok');
       } catch (err) {
         e.target.checked = !on;
-        showToast(err.message || 'ذخیره تنظیمات ناموفق بود', 'bad');
+        showToast(err.message || tr('ذخیره تنظیمات ناموفق بود', 'Failed to save settings'), 'bad');
       }
     }
   });
 
-  body?.addEventListener('click', async function (e) {
+  body?.addEventListener('click', function (e) {
     var pb = e.target.closest('#updatesInstallPanelBtn');
     if (pb) {
-      var ver = lastData && lastData.panel ? lastData.panel.latest : '';
-      if (!(await azConfirm({ title: 'بروزرسانی پنل به نسخه v' + ver, message: 'نسخه جدید از GitHub دریافت و پس از تأیید SHA-256 و بکاپ فایل‌های برنامه نصب می‌شود. داده‌های کاربران حفظ می‌شوند و پنل یک‌بار ری‌استارت می‌شود.', okText: 'دانلود و نصب', danger: false }))) return;
-      pb.disabled = true;
-      try {
-        await bkFetchJson(API + '/panel', { method: 'POST', body: {} });
-        wasRestarting = true;
-        showToast('دانلود و نصب نسخه جدید آغاز شد', 'info');
-        startPoll();
-        loadStatus();
-      } catch (err) {
-        pb.disabled = false;
-        showToast(err.message || 'شروع بروزرسانی ناموفق بود', 'bad');
-      }
-      return;
+      pendingTarget = {
+        kind: 'panel', core: 'panel', label: 'AZ Panel',
+        fromVer: pb.getAttribute('data-upd-from') || '',
+        toVer: pb.getAttribute('data-upd-ver') || '',
+        notesUrl: pb.getAttribute('data-upd-notes') || ''
+      };
+      viewMode = 'confirm'; renderConfirm(); return;
     }
     var cb = e.target.closest('button[data-upd-core]');
     if (cb) {
-      var core = cb.getAttribute('data-upd-core');
-      var cver = cb.getAttribute('data-upd-ver');
-      if (!(await azConfirm({ title: 'بروزرسانی ' + core, message: 'نسخه ' + cver + ' از GitHub دریافت، با SHA-256 بررسی و با کانفیگ فعلی تست می‌شود. در صورت خطا نسخه قبلی بازگردانده خواهد شد.', okText: 'بروزرسانی هسته', danger: false }))) return;
-      cb.disabled = true;
-      try {
-        await bkFetchJson(API_ROOT + '/api/cores/install', { method: 'POST', body: { core: core, version: cver } });
-        showToast('بروزرسانی ' + core + ' آغاز شد', 'info');
-        startPoll();
-        loadStatus();
-      } catch (err) {
-        cb.disabled = false;
-        showToast(err.message || 'شروع بروزرسانی هسته ناموفق بود', 'bad');
-      }
+      pendingTarget = {
+        kind: 'core',
+        core: cb.getAttribute('data-upd-core'),
+        label: cb.getAttribute('data-upd-label') || cb.getAttribute('data-upd-core'),
+        fromVer: cb.getAttribute('data-upd-from') || '',
+        toVer: cb.getAttribute('data-upd-ver') || '',
+        notesUrl: cb.getAttribute('data-upd-notes') || ''
+      };
+      viewMode = 'confirm'; renderConfirm(); return;
     }
+    if (e.target.closest('#updatesConfirmCancel')) {
+      pendingTarget = null; viewMode = 'overview'; renderOverview(lastData); return;
+    }
+    if (e.target.closest('#updatesConfirmStart')) {
+      startPendingUpdate(); return;
+    }
+    if (e.target.closest('#updatesRetryBtn')) {
+      startPendingUpdate(); return;
+    }
+    if (e.target.closest('#updatesBackOverviewBtn')) {
+      activeKind = ''; pendingTarget = null; viewMode = 'overview'; loadStatus(); return;
+    }
+  });
+
+  window.addEventListener('az-lang-change', function () {
+    if (lastData && modal.classList.contains('open')) render(lastData);
   });
 
   loadStatus();
   setInterval(function () { if (document.visibilityState === 'visible') loadStatus(); }, 15 * 60 * 1000);
+})();
+
+// --- Full Bilingual FA / EN Translation Engine (WeakMap-backed, zero reload, RTL <-> LTR) ---
+window.__azI18n = (function () {
+  var KEY = 'az.pg.lang.v41';
+  var DICT = {
+    'پرش به محتوای اصلی': 'Skip to main content',
+    'پنل اختصاصی': 'Private panel',
+    'مدیریت حرفه‌ای و بدون محدودیت': 'Private panel',
+    'مدیریت حرفه‌ای، امن و بدون محدودیت': 'Private panel',
+    'نمای کلی': 'Overview',
+    'خانه': 'Home',
+    'کاربران': 'Users',
+    'اتصال‌ها': 'Connections',
+    'پروتکل‌ها و قدرت': 'Protocols & Power',
+    'پایش': 'Monitoring',
+    'ترافیک': 'Traffic',
+    'پیکربندی': 'Configuration',
+    'تنظیمات': 'Settings',
+    'برند و متن': 'Brand & Text',
+    'ظاهر و تم': 'Appearance',
+    'نام‌گذاری': 'Naming',
+    'چیدمان': 'Layout',
+    'بخش‌ها': 'Sections',
+    'سلامت و لاگ‌ها': 'Health & Logs',
+    'امنیت و بکاپ': 'Security & Backup',
+    'خروج': 'Logout',
+    'خروج از پنل': 'Sign out',
+    'جستجو در پنل…': 'Search panel…',
+    'جستجوی سریع': 'Quick search',
+    'بروزرسانی': 'Updates',
+    'بررسی بروزرسانی': 'Check updates',
+    'بروزرسانی پنل و هسته‌ها': 'Panel & core updates',
+    'تغییر تم روشن/تیره': 'Toggle light/dark theme',
+    'جمع کردن منو': 'Collapse sidebar',
+    'باز کردن منو': 'Expand sidebar',
+    'نمای کلی سرور و وضعیت سرویس': 'Server overview and service status',
+    'ساخت، سهمیه، انقضای شمسی و قطع دسترسی': 'Create, quota, expiry, and access control',
+    'Reality، Fragment، TLS، DNS و آی‌پی تمیز': 'Reality, Fragment, TLS, DNS & clean IPs',
+    'آمار مصرف و نمودار ۲۴ ساعت گذشته': 'Usage statistics and 24-hour chart',
+    'در حال بررسی سرویس…': 'Checking service…',
+    'سرویس آنلاین است': 'Service is online',
+    'در حال بررسی موتورها': 'Checking engines',
+    'پنل مدیریت': 'Admin Panel',
+    'موقعیت': 'Location',
+    'پورت': 'Port',
+    'موتورها': 'Engines',
+    'رم سرور': 'Server RAM',
+    'آپ‌تایم': 'Uptime',
+    'کاربر جدید': 'New user',
+    'سلامت سرویس': 'Service health',
+    'مصرف امروز': 'Today usage',
+    'ترافیک کل امروز (آپلود + دانلود)': 'Total traffic today (upload + download)',
+    'کاربران فعال': 'Active users',
+    'اشتراک‌های مجاز به اتصال': 'Subscriptions allowed to connect',
+    'کانفیگ‌های فعال': 'Active configs',
+    'آماده دریافت در کلاینت': 'Ready for client apps',
+    'نیازمند توجه': 'Needs attention',
+    'نزدیک انقضا، بالای ۸۰٪ یا قطع‌شده': 'Expiring, over 80%, or disabled',
+    'وضعیت هسته‌ها و سرویس': 'Core & service status',
+    'پایش لحظه‌ای sing-box، Xray-core و شبکه': 'Live sing-box, Xray-core, and network monitoring',
+    'سالم': 'Healthy',
+    'بررسی لازم': 'Check needed',
+    'گزارش کامل': 'Full report',
+    'امتیاز سلامت:': 'Health score:',
+    'در حال بررسی': 'Checking',
+    'در حال اجرا': 'Running',
+    'غیرفعال': 'Inactive',
+    'متصل': 'Connected',
+    'مدیریت کاربران': 'Manage users',
+    'ترافیک ۲۴ ساعت گذشته': 'Last 24h traffic',
+    'جزئیات ترافیک': 'Traffic details',
+    'پروتکل‌های کلیدی': 'Key protocols',
+    'ویرایش': 'Edit',
+    'دسترسی سریع': 'Quick actions',
+    'مدیریت سهمیه، انقضای شمسی و لینک': 'Quota, expiry, and subscription links',
+    'Reality، Fragment و آی‌پی تمیز': 'Reality, Fragment & clean IPs',
+    'آمار مصرف و نمودار ۲۴ ساعت': 'Usage stats & 24h chart',
+    'برند، نام‌گذاری، چیدمان و بکاپ': 'Brand, naming, layout & backup',
+    'تست واقعی کانفیگ‌ها و مانیتورینگ': 'Real config tests & monitoring',
+    'همه اشتراک‌ها در وضعیت عادی هستند.': 'All subscriptions are healthy.',
+    'مسدود': 'Disabled',
+    'منقضی': 'Expired',
+    'اتمام حجم': 'Depleted',
+    'نزدیک انقضا': 'Expiring soon',
+    'نزدیک سقف': 'Near limit',
+    'فعال': 'Active',
+    'هشدار': 'Warning',
+    'بالای ۸۰٪': 'Over 80%',
+    'مشاهده': 'View',
+    'کل کاربران': 'Total users',
+    'فعال / آنلاین': 'Active / Online',
+    'مصرف کل': 'Total used',
+    'مجموع حجم': 'Total quota',
+    'جستجوی نام یا یادداشت…': 'Search name or note…',
+    'همه وضعیت‌ها': 'All statuses',
+    'نزدیک انقضا یا سقف': 'Expiring soon',
+    'مسدود / غیرفعال': 'Disabled',
+    'جدیدترین': 'Newest',
+    'نام': 'Name',
+    'بیشترین مصرف': 'Highest usage',
+    'کمترین باقی‌مانده': 'Lowest remaining',
+    'نزدیک‌ترین انقضا': 'Nearest expiry',
+    'برون‌بری و پشتیبان': 'Export & backup',
+    'خروجی JSON کاربران': 'Export users JSON',
+    'خروجی CSV کاربران': 'Export users CSV',
+    'بکاپ و بازیابی تنظیمات': 'Backup & restore settings',
+    'کاربر و وضعیت': 'User & status',
+    'مصرف': 'Usage',
+    'باقی‌مانده': 'Remaining',
+    'انقضا': 'Expiry',
+    'آخرین اتصال': 'Last seen',
+    'عملیات': 'Actions',
+    'هنوز کاربری ساخته نشده است.': 'No users created yet.',
+    'کاربری با این جستجو یا فیلتر پیدا نشد.': 'No users match this search or filter.',
+    'پاک کردن فیلتر': 'Clear filter',
+    'نامحدود': 'Unlimited',
+    'بدون انقضا': 'No expiry',
+    'منقضی شده': 'Expired',
+    'تمدید سریع': 'Quick renew',
+    'فعال‌سازی': 'Enable',
+    'مسدودسازی': 'Disable',
+    'قطع اتصال': 'Disconnect',
+    'ریست مصرف': 'Reset usage',
+    'لغو انتخاب': 'Clear selection',
+    'مشاهده جزئیات': 'View details',
+    'باز کردن صفحه ساب': 'Open sub page',
+    'صفحه ساب': 'Sub page',
+    'قطع اتصال‌های زنده': 'Disconnect live sessions',
+    'بازتولید لینک اشتراک': 'Regenerate sub link',
+    'مسدودسازی کاربر': 'Disable user',
+    'فعال‌سازی کاربر': 'Enable user',
+    'حذف کاربر': 'Delete user',
+    'کپی': 'Copy',
+    'کپی پیام اشتراک': 'Copy welcome message',
+    'کپی لینک اشتراک': 'Copy subscription link',
+    'کد QR': 'QR Code',
+    'هویت': 'Identity',
+    'نام کاربر': 'Username',
+    'یادداشت': 'Note',
+    '(اختیاری)': '(optional)',
+    'محدودیت‌ها': 'Limits',
+    'حجم (گیگابایت)': 'Quota (GB)',
+    'خالی یا ۰ یعنی حجم نامحدود.': 'Empty or 0 means unlimited quota.',
+    'تاریخ انقضا (شمسی)': 'Expiry date (Jalali)',
+    'شخصی‌سازی اشتراک': 'Subscription customization',
+    'نام ساب اختصاصی': 'Custom sub title',
+    'پیشوند کانفیگ اختصاصی': 'Custom node prefix',
+    'انصراف': 'Cancel',
+    'ساخت کاربر': 'Create user',
+    'ذخیره تغییرات': 'Save changes',
+    'جزئیات کاربر': 'User details',
+    'ویرایش کاربر': 'Edit user',
+    'لینک اشتراک': 'Subscription link',
+    'مصرف حجم': 'Data usage',
+    'اعتبار': 'Validity',
+    'اتصال زنده': 'Live',
+    'تلاش مجدد': 'Retry',
+    'خطا در دریافت لیست کاربران.': 'Failed to load users.',
+    'مصرف تخمینی عبوری از همه کانفیگ‌ها (آپلود + دانلود). ماه در ساعت ۰۰:۰۰ UTC روز اول ریست می‌شود.': 'Estimated traffic across all configs (upload + download). Resets on the 1st at 00:00 UTC.',
+    'دانلود': 'Download',
+    'آپلود': 'Upload',
+    '۲۴ ساعت گذشته': 'Last 24 hours',
+    'در حال جمع‌آوری داده…': 'Collecting data…',
+    'امروز (UTC)': 'Today (UTC)',
+    'کل': 'All time',
+    'کانفیگ': 'Config',
+    'امروز': 'Today',
+    'آپلود ماه': 'Month up',
+    'دانلود ماه': 'Month down',
+    'جمع ماه': 'Month total',
+    'جمع': 'Total',
+    'سلامت و کیفیت سرویس': 'Service health & quality',
+    'بررسی موتورها، گواهی TLS، DNS و منابع سرور.': 'Inspect engines, TLS cert, DNS, and server resources.',
+    'ری‌استارت موتورها': 'Restart engines',
+    'امتیاز از ۱۰۰': 'Score / 100',
+    'تست واقعی کانفیگ‌ها': 'Real config tests',
+    'تست همه': 'Test all',
+    'پروتکل': 'Protocol',
+    'تأخیر': 'Latency',
+    'وضعیت': 'Status',
+    'هنوز تستی اجرا نشده است.': 'No tests executed yet.',
+    'لاگ زنده موتورها': 'Live engine logs',
+    'خواندن مجدد': 'Reload',
+    'همه': 'All',
+    'خطا': 'Error',
+    'همه‌چیز سالم است': 'All systems healthy',
+    'تغییرات ذخیره نشده وجود دارد': 'You have unsaved changes',
+    'انصراف از تغییرات': 'Discard',
+    'ذخیره': 'Save',
+    'بازنشانی': 'Reset',
+    'بستن': 'Close',
+    'بررسی مجدد': 'Check again',
+    'تأیید': 'Confirm',
+    'تأیید عملیات': 'Confirm action',
+    'اسکن کد QR': 'Scan QR Code',
+    'کلیدهای میانبر پنل': 'Keyboard shortcuts',
+    'جستجو در صفحه‌ها و کارها…': 'Search pages and actions…',
+    'نتیجه‌ای پیدا نشد': 'No results found',
+    'حالت نمایش': 'Appearance mode',
+    'روشن': 'Light',
+    'تیره': 'Dark',
+    'سیستم': 'System',
+    'پالت رنگ پایه': 'Base palette',
+    'رنگ تاکیدی': 'Accent color',
+    'گوشه‌ها': 'Corner radius',
+    'بازنشانی ظاهر': 'Reset theme',
+    'تغییر رمز عبور پنل': 'Change panel password',
+    'رمز فعلی': 'Current password',
+    'رمز جدید': 'New password',
+    'تغییر رمز عبور': 'Change password',
+    'توکن اشتراک مالک': 'Owner subscription token',
+    'بازتولید توکن مالک': 'Rotate owner token',
+    'پشتیبان‌گیری و بازیابی تنظیمات': 'Settings backup & restore',
+    'دانلود بکاپ JSON': 'Download JSON backup',
+    'بازیابی از فایل بکاپ': 'Restore from backup',
+    'تنظیمات · هویت برند، لوگو، متن‌ها و اعلان': 'Settings · Brand identity, logo, text & announcement',
+    'تنظیمات · حالت روشن/تیره، پالت رنگ و سبک': 'Settings · Light/dark mode, palettes & style',
+    'تنظیمات · قالب عنوان و نام زنده کانفیگ‌ها': 'Settings · Subscription title & live node remarks',
+    'تنظیمات · تراکم پنل و ظاهر کارت‌های ساب': 'Settings · Panel density & subscription card style',
+    'تنظیمات · نمایش بخش‌ها و اپلیکیشن‌ها': 'Settings · Visible sections & client apps',
+    'تنظیمات · امتیاز کیفیت، منابع سرور و لاگ موتورها': 'Settings · Health score, resources & engine logs',
+    'تنظیمات · رمز عبور، توکن مالک و پشتیبان': 'Settings · Password, owner token & backup',
+    'بررسی موتورها، گواهی TLS، تست واقعی کانفیگ‌ها و لاگ زنده.': 'Inspect engines, TLS cert, real config probes, and live logs.',
+    'مشخصات برند، متن‌ها، لوگو و اعلان صفحه اشتراک کاربران.': 'Brand info, copy, logo, and subscription page banner.',
+    'شخصی‌سازی کامل ظاهر پنل (حالت نمایش، سبک، رنگ پایه، رنگ تاکیدی و گوشه‌ها).': 'Customize panel mode, preset style, base palette, accent, and radius.',
+    'الگوی نام‌گذاری پروفایل و کانفیگ‌ها در کلاینت‌ها.': 'Naming templates for client profile titles and configs.',
+    'تنظیم تراکم پنل، استایل کارت‌ها و رنگ تاکیدی صفحه اشتراک.': 'Configure panel density, sub card style, and accent color.',
+    'انتخاب بخش‌ها و اپلیکیشن‌های قابل نمایش در صفحه اشتراک.': 'Choose visible sections and client apps on the sub page.',
+    'تغییر رمز پنل، بازتولید توکن مالک و بازیابی تنظیمات.': 'Change panel password, rotate owner token, and restore settings.',
+    'فونت محلی': 'Local fonts',
+    'طراحی PasarGuard · فونت محلی': 'PasarGuard Design · Local fonts',
+    'تم تیره · فونت محلی': 'Dark mode · Local fonts',
+    'دسترسی غیرفعال شده است': 'Access is disabled',
+    'مهلت اشتراک به پایان رسیده': 'Subscription has expired',
+    'سقف ترافیک پر شده است': 'Traffic quota depleted',
+    '۲۴h': '24h',
+    'تم روشن · فونت محلی': 'Light mode · Local fonts',
+    '(مالک)': '(Owner)',
+    'آنلاین': 'Online',
+    'تست واقعی کانفیگ‌ها': 'Real config probes',
+    'پشتیبانی': 'Support',
+    'سبک طراحی (PasarGuard Presets)': 'Design style presets',
+    'تنظیم همزمان تراکم، سایه کارت‌ها و انحنای گوشه‌ها.': 'Adjust density, card surface, and corner radius together.',
+    'رنگ خنثی پس‌زمینه، کارت‌ها و نوار کناری.': 'Neutral palette for background, cards, and sidebar.',
+    'انتخاب حالت تیره، روشن یا همگام با تنظیمات سیستم‌عامل (ذخیره در مرورگر شما).': 'Choose dark, light, or system theme (saved locally).'
+  };
+  var origText = new WeakMap();
+  var origAttrs = new WeakMap();
+  var lang = 'fa';
+  try { lang = localStorage.getItem(KEY) === 'en' ? 'en' : 'fa'; } catch (_) {}
+
+  function translateText(faStr) {
+    var trimmed = faStr.trim();
+    if (!trimmed) return faStr;
+    if (DICT[trimmed]) return faStr.replace(trimmed, DICT[trimmed]);
+    return faStr;
+  }
+
+  function apply(root) {
+    var isEn = lang === 'en';
+    var scope = root || document.body;
+    document.documentElement.setAttribute('lang', isEn ? 'en' : 'fa');
+    document.documentElement.setAttribute('dir', isEn ? 'ltr' : 'rtl');
+    var langBtn = document.getElementById('azLangBtn');
+    if (langBtn) {
+      langBtn.textContent = isEn ? 'FA' : 'EN';
+      langBtn.title = isEn ? 'تغییر زبان به فارسی' : 'Switch language to English';
+    }
+    if (!scope) return;
+    var walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null);
+    var node;
+    while ((node = walker.nextNode())) {
+      var parent = node.parentNode;
+      if (!parent || parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE' || parent.tagName === 'PRE' || parent.tagName === 'CODE') continue;
+      if (!origText.has(node)) {
+        var raw = node.nodeValue || '';
+        if (DICT[raw.trim()]) origText.set(node, raw);
+      }
+      if (origText.has(node)) {
+        var base = origText.get(node);
+        var next = isEn ? translateText(base) : base;
+        if (node.nodeValue !== next) node.nodeValue = next;
+      }
+    }
+    ['placeholder', 'title', 'aria-label'].forEach(function (attr) {
+      scope.querySelectorAll('[' + attr + ']').forEach(function (el) {
+        if (el.id === 'azLangBtn') return;
+        var map = origAttrs.get(el);
+        if (!map) { map = {}; origAttrs.set(el, map); }
+        if (map[attr] === undefined) {
+          var v = el.getAttribute(attr) || '';
+          if (DICT[v.trim()]) map[attr] = v;
+        }
+        if (map[attr] !== undefined) {
+          el.setAttribute(attr, isEn ? translateText(map[attr]) : map[attr]);
+        }
+      });
+    });
+  }
+
+  function setLang(next) {
+    lang = next === 'en' ? 'en' : 'fa';
+    try { localStorage.setItem(KEY, lang); } catch (_) {}
+    apply(document.body);
+    try { window.dispatchEvent(new CustomEvent('az-lang-change', { detail: { lang: lang } })); } catch (_) {}
+    setTimeout(function () { apply(document.body); }, 0);
+    setTimeout(function () { apply(document.body); }, 120);
+    if (window.__azTheme) {
+      var resolved = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      var ft = document.getElementById('azFootTheme');
+      if (ft) ft.textContent = lang === 'en' ? (resolved === 'light' ? 'Light mode · Local fonts' : 'Dark mode · Local fonts') : ('تم ' + (resolved === 'light' ? 'روشن' : 'تیره') + ' · فونت محلی');
+    }
+  }
+
+  window.__azLang = function () { return lang; };
+  window.__azT = function (fa, en) { return lang === 'en' ? (en || DICT[fa] || fa) : fa; };
+
+  document.getElementById('azLangBtn')?.addEventListener('click', function () {
+    setLang(lang === 'fa' ? 'en' : 'fa');
+  });
+  document.addEventListener('DOMContentLoaded', function () { apply(document.body); });
+  setTimeout(function () { apply(document.body); }, 60);
+
+  return { apply: apply, setLang: setLang, get: function () { return lang; } };
 })();

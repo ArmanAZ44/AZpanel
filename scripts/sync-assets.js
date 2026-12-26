@@ -44,12 +44,16 @@ if (endIdx < 0) {
   process.exit(1);
 }
 
+const logoPath = path.join(ASSETS_DIR, 'logo.png');
+const logoB64 = fs.existsSync(logoPath) ? fs.readFileSync(logoPath).toString('base64') : '';
+
 const replacement =
   'const EMBEDDED_ASSETS = {\n' +
   '  indexHtml: ' + JSON.stringify(indexHtml) + ',\n' +
   '  appCss: ' + JSON.stringify(appCss) + ',\n' +
-  '  appJs: ' + JSON.stringify(appJs) + '\n' +
-  '};';
+  '  appJs: ' + JSON.stringify(appJs) +
+  (logoB64 ? ',\n  logo: ' + JSON.stringify(logoB64) : '') +
+  '\n};';
 
 const currentBlock = src.slice(startIdx, endIdx + 3).replace(/\r\n/g, '\n');
 

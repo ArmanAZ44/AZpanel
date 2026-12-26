@@ -594,3 +594,86 @@ test('BkPanelUpdater handles check, success preserving dataDir, bad checksum, fa
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('BkCoreUpdater tracks real download bytes, 7 stages to 100%, and rolls back on health check failure', async () => {
+  const dir = tmpDir('az-prog-');
+  const binDir = path.join(dir, 'bin');
+  fs.mkdirSync(binDir, { recursive: true });
+  const cfName = fakeCloudflaredName();
+  const cfBin = path.join(binDir, os.platform() === 'win32' ? 'cloudflared.exe' : 'cloudflared');
+  const origBytes = Buffer.from('ORIG-CORE-V1');
+  fs.writeFileSync(cfBin, origBytes);
+  const newBytes = Buffer.from('NEW-CORE-V2-PAYLOAD-BYTES-0123456789');
+  const newSha = sha256Hex(newBytes);
+
+  const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+  cfg.paths = { dataDir: dir, singboxBin: path.join(binDir, 'sb'), xrayBin: path.join(binDir, 'xr'), cloudflaredBin: cfBin };
+
+  const observed = [];
+  let healthOk = true;
+  const hooks = {
+    getVersions: () => ({ cloudflared: '2025.1.0' }),
+    getCoreConfigPath: () => '',
+    async restartSingleCore() { return { ok: true, running: true }; },
+    async healthCheckCore() {
+      const p = az.BkCoreUpdater.status(cfg, hooks).progress;
+      observed.push({ stage: p.stage, pct: p.percent });
+      return healthOk ? { ok: true } : { ok: false, error: 'پاسخ سلامت ناموفق بود' };
+    }
+  };
+  const fetcher = async (url, opts = {}) => {
+    const s = String(url);
+    if (s.includes('/releases/tags/')) {
+      return {
+        status: 200,
+        data: JSON.stringify({
+          tag_name: '2026.12.2',
+          assets: [{ name: cfName, size: newBytes.length, browser_download_url: `https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/${cfName}`, digest: `sha256:${newSha}` }]
+        })
+      };
+    }
+    if (typeof opts.onDownloadProgress === 'function') {
+      opts.onDownloadProgress({ loaded: Math.floor(newBytes.length / 2), total: newBytes.length });
+      const mid = az.BkCoreUpdater.status(cfg, hooks).progress;
+      observed.push({ stage: mid.stage, pct: mid.percent, loaded: mid.bytesReceived, total: mid.bytesTotal });
+      opts.onDownloadProgress({ loaded: newBytes.length, total: newBytes.length });
+    }
+    return { status: 200, data: newBytes };
+  };
+
+  try {
+    // 1. Success reaches 100% only after health_check succeeds
+    az.BkCoreUpdater.init(dir, cfg, hooks, { fetcher, runner: () => ({ status: 0, stdout: 'cloudflared version 2026.12.2' }) });
+    const okRes = await az.BkCoreUpdater.install('cloudflared', '2026.12.2');
+    assert.equal(okRes.ok, true);
+    const doneProg = az.BkCoreUpdater.status(cfg, hooks).progress;
+    assert.equal(doneProg.stage, 'done');
+    assert.equal(doneProg.percent, 100);
+    assert.equal(doneProg.bytesReceived, newBytes.length);
+    for (const k of ['download', 'verify', 'backup', 'test', 'install', 'restart', 'health_check']) {
+      assert.equal(doneProg.stages[k], 'done', `Expected stage ${k} to be done`);
+    }
+    const dlObs = observed.find((o) => o.stage === 'download');
+    assert.ok(dlObs && dlObs.pct > 0 && dlObs.pct < 55 && dlObs.loaded > 0 && dlObs.total === newBytes.length);
+    const hcObs = observed.find((o) => o.stage === 'health_check');
+    assert.ok(hcObs && hcObs.pct >= 94 && hcObs.pct < 100);
+    assert.deepEqual(fs.readFileSync(cfBin), newBytes);
+
+    // 2. Rollback automatically restores previous binary when health_check fails
+    fs.writeFileSync(cfBin, origBytes);
+    healthOk = false;
+    const failRes = await az.BkCoreUpdater.install('cloudflared', '2026.12.2');
+    assert.equal(failRes.ok, false);
+    assert.equal(failRes.rolledBack, true);
+    assert.equal(failRes.failedStage, 'health_check');
+    const failProg = az.BkCoreUpdater.status(cfg, hooks).progress;
+    assert.equal(failProg.stage, 'failed');
+    assert.equal(failProg.rolledBack, true);
+    assert.ok(failProg.percent < 100);
+    assert.equal(failProg.stages.health_check, 'failed');
+    assert.deepEqual(fs.readFileSync(cfBin), origBytes);
+  } finally {
+    az.BkCoreUpdater.stopScheduler();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
