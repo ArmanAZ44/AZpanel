@@ -2371,10 +2371,10 @@ class BinaryManager {
     const osType = os.platform() === 'win32' ? 'windows' : 'linux';
     const zipName = `Xray-${osType}-${this.arch.xray}.zip`;
     const url = process.env.XRAY_URL || (want
-      ? `https://github.com/XTLS/Xray-core/releases/download/v${want}/${zipName}`
-      : `https://github.com/XTLS/Xray-core/releases/latest/download/${zipName}`);
+      ? `https://github.com/patterniha/Xray-core/releases/download/v${want}/${zipName}`
+      : `https://github.com/patterniha/Xray-core/releases/latest/download/${zipName}`);
     const exeName = osType === 'windows' ? 'xray.exe' : 'xray';
-    Logger.step(`Downloading Xray-core ${want ? 'v' + want : '(latest stable)'} (${osType}-${this.arch.xray})...`);
+    Logger.step(`Downloading Xray-core ${want ? 'v' + want : '(latest stable)'} from patterniha/Xray-core (${osType}-${this.arch.xray})...`);
 
     for (let attempt = 1; attempt <= 3; attempt++) {
       const archivePath = path.join(this.paths.binDir, `${zipName}.${Date.now()}`);
@@ -5209,8 +5209,8 @@ const BkCoreUpdater = (() => {
     'xray': {
       id: 'xray',
       label: 'Xray-core',
-      desc: 'هسته VLESS-XHTTP-TLS و شمارش gRPC',
-      repo: 'XTLS/Xray-core',
+      desc: 'هسته VLESS-XHTTP-TLS و شمارش gRPC (منبع: patterniha/Xray-core)',
+      repo: 'patterniha/Xray-core',
       binKey: 'xrayBin',
       versionArgs: ['version'],
       testArgs: (cfgPath) => ['run', '-test', '-c', cfgPath]
@@ -5281,10 +5281,29 @@ const BkCoreUpdater = (() => {
       const parsed = JSON.parse(fs.readFileSync(storeFile, 'utf8'));
       if (parsed && typeof parsed === 'object') {
         const def = defaultState();
+        const rels = (parsed.releases && typeof parsed.releases === 'object') ? parsed.releases : {};
+        let invalidated = false;
+        for (const id of Object.keys(CORES)) {
+          const entry = rels[id];
+          if (!entry) continue;
+          const expectedRepo = CORES[id].repo.toLowerCase();
+          const expectedPrefix = `https://github.com/${expectedRepo}/`;
+          const entryItems = Array.isArray(entry.items) ? entry.items : [];
+          const repoMismatch = entry.repo
+            ? String(entry.repo).toLowerCase() !== expectedRepo
+            : entryItems.some((it) => {
+                const u = String((it && (it.assetUrl || it.notesUrl)) || '').toLowerCase();
+                return u && !u.startsWith(expectedPrefix);
+              });
+          if (repoMismatch) {
+            delete rels[id];
+            invalidated = true;
+          }
+        }
         state = {
-          lastCheckAt: Number(parsed.lastCheckAt) || 0,
-          lastCheckError: String(parsed.lastCheckError || ''),
-          releases: (parsed.releases && typeof parsed.releases === 'object') ? parsed.releases : {},
+          lastCheckAt: invalidated ? 0 : (Number(parsed.lastCheckAt) || 0),
+          lastCheckError: invalidated ? '' : String(parsed.lastCheckError || ''),
+          releases: rels,
           history: Array.isArray(parsed.history) ? parsed.history.slice(0, 40) : [],
           autoUpdate: Object.assign({}, def.autoUpdate, parsed.autoUpdate || {})
         };
@@ -5442,7 +5461,7 @@ const BkCoreUpdater = (() => {
           assetDigest: asset ? extractDigestFromAsset(asset) : ''
         };
       });
-    state.releases[coreId] = { checkedAt: Date.now(), items };
+    state.releases[coreId] = { checkedAt: Date.now(), repo: spec.repo, items };
     return items;
   }
   async function checkAll() {

@@ -8,12 +8,12 @@
 
 *One port. Many paths. Zero compromise. A self-contained proxy multiplexer and Persian-first management panel with zero external database.*
 
-[![Version](https://img.shields.io/badge/release-v3.1.0-3DF5A7?style=flat-square&logo=github&logoColor=08080A)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
+[![Version](https://img.shields.io/badge/release-v3.1.1-3DF5A7?style=flat-square&logo=github&logoColor=08080A)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
 [![CI](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%E2%89%A518-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Express](https://img.shields.io/badge/express-5.x-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com)
 [![sing-box](https://img.shields.io/badge/sing--box-1.14.x-0ea5e9?style=flat-square)](https://github.com/SagerNet/sing-box)
-[![Xray-core](https://img.shields.io/badge/Xray--core-26.x-8b5cf6?style=flat-square)](https://github.com/XTLS/Xray-core)
+[![Xray-core](https://img.shields.io/badge/Xray--core-26.x-8b5cf6?style=flat-square)](https://github.com/patterniha/Xray-core)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=flat-square&logo=docker&logoColor=white)](./Dockerfile)
 [![License](https://img.shields.io/badge/license-MIT-3DA639?style=flat-square)](./LICENSE)
 [![Telegram](https://img.shields.io/badge/Telegram-ArmanAZPC-229ED9?style=flat-square&logo=telegram&logoColor=white)](https://t.me/ArmanAZPC)
@@ -127,7 +127,7 @@ flowchart LR
 - [🖥️ اجرای مستقیم با Node.js](#fa-node)
 - [🚂 استقرار در Railway](#fa-railway)
 - [☁️ استقرار در Replit](#fa-replit)
-- [🧪 تاریخچه تغییرات (v3.1.0)](./CHANGELOG.md)
+- [🧪 تاریخچه تغییرات (v3.1.1)](./CHANGELOG.md)
 - [🛡️ سیاست امنیتی](./SECURITY.md)
 - [💬 کانال تلگرام ArmanAZPC](https://t.me/ArmanAZPC)
 
@@ -243,7 +243,7 @@ PORT=8080 PANEL_PASSWORD="YourStrongPassword" npm start
 | `REALITY_TARGETS` | ۴ مقصد تأییدشده | دامنه‌های SNI برای Reality (جداشده با کاما، حداکثر ۶ مورد). |
 | `EXPORT_PLAINTEXT` | `false` | پیش‌فرض فقط کانفیگ‌های رمزنگاری‌شده صادر می‌شوند. |
 | `SINGBOX_VERSION` | `1.14.4` | نسخه `sing-box` برای دانلود خودکار. |
-| `XRAY_VERSION` | آخرین پایدار | نسخه دلخواه `Xray-core` (در صورت خالی‌بودن، آخرین نسخه تأییدشده). |
+| `XRAY_VERSION` | آخرین پایدار | نسخه دلخواه `Xray-core` از `patterniha/Xray-core` (در صورت خالی‌بودن، آخرین نسخه پایدار). |
 | `PANEL_UPDATE_REPO` | تشخیص خودکار | مخزن GitHub برای بررسی و دانلود بروزرسانی پنل (مثال: `ArmanAZ44/AZpanel`). |
 | `TRAFFIC_LIMIT_GB` | — | سقف هشدار مصرف ماهانه (GiB). |
 

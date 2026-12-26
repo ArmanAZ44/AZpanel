@@ -1,6 +1,6 @@
 {
   "name": "az-panel",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "AZ Panel — single-port multi-protocol proxy multiplexer (sing-box 1.14 + Xray-core 26) with a dark Persian RTL panel, SHA-256 panel/core self-updater, zero-CDN fonts, multi-user quota & Jalali expiry.",
   "main": "index.js",
   "scripts": {

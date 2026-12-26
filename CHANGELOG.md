@@ -2,6 +2,13 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [3.1.1] — 2026-12-26
+
+### Changed — Xray-core Source
+- Switched `Xray-core` download and update source to [`patterniha/Xray-core`](https://github.com/patterniha/Xray-core) in both `BkCoreUpdater` and first-boot `BinaryManager.ensureXray()` (retaining SHA-256 verification via GitHub digest / `.dgst`).
+- Persisted `repo` alongside cached core releases in `core-updates.json` and automatically invalidated stale cached `Xray-core` entries from previous repositories so upgraded panels check `patterniha/Xray-core` right away without waiting 24 hours.
+- Updated `test/core-updates.test.js` with coverage for the new repository and stale-cache invalidation.
+
 ## [3.1.0] — 2026-12-24
 
 ### Features — Safe Self-Updater & Core Updater

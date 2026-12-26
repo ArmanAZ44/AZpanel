@@ -44,10 +44,103 @@ function makeRunnableStub(destPath) {
 }
 
 test('BkCoreUpdater rejects non-official or non-HTTPS download URLs', () => {
-  assert.throws(() => az.BkCoreUpdater.assertOfficialHttps('http://github.com/XTLS/Xray-core/releases', false));
+  assert.throws(() => az.BkCoreUpdater.assertOfficialHttps('http://github.com/patterniha/Xray-core/releases', false));
   assert.throws(() => az.BkCoreUpdater.assertOfficialHttps('https://evil.example.com/xray.zip', false));
-  assert.doesNotThrow(() => az.BkCoreUpdater.assertOfficialHttps('https://api.github.com/repos/XTLS/Xray-core/releases', false));
+  assert.doesNotThrow(() => az.BkCoreUpdater.assertOfficialHttps('https://api.github.com/repos/patterniha/Xray-core/releases', false));
   assert.doesNotThrow(() => az.BkCoreUpdater.assertOfficialHttps('https://github.com/SagerNet/sing-box/releases/download/v1.14.4/a.tar.gz', false));
+});
+
+test('BkCoreUpdater uses patterniha/Xray-core and invalidates stale cached Xray releases from other repos', async () => {
+  assert.equal(az.BkCoreUpdater.CORES.xray.repo, 'patterniha/Xray-core');
+  const dir = tmpDir('az-xray-repo-');
+  const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+  cfg.paths = {
+    dataDir: dir,
+    singboxBin: path.join(dir, 'sing-box'),
+    xrayBin: path.join(dir, 'xray'),
+    cloudflaredBin: path.join(dir, 'cloudflared')
+  };
+  const hooks = {
+    getVersions: () => ({ singbox: '1.14.4', xray: '26.12.22', cloudflared: '' }),
+    getCoreConfigPath: () => '',
+    restartSingleCore: async () => ({ ok: true })
+  };
+  const seeded = {
+    lastCheckAt: Date.now(),
+    lastCheckError: 'old error',
+    releases: {
+      'sing-box': {
+        checkedAt: Date.now(),
+        items: [{
+          version: '1.14.4',
+          tag: 'v1.14.4',
+          prerelease: false,
+          notesUrl: 'https://github.com/SagerNet/sing-box/releases/tag/v1.14.4',
+          assetUrl: 'https://github.com/SagerNet/sing-box/releases/download/v1.14.4/sing-box-1.14.4-linux-amd64.tar.gz'
+        }]
+      },
+      'xray': {
+        checkedAt: Date.now(),
+        items: [{
+          version: '26.12.22',
+          tag: 'v26.12.22',
+          prerelease: false,
+          notesUrl: 'https://github.com/XTLS/Xray-core/releases/tag/v26.12.22',
+          assetUrl: 'https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-linux-64.zip'
+        }]
+      }
+    },
+    history: [],
+    autoUpdate: {
+      'sing-box': { enabled: false, windowStart: '03:00', windowEnd: '05:00' },
+      'xray': { enabled: true, windowStart: '02:00', windowEnd: '04:00' },
+      'cloudflared': { enabled: false, windowStart: '03:00', windowEnd: '05:00' }
+    }
+  };
+  fs.writeFileSync(path.join(dir, 'core-updates.json'), JSON.stringify(seeded));
+
+  const requestedUrls = [];
+  const fakeFetch = async (url) => {
+    requestedUrls.push(String(url));
+    if (String(url).includes('/repos/patterniha/Xray-core/releases?per_page=15')) {
+      return {
+        status: 200,
+        data: JSON.stringify([{
+          tag_name: 'v26.12.25',
+          prerelease: false,
+          draft: false,
+          published_at: '2026-12-25T21:04:51Z',
+          html_url: 'https://github.com/patterniha/Xray-core/releases/tag/v26.12.25',
+          assets: []
+        }])
+      };
+    }
+    return { status: 200, data: JSON.stringify([]) };
+  };
+
+  try {
+    az.BkCoreUpdater.init(dir, cfg, hooks, { fetcher: fakeFetch });
+    const stBefore = az.BkCoreUpdater.status(cfg, hooks);
+    assert.equal(stBefore.lastCheckAt, 0);
+    assert.equal(stBefore.lastCheckError, '');
+    const xrBefore = stBefore.cores.find((c) => c.id === 'xray');
+    const sbBefore = stBefore.cores.find((c) => c.id === 'sing-box');
+    assert.equal(xrBefore.repo, 'patterniha/Xray-core');
+    assert.equal(xrBefore.releases.length, 0);
+    assert.equal(xrBefore.autoUpdate.enabled, true);
+    assert.equal(sbBefore.latestStable, '1.14.4');
+
+    await az.BkCoreUpdater.checkAll();
+    assert.ok(requestedUrls.includes('https://api.github.com/repos/patterniha/Xray-core/releases?per_page=15'));
+    const stAfter = az.BkCoreUpdater.status(cfg, hooks);
+    const xrAfter = stAfter.cores.find((c) => c.id === 'xray');
+    assert.equal(xrAfter.latestStable, '26.12.25');
+    assert.equal(xrAfter.updateAvailable, true);
+    assert.equal(xrAfter.latestNotesUrl, 'https://github.com/patterniha/Xray-core/releases/tag/v26.12.25');
+  } finally {
+    az.BkCoreUpdater.stopScheduler();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('BkCoreUpdater handles check, success, bad checksum, incompatible config, and rollback', async () => {
