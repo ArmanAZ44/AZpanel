@@ -8,7 +8,7 @@
 
 *One port. Many paths. Zero compromise. A self-contained proxy multiplexer and Persian-first management panel with zero external database.*
 
-[![Version](https://img.shields.io/badge/release-v3.1.1-3DF5A7?style=flat-square&logo=github&logoColor=08080A)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
+[![Version](https://img.shields.io/badge/release-v4.0.1-3DF5A7?style=flat-square&logo=github&logoColor=08110D)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
 [![CI](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%E2%89%A518-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Express](https://img.shields.io/badge/express-5.x-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com)
@@ -38,33 +38,25 @@
 </div>
 
 <details>
-<summary><b>مشاهده همه‌ی تصاویر پنل (۱۲ نما) / View all 12 screenshots</b></summary>
+<summary><b>مشاهده تصاویر جدید نسخه v4.0.1 / View v4.0.1 demo screenshots</b></summary>
 
 <br>
 
-| خانه و نیازمند توجه (Home) | مدیریت کاربران — ردیف‌های تمام‌عرض (Users) |
+| داشبورد خانه (Home — Dark + Mint) | مدیریت کاربران (Users) |
 | :---: | :---: |
-| <img src="./assets/screenshots/home.png" alt="Dashboard and Needs Attention" width="100%"> | <img src="./assets/screenshots/users.png" alt="Users Full-Width Table" width="100%"> |
+| <img src="./assets/screenshots/home.png" alt="AZ Panel v4.0.1 Home Dashboard" width="100%"> | <img src="./assets/screenshots/users.png" alt="AZ Panel v4.0.1 Users Table" width="100%"> |
 
-| مودال ساخت/ویرایش کاربر (Create User Modal) | تنظیمات با زیرمنوی باز در سایدبار (Settings) |
+| مودال ساخت/ویرایش کاربر (Create User Modal) | تنظیمات، سلامت و لاگ‌ها (Settings & Health) |
 | :---: | :---: |
-| <img src="./assets/screenshots/user-modal.png" alt="Create User Modal" width="100%"> | <img src="./assets/screenshots/settings.png" alt="Settings Accordion in Sidebar" width="100%"> |
-
-| لینک‌های اشتراک (Subscription Links) | کانفیگ‌ها (Nodes) |
-| :---: | :---: |
-| <img src="./assets/screenshots/subs.png" alt="Subscription Links" width="100%"> | <img src="./assets/screenshots/nodes.png" alt="Nodes List" width="100%"> |
+| <img src="./assets/screenshots/user-modal.png" alt="Create User Modal" width="100%"> | <img src="./assets/screenshots/health.png" alt="Settings Health and Logs" width="100%"> |
 
 | پروتکل‌ها و قدرت (Protocols) | مصرف ترافیک ۲۴ ساعته (Traffic Analytics) |
 | :---: | :---: |
 | <img src="./assets/screenshots/protocols.png" alt="Protocols and Power" width="100%"> | <img src="./assets/screenshots/usage.png" alt="Traffic Usage" width="100%"> |
 
-| سلامت و لاگ‌ها (Health & Logs) | صفحه ورود امن (Login) |
+| صفحه ورود امن (Login) | صفحه اشتراک دسکتاپ (Subscriber Portal) |
 | :---: | :---: |
-| <img src="./assets/screenshots/health.png" alt="Health and Logs" width="100%"> | <img src="./assets/screenshots/login.png" alt="AZ Panel Login" width="100%"> |
-
-| صفحه اشتراک دسکتاپ (Subscriber Portal — Desktop) | صفحه اشتراک موبایل (Subscriber Portal — 390px) |
-| :---: | :---: |
-| <img src="./assets/screenshots/subscriber-portal.png" alt="Subscriber Portal Desktop" width="100%"> | <img src="./assets/screenshots/subscriber-portal-mobile.png" alt="Subscriber Portal Mobile" width="320"> |
+| <img src="./assets/screenshots/login.png" alt="AZ Panel Login" width="100%"> | <img src="./assets/screenshots/subscriber-portal.png" alt="Subscriber Portal Desktop" width="100%"> |
 
 </details>
 
@@ -127,7 +119,7 @@ flowchart LR
 - [🖥️ اجرای مستقیم با Node.js](#fa-node)
 - [🚂 استقرار در Railway](#fa-railway)
 - [☁️ استقرار در Replit](#fa-replit)
-- [🧪 تاریخچه تغییرات (v3.1.1)](./CHANGELOG.md)
+- [🧪 تاریخچه تغییرات (v4.0.1)](./CHANGELOG.md)
 - [🛡️ سیاست امنیتی](./SECURITY.md)
 - [💬 کانال تلگرام ArmanAZPC](https://t.me/ArmanAZPC)
 
@@ -142,11 +134,12 @@ flowchart LR
 | :--- | :--- |
 | **مالتی‌پلکسر تک‌پورت هوشمند** | مسیریابی Reality، WebSocket، gRPC، XHTTP و پنل وب روی **یک پورت عمومی** با تحلیل بسته‌های TLS ClientHello (`SNI` و `ALPN`). |
 | **Reality Mesh ×4** | اجرای هم‌زمان تا ۶ مقصد مستقل TLS 1.3 + HTTP/2 با `shortId` و uTLS اختصاصی (پیش‌فرض: Microsoft، Samsung، Apple، Google). |
-| **نام‌گذاری هوشمند با پرچم و ایموجی** | عنوان ساب به‌صورت «پرچم کشور + برند + کاربر + 📦 حجم باقی‌مانده + ⏳ روز باقی‌مانده» (مثلاً `🇩🇪 AZ Ali \| 📦 32.5 GB left \| ⏳ 21d`)؛ نام کانفیگ‌ها بدون نام پروتکل ساخته می‌شود و پرچم با `SERVER_FLAG` یا `SERVER_COUNTRY` قابل تنظیم است. |
-| **مدیریت کامل و گروهی کاربران** | جدول تمام‌عرض با ردیف‌های ۷۲px و ستون‌های مرتب‌شونده، انتخاب گروهی، تمدید سریع، کشوی جزئیات، مودال اعتبارسنجی‌شده با تقویم شمسی، چرخش لینک، خروجی CSV/JSON امن و قطع آنی اتصال روی تمام پروتکل‌ها. |
-| **پورتال اختصاصی کاربر (`/u/:token`)** | صفحه فارسی، موبایل‌فرست و تم تیره یکپارچه (مشکی، نعنایی و بنفش) با تشخیص خودکار سیستم‌عامل، انتخاب برنامه و دکمه «افزودن به برنامه»، نوارهای پیشرفت واضح (یا نمایش فشرده `∞` برای نامحدود)، QR بزرگ‌شونده و فونت‌های محلی بدون CDN. |
-| **طراحی تیره یکپارچه و فونت محلی** | سیستم توکن CSS متمرکز، بدون تم روشن یا وابستگی به CDN خارجی؛ همراه با فونت‌های `Vazirmatn` و `Inter` در `assets/fonts/`، سایدبار جمع‌شونده با زیرمنوی بازشونده تنظیمات و نمایش تمام‌عرض روی نمایشگرهای عریض. |
-| **بروزرسانی امن پنل و هسته‌ها (Self-Updater)** | بررسی خودکار GitHub Releases، تأیید **SHA-256** رسمی، محافظت در برابر path-traversal، بکاپ خودکار فایل‌های برنامه (بدون دست‌زدن به داده‌های کاربران)، بررسی نحو، بازگشت خودکار در صورت خطا و گزینه نصب خودکار نسخه‌های پایدار برای پنل، `sing-box` و `Xray-core`. |
+| **نام‌گذاری زنده و هوشمند (v4.0.1)** | قالب پیش‌فرض `{BRAND} {USERNAME}👤 ({DATA}🔋)({TIME}📆)({STATUS})` (مثلاً `AZ Ali👤 (12.5GB🔋)(20D📆)(✅)`، نامحدود: `AZ Ali👤 (∞🔋)(∞📆)(✅)`، غیرفعال: `AZ Ali👤 (0GB🔋)(0D📆)(❌)`) با ارقام لاتین و مهاجرت خودکار قالب‌های قبلی بدون دست‌زدن به قالب‌های سفارشی. |
+| **مدیریت کامل و یکپارچه کاربران** | جستجو، فیلترهای کامل، مرتب‌سازی (شامل کمترین باقی‌مانده)، اکشن‌های سریع مستقیم (کپی لینک، QR، تمدید سریع، ویرایش، فعال/مسدود، حذف)، پریست‌های حجم و انقضای شمسی، کشوی جزئیات با پیام خوشامدگویی آماده و کارت‌های موبایل بدون اسکرول افقی. |
+| **پورتال اختصاصی کاربر (`/u/:token`)** | طراحی الهام‌گرفته از `PasarGuard/subscription-template` با تم پیش‌فرض تاریک + سبز نعنایی (`#3DF5A7`)، دکمه دو‌زبانه `FA / EN`، تست پینگ زنده سرور، اشتراک‌گذاری، نمودار سهم مصرف (دانلود سبز / آپلود بنفش / برآورد روزانه) و فونت محلی بدون CDN. |
+| **رابط دو‌زبانه `FA / EN` و ۱۵ تم رنگی** | سوییچ کامل فارسی/انگلیسی (`RTL ↔ LTR`) با کلید `FA`/`EN` در سایدبار، تم پیش‌فرض تیره + سبز نعنایی (`#3DF5A7`) با امکان انتخاب ۱۴ رنگ مکمل دیگر از جمله آبی فولادی (`#527FC0`)، حالت روشن/تیره/سیستم و ۴ سبک طراحی (`Vega`/`Nova`/`Maia`/`Lyra`). |
+| **به‌روزرسانی امن ۷ مرحله‌ای با نوار پیشرفت واقعی** | پنجره یکپارچه (مودال وسط صفحه در دسکتاپ / Bottom Sheet در موبایل) با تأیید درونی، نوار پیشرفت واقعی `0–100%` بر اساس بایت‌های دانلودشده و مراحل ۷گانه (`download → verify → backup → test → install → restart → health_check`)، بازگشت خودکار در صورت خطا و ادامه نمایش پس از رفرش. |
+| **ساختار ساده‌شده و سلامت در تنظیمات** | حذف صفحات غیرضروری «لینک‌های اشتراک» و «کانفیگ‌ها» و دکمه «اشتراک» نوار بالا (تمام آدرس‌های اشتراک و پورتال کاربران فعال می‌مانند) و انتقال «سلامت و لاگ‌ها» به زیرمجموعه **تنظیمات (`#/settings/health`)**. |
 | **تنظیمات زنده (Zero-Restart)** | مدیریت پروتکل‌ها، مسیرها، TLS Fragment، DNS، Routing، Clean IPها، برندینگ و نودهای دستی بدون نیاز به ری‌استارت کامل. |
 | **ری‌لود هوشمند و لاگ‌های تمیز** | مقایسه کانفیگ قبل از ری‌لود برای جلوگیری از ری‌استارت‌های بی‌دلیل Xray/sing-box؛ فیلترکردن پیام‌های عادی خاموشی/پروب محلی در شمارنده خطاها (همراه با نگه‌داشتن لاگ خام در فیلتر «همه»). |
 | **تست واقعی End-to-End** | اجرای کلاینت واقعی `sing-box` و `Xray` علیه پورت عمومی سرور برای گزارش پینگ واقعی HTTP 204 هر کانفیگ. |
@@ -346,9 +339,11 @@ AZpanel/
 - **Single-port TCP/TLS/H2 multiplexer** — packet-reassembled ClientHello SNI & ALPN inspection on one public port.
 - **Reality Mesh (×4 verified defaults)** — `www.microsoft.com`, `www.samsung.com`, `www.apple.com`, and `dl.google.com` (up to 6 custom targets via `REALITY_TARGETS`).
 - **Strictly per-user revocable protocols** — instant socket termination and engine reload when quota runs out, expiry passes, or an account is disabled.
-- **Flag & emoji subscription naming** — titles format as `{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}` (e.g. `🇩🇪 AZ Ali | 📦 32.5 GB left | ⏳ 21d`), keeping node names clean and protocol-free. Override server flag detection with `SERVER_FLAG` or `SERVER_COUNTRY`.
-- **Persian-first RTL Admin Panel & Subscriber Portal** (`/u/:token`) — dark-only black, mint & violet design system (`#08080A` / `#3DF5A7` / `#8B7CFF`) with self-hosted `Vazirmatn` & `Inter` fonts (zero external CDNs), full-width 72px sortable user rows, Jalali calendar modal & details drawer, collapsible sidebar Settings routes, and a mobile-first subscriber portal with OS auto-detect, one-click app imports, horizontal progress bars (or compact `∞` unlimited view), and tap-to-enlarge offline SVG QR.
-- **Safe Panel & Core Self-Updater** — checks GitHub Releases automatically, verifies official **SHA-256** checksums, guards against `tar` path traversal, validates syntax/config (`node --check`, `sing-box check`, `xray run -test`), backs up app files without touching `/data`, rolls back automatically on failure, and includes an opt-in auto-update toggle for stable panel releases.
+- **Live remark template (v4.0.1)** — default format `{BRAND} {USERNAME}👤 ({DATA}🔋)({TIME}📆)({STATUS})` (e.g. `AZ Ali👤 (12.5GB🔋)(20D📆)(✅)`, unlimited `AZ Ali👤 (∞🔋)(∞📆)(✅)`, inactive `AZ Ali👤 (0GB🔋)(0D📆)(❌)`) using Latin digits with automatic migration of legacy default templates while preserving custom admin templates.
+- **Full Bilingual (`FA / EN`) Panel & Theme System** — complete `RTL ↔ LTR` language toggle (`FA`/`EN` in the sidebar bottom row), custom AZ logo & favicon (`assets/logo.png`, `assets/favicon.png`), default **Dark Mode + Mint Green (`#3DF5A7`)** with Light/Dark/System modes, 15 accent palettes (incl. Steel Blue `#527FC0`), 4 style presets (`Vega`/`Nova`/`Maia`/`Lyra`), and self-hosted `Vazirmatn` & `Inter` fonts (zero external CDNs).
+- **Single-Window Safe Self-Updater & Core Updater (0–100% Real Progress)** — centered modal on desktop / bottom sheet on mobile with in-modal confirmation, real `axios` download bytes and 7 stages (`download → verify → backup → test → install → restart → health_check`) reaching `100%` only after health check succeeds, auto-resume on refresh, SHA-256 verification, automatic rollback on failure, and retry.
+- **Streamlined Navigation & Upgraded Users UX** — moved Health & Logs into **Settings (`#/settings/health`)** (with legacy route redirects), removed unneeded admin UI pages (`Subs`, `Nodes`, and top-bar `Share` button while preserving all client subscription endpoints & `/u/:token`), and upgraded Users with `remaining` sorting, direct Copy/QR/Quick-Renew/Edit/Toggle/Delete actions, quota & expiry presets, QR & Quick Renew in the drawer, welcome message copy, and overflow-free mobile cards (`360px` / `768px`).
+- **Subscriber Portal (`/u/:token`)** — inspired by `PasarGuard/subscription-template` with Dark + Mint default, live RTT ping test, Web Share button, real Daily Pace estimator, Violet Upload / Emerald Download breakdown, and offline SVG QR.
 - **Live Zero-Restart Configuration** — toggle protocols, tune TLS fragmentation, DNS, routing, clean CDN hosts, custom nodes, branding, and custom transport paths without restarting the server.
 - **Smart Reloads & Clean Telemetry** — skips restarting engines when rendered configs are unchanged and filters benign shutdown/probe log lines from error counters (while keeping raw logs under **All**).
 - **Real End-to-End Self-Test** — launches real `sing-box` / `Xray` clients against your public port and measures HTTP 204 latency per config.

@@ -89,21 +89,36 @@ test('HTTPUpgrade protocols are fully removed from defaults, links, settings and
     }), 'utf8');
     az.BkSettings.init(dir, cfg);
     const branding = az.BkSettings.getBranding();
-    assert.equal(branding.subTitleTemplate, '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}');
-    assert.equal(branding.remarkTemplate, '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days} | {index}');
+    assert.equal(branding.subTitleTemplate, '{BRAND} {USERNAME}👤 ({DATA}🔋)({TIME}📆)({STATUS})');
+    assert.equal(branding.remarkTemplate, '{BRAND} {USERNAME}👤 ({DATA}🔋)({TIME}📆)({STATUS})');
     assert.equal('vlessHttpUpgrade' in az.BkSettings.getProtocols().enable, false);
 
-    // The short 2.1.0 default templates are migrated to the emoji-rich default too.
+    // The short 2.1.0 and 3.x/4.0.0 default templates are migrated too, while custom templates remain untouched.
     fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({
       v: 1,
       branding: {
-        subTitleTemplate: '{flag} {brand} {user}',
-        remarkTemplate: '{flag} {brand} {user} {index}'
+        panelTagline: 'مدیریت حرفه‌ای، امن و بدون محدودیت',
+        subTitleTemplate: '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}',
+        remarkTemplate: '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days} | {index}'
       }
     }), 'utf8');
     az.BkSettings.init(dir, cfg);
-    assert.equal(az.BkSettings.getBranding().subTitleTemplate, '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days}');
-    assert.equal(az.BkSettings.getBranding().remarkTemplate, '{flag} {brand} {user} | 📦 {remaining} | ⏳ {days} | {index}');
+    assert.equal(az.BkSettings.getBranding().panelTagline, 'پنل اختصاصی');
+    assert.equal(az.BkSettings.getBranding().subTitleTemplate, '{BRAND} {USERNAME}👤 ({DATA}🔋)({TIME}📆)({STATUS})');
+    assert.equal(az.BkSettings.getBranding().remarkTemplate, '{BRAND} {USERNAME}👤 ({DATA}🔋)({TIME}📆)({STATUS})');
+
+    fs.writeFileSync(path.join(dir, 'settings.json'), JSON.stringify({
+      v: 1,
+      branding: {
+        panelTagline: 'My Custom Tagline',
+        subTitleTemplate: 'Custom {user}',
+        remarkTemplate: 'Custom {user} - {index}'
+      }
+    }), 'utf8');
+    az.BkSettings.init(dir, cfg);
+    assert.equal(az.BkSettings.getBranding().panelTagline, 'My Custom Tagline');
+    assert.equal(az.BkSettings.getBranding().subTitleTemplate, 'Custom {user}');
+    assert.equal(az.BkSettings.getBranding().remarkTemplate, 'Custom {user} - {index}');
 
     const state = {
       uuid: '11111111-2222-4333-8444-555555555555',
@@ -140,7 +155,7 @@ test('HTTPUpgrade protocols are fully removed from defaults, links, settings and
   }
 });
 
-test('Subscription and node names use server flag + AZ + user tag without protocol names', () => {
+test('Subscription and node names follow {BRAND} {USERNAME}👤 ({DATA}🔋)({TIME}📆)({STATUS}) template', () => {
   const dir = tmpDataDir('az-name-');
   const prevFlag = az.bkCurrentFlag();
   try {
@@ -154,17 +169,29 @@ test('Subscription and node names use server flag + AZ + user tag without protoc
     assert.equal(az.bkCountryFlag('bad'), '');
     assert.equal(az.bkNormalizeFlag('🇩🇪'), '🇩🇪');
 
-    const user = { name: 'Ali', quotaBytes: 0, usedUp: 0, usedDown: 0, expiresAt: 0, enabled: true, subName: '', nodePrefix: '' };
-    assert.equal(az.bkSubTitle(user), '🇩🇪 AZ Ali | 📦 Unlimited | ⏳ ∞');
+    const unlimited = { name: 'Ali', quotaBytes: 0, usedUp: 0, usedDown: 0, expiresAt: 0, enabled: true, subName: '', nodePrefix: '' };
+    assert.equal(az.bkSubTitle(unlimited), 'AZ Ali👤 (∞🔋)(∞📆)(✅)');
 
     const GIB = 1024 * 1024 * 1024;
     const DAY = 86400000;
     const limited = {
-      name: 'Ali', quotaBytes: 50 * GIB, usedUp: 10 * GIB, usedDown: Math.round(7.5 * GIB),
-      expiresAt: Date.now() + 21 * DAY - 60000, enabled: true, subName: '', nodePrefix: ''
+      name: 'Ali', quotaBytes: 50 * GIB, usedUp: 10 * GIB, usedDown: Math.round(27.5 * GIB),
+      expiresAt: Date.now() + 20 * DAY - 60000, enabled: true, subName: '', nodePrefix: ''
     };
-    const prefix = '🇩🇪 AZ Ali | 📦 32.5 GB left | ⏳ 21d';
-    assert.equal(az.bkSubTitle(limited), prefix);
+    const expectedLimited = 'AZ Ali👤 (12.5GB🔋)(20D📆)(✅)';
+    assert.equal(az.bkSubTitle(limited), expectedLimited);
+
+    const inactive = {
+      name: 'Ali', quotaBytes: 20 * GIB, usedUp: 10 * GIB, usedDown: 10 * GIB,
+      expiresAt: Date.now() - DAY, enabled: true, subName: '', nodePrefix: ''
+    };
+    assert.equal(az.bkSubTitle(inactive), 'AZ Ali👤 (0GB🔋)(0D📆)(❌)');
+
+    const disabledWithData = {
+      name: 'علی', quotaBytes: 20 * GIB, usedUp: 5 * GIB, usedDown: 5 * GIB,
+      expiresAt: Date.now() + 10 * DAY - 60000, enabled: false, subName: '', nodePrefix: ''
+    };
+    assert.equal(az.bkSubTitle(disabledWithData), 'AZ علی👤 (10GB🔋)(10D📆)(❌)');
 
     const state = {
       uuid: '11111111-2222-4333-8444-555555555555',
@@ -176,18 +203,25 @@ test('Subscription and node names use server flag + AZ + user tag without protoc
     const lg = new az.LinkGenerator(cfg, state, '127.0.0.1');
     const raw = lg.getAllNodes({ compat: 'full', allowLocalHostLinks: true });
     const relabeled = az.bkLiveNodes(raw, limited);
-    relabeled.forEach((n, i) => {
-      const expected = prefix + ' | ' + String(i + 1).padStart(2, '0');
-      assert.equal(n.name, expected);
+    relabeled.forEach((n) => {
+      assert.equal(n.name, expectedLimited);
       assert.equal(/reality|vless|vmess|trojan|xhttp|grpc|\bws\b|tls/i.test(n.name), false);
     });
-    assert.ok(relabeled[0].uri.endsWith('#' + encodeURIComponent(prefix + ' | 01')));
+    assert.ok(relabeled[0].uri.endsWith('#' + encodeURIComponent(expectedLimited)));
 
     const sb = JSON.parse(lg.buildSingBoxClientJson(relabeled));
-    assert.ok(sb.outbounds.some((o) => o.tag === prefix + ' | 01'));
-    assert.equal(sb.outbounds.some((o) => /vless|vmess|trojan|reality|xhttp|grpc|\bws\b|tls/i.test(String(o.tag || ''))), false);
+    assert.ok(sb.outbounds.some((o) => o.tag === expectedLimited));
+    assert.ok(sb.outbounds.some((o) => o.tag === expectedLimited + ' #2'));
     const clash = lg.buildClashMetaYaml(relabeled);
-    assert.ok(clash.includes('name: "' + prefix + ' | 01"'));
+    assert.ok(clash.includes('name: "' + expectedLimited + '"'));
+
+    const faUser = {
+      name: 'علی', quotaBytes: 50 * GIB, usedUp: 10 * GIB, usedDown: Math.round(27.5 * GIB),
+      expiresAt: Date.now() + 20 * DAY - 60000, enabled: true, subName: '', nodePrefix: ''
+    };
+    const faRelabeled = az.bkLiveNodes(raw, faUser);
+    assert.equal(faRelabeled[0].name, 'AZ علی👤 (12.5GB🔋)(20D📆)(✅)');
+    assert.ok(faRelabeled[0].uri.endsWith('#' + encodeURIComponent('AZ علی👤 (12.5GB🔋)(20D📆)(✅)')));
   } finally {
     az.bkSetServerLocation(prevFlag ? { flag: prevFlag } : null);
     fs.rmSync(dir, { recursive: true, force: true });
