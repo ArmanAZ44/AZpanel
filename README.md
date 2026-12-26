@@ -4,9 +4,9 @@
 
 <br>
 
-**یک پورت، چندین مسیر امن — مالتی‌پلکسر پروکسی چندپروتکله و پنل مدیریت حرفه‌ای بر پایه `sing-box` 1.14 و `Xray-core` 26**
+**یک پورت، چندین مسیر امن — مالتی‌پلکسر پروکسی چندپروتکله و پنل دو‌زبانه (`FA / EN`) بر پایه `sing-box` 1.14 و `Xray-core` 26**
 
-*One port. Many paths. Zero compromise. A self-contained proxy multiplexer and Persian-first management panel with zero external database.*
+*One port. Many paths. Zero compromise. AZ Panel v4.0.1 — Dark + Mint bilingual FA/EN proxy multiplexer with a real 7-stage SHA-256 updater and zero external database.*
 
 [![Version](https://img.shields.io/badge/release-v4.0.1-3DF5A7?style=flat-square&logo=github&logoColor=08110D)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
 [![CI](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml)
@@ -38,25 +38,33 @@
 </div>
 
 <details>
-<summary><b>مشاهده تصاویر جدید نسخه v4.0.1 / View v4.0.1 demo screenshots</b></summary>
+<summary><b>مشاهده همه‌ی تصاویر جدید نسخه v4.0.1 (۱۲ نما) / View all 12 v4.0.1 screenshots</b></summary>
 
 <br>
 
-| داشبورد خانه (Home — Dark + Mint) | مدیریت کاربران (Users) |
+| داشبورد خانه — فارسی (Home — FA / RTL) | مدیریت کاربران — فارسی (Users — FA / RTL) |
 | :---: | :---: |
-| <img src="./assets/screenshots/home.png" alt="AZ Panel v4.0.1 Home Dashboard" width="100%"> | <img src="./assets/screenshots/users.png" alt="AZ Panel v4.0.1 Users Table" width="100%"> |
+| <img src="./assets/screenshots/home.png" alt="AZ Panel v4.0.1 Home Dashboard" width="100%"> | <img src="./assets/screenshots/users.png" alt="AZ Panel v4.0.1 Users Table (FA)" width="100%"> |
 
-| مودال ساخت/ویرایش کاربر (Create User Modal) | تنظیمات، سلامت و لاگ‌ها (Settings & Health) |
+| مدیریت کاربران — انگلیسی (Users — EN / LTR) | مودال آپدیت ۷ مرحله‌ای واقعی (Updater Modal) |
 | :---: | :---: |
-| <img src="./assets/screenshots/user-modal.png" alt="Create User Modal" width="100%"> | <img src="./assets/screenshots/health.png" alt="Settings Health and Logs" width="100%"> |
+| <img src="./assets/screenshots/users-en.png" alt="AZ Panel v4.0.1 Users Table (EN LTR)" width="100%"> | <img src="./assets/screenshots/updater-modal.png" alt="Real 7-Stage Core Updater Modal" width="100%"> |
 
-| پروتکل‌ها و قدرت (Protocols) | مصرف ترافیک ۲۴ ساعته (Traffic Analytics) |
+| مودال ساخت/ویرایش کاربر (Create User Modal) | ظاهر و تم — ۱۵ رنگ مکمل (Appearance) |
 | :---: | :---: |
-| <img src="./assets/screenshots/protocols.png" alt="Protocols and Power" width="100%"> | <img src="./assets/screenshots/usage.png" alt="Traffic Usage" width="100%"> |
+| <img src="./assets/screenshots/user-modal.png" alt="Create User Modal with Quota Presets" width="100%"> | <img src="./assets/screenshots/appearance.png" alt="Theme Customizer (Dark + Mint default)" width="100%"> |
 
-| صفحه ورود امن (Login) | صفحه اشتراک دسکتاپ (Subscriber Portal) |
+| سلامت و لاگ‌ها در تنظیمات (Settings → Health) | پروتکل‌ها و قدرت (Protocols & Power) |
 | :---: | :---: |
-| <img src="./assets/screenshots/login.png" alt="AZ Panel Login" width="100%"> | <img src="./assets/screenshots/subscriber-portal.png" alt="Subscriber Portal Desktop" width="100%"> |
+| <img src="./assets/screenshots/health.png" alt="Health and Logs inside Settings" width="100%"> | <img src="./assets/screenshots/protocols.png" alt="Protocols and Power" width="100%"> |
+
+| مصرف ترافیک ۲۴ ساعته (Traffic Analytics) | صفحه ورود امن با لوگوی اختصاصی (Login) |
+| :---: | :---: |
+| <img src="./assets/screenshots/usage.png" alt="24h Traffic Usage Analytics" width="100%"> | <img src="./assets/screenshots/login.png" alt="AZ Panel v4.0.1 Login" width="100%"> |
+
+| صفحه اشتراک دسکتاپ (Subscriber Portal — Desktop) | صفحه اشتراک موبایل (Subscriber Portal — 390px) |
+| :---: | :---: |
+| <img src="./assets/screenshots/subscriber-portal.png" alt="Subscriber Portal Desktop v4.0.1" width="100%"> | <img src="./assets/screenshots/subscriber-portal-mobile.png" alt="Subscriber Portal Mobile 390px" width="320"> |
 
 </details>
 
@@ -231,8 +239,8 @@ PORT=8080 PANEL_PASSWORD="YourStrongPassword" npm start
 | `DOMAIN` / `FORCE_HOST` | خودکار | دامنه یا IP عمومی برای لینک‌های خروجی (یا `CFIP` برای Clean Host). |
 | `FORCE_HTTPS` | خودکار | اجبار تولید لینک‌های اشتراک روی HTTPS پشت دامنه یا Reverse Proxy. |
 | `TRUST_PROXY` | `false` | فقط پشت پراکسی معتبر (Cloudflare / Nginx / Caddy) روی `true` قرار دهید. |
-| `NODE_PREFIX` | `AZ - ` | پیشوند برند برای نام‌گذاری اشتراک و نودها. |
-| `SERVER_FLAG` / `SERVER_COUNTRY` | تشخیص خودکار | تعیین دستی پرچم (مثال: `🇩🇪`) یا کد دوحرفی کشور (`DE`) برای عنوان ساب. |
+| `NODE_PREFIX` | `AZ - ` | پیشوند اختیاری برند (در قالب پیش‌فرض `v4.0.1` استفاده نمی‌شود). |
+| `SERVER_FLAG` / `SERVER_COUNTRY` | تشخیص خودکار | تعیین دستی پرچم (مثال: `🇩🇪`) یا کد دوحرفی کشور (`DE`) برای توکن `{flag}`. |
 | `REALITY_TARGETS` | ۴ مقصد تأییدشده | دامنه‌های SNI برای Reality (جداشده با کاما، حداکثر ۶ مورد). |
 | `EXPORT_PLAINTEXT` | `false` | پیش‌فرض فقط کانفیگ‌های رمزنگاری‌شده صادر می‌شوند. |
 | `SINGBOX_VERSION` | `1.14.4` | نسخه `sing-box` برای دانلود خودکار. |
@@ -260,22 +268,25 @@ PORT=8080 PANEL_PASSWORD="YourStrongPassword" npm start
 AZpanel/
 ├── index.js                  # هسته مالتی‌پلکسر، موتورها، API و دارایی‌های تعبیه‌شده (همگام‌سازی‌شده)
 ├── assets/
-│   ├── banner.png            # بنر اصلی باکیفیت Retina برای README
-│   ├── banner.svg            # نسخه برداری بنر اصلی
-│   ├── showcase.png          # شوکیس ترکیبی داشبورد، ترافیک و پورتال کاربر
+│   ├── logo.png              # لوگوی رسمی مربعی AZ Panel (256×256)
+│   ├── favicon.png           # فاوآیکون رسمی AZ Panel (64×64)
+│   ├── banner.png            # بنر اصلی v4.0.1 برای README
+│   ├── banner.svg            # نسخه برداری بنر اصلی v4.0.1
+│   ├── showcase.png          # شوکیس ترکیبی داشبورد FA/EN، آپدیتر ۷ مرحله‌ای و پورتال کاربر
 │   ├── architecture.png      # دیاگرام معماری تک‌پورت
 │   ├── social-preview.png    # تصویر OpenGraph / Social Preview (1280×640)
 │   ├── fonts/                # فونت‌های محلی Vazirmatn و Inter (بدون CDN خارجی)
-│   ├── screenshots/          # ۱۲ اسکرین‌شات واقعی با داده‌های نمونه
+│   ├── screenshots/          # ۱۲ اسکرین‌شات واقعی نسخه v4.0.1 با داده‌های نمایشی
 │   ├── panel-index.html      # ساختار HTML پنل مدیریت
-│   ├── panel-app.css         # توکن‌ها و استایل تم تیره یکپارچه (مشکی، نعنایی و بنفش)
-│   ├── panel-app.js          # منطق فرانت‌اند پنل (QR آفلاین، کاربران، پروتکل‌ها، تنظیمات)
+│   ├── panel-app.css         # توکن‌ها و استایل تم تیره/روشن (پیش‌فرض: Dark + Mint #3DF5A7)
+│   ├── panel-app.js          # منطق فرانت‌اند پنل (FA/EN، آپدیتر ۷ مرحله‌ای، QR آفلاین، کاربران)
 │   ├── app-enhancements.css  # فایل همراه نگهداری‌شده (قواعد اصلی در panel-app.css)
 │   └── app-enhancements.js   # پروفایل‌های آماده ضد DPI و همگام‌سازی نوار تغییرات ذخیره‌نشده
 ├── scripts/
-│   └── sync-assets.js        # همگام‌سازی خودکار assets/ به داخل index.js
+│   └── sync-assets.js        # همگام‌سازی خودکار assets/ (شامل logo.png) به داخل index.js
 ├── test/
-│   └── smoke.test.js         # تست‌های خودکار واحد و امنیت (Node built-in test runner)
+│   ├── smoke.test.js         # تست‌های واحد، نام‌گذاری و امنیت (Node built-in test runner)
+│   └── core-updates.test.js  # تست‌های آپدیتر، نوار پیشرفت واقعی، ۷ مرحله و rollback (۲۱ تست)
 ├── Dockerfile                # ایمیج سبک Alpine همراه با Volume /data
 ├── compose.yaml              # استقرار سریع با Docker Compose
 ├── railway.json              # پیکربندی استقرار در Railway
