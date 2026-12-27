@@ -858,6 +858,7 @@ window.__azTheme = (function () {
     get: () => Object.assign({}, cur),
     setMode: (m) => apply({ mode: m }, true),
     setAccent: (a) => apply({ accent: a }, true),
+    reset: () => { cur = Object.assign({}, DEFAULTS); apply(cur, true); },
     toggleMode
   };
 })();
@@ -983,6 +984,8 @@ window.__bkApplyBrand = function (b) {
   if (logout) logout.href = API_ROOT + '/logout';
   const bkBtn = document.getElementById('azsBackupBtn');
   if (bkBtn) bkBtn.href = API_ROOT + '/api/backup';
+  const bkBtnH = document.getElementById('azhBackupBtn');
+  if (bkBtnH) bkBtnH.href = API_ROOT + '/api/backup';
   const topLive = document.getElementById('azTopLive');
   if (topLive) topLive.addEventListener('click', () => { location.hash = '#/usage'; });
   document.getElementById('homeNewUserBtn')?.addEventListener('click', () => {
@@ -1648,7 +1651,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-page="usage"]').forEach((a) => {
       let d = a.querySelector('.bku-nav-dot');
       if (level === 'warn' || level === 'over') {
-        if (!d) { d = document.createElement('span'); d.className = 'bku-nav-dot'; (a.querySelector('span') || a).appendChild(d); }
+        if (!d) { d = document.createElement('span'); d.className = 'bku-nav-dot'; (a.querySelector('.az-nav-text') || a).appendChild(d); }
         d.classList.toggle('over', level === 'over');
       } else if (d) d.remove();
     });
@@ -3247,10 +3250,40 @@ window.BkJalaliPicker = function (opts) {
 // --- Command Palette (Ctrl/⌘ + K) ---
 (function () {
   var ICON = {
-    page: '<path d="M4 5.5h16M4 12h16M4 18.5h16"/>',
-    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6a2.5 2.5 0 0 0-2.5 2.5V12"/>',
-    refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5.5V11h-5.5"/>',
-    bolt: '<path d="M13 2 3 14h8l-1 8 10-12h-8z"/>'
+    page: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    userPlus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/>',
+    sliders: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+    chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    activity: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+    shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    palette: '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>',
+    refresh: '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>',
+    reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    download: '<path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/>',
+    bolt: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+    kbd: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.001M10 8h.001M14 8h.001M18 8h.001M8 12h.001M12 12h.001M16 12h.001M7 16h10"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>',
+    tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>',
+    layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    grid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+    sparkle: '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>'
+  };
+  var PAGE_ICON = {
+    home: ICON.home,
+    users: ICON.users,
+    protocols: ICON.sliders,
+    usage: ICON.chart,
+    'settings-brand': ICON.sparkle,
+    'settings-appearance': ICON.palette,
+    'settings-naming': ICON.tag,
+    'settings-layout': ICON.grid,
+    'settings-sections': ICON.layers,
+    'settings-health': ICON.activity,
+    'settings-security': ICON.shield
   };
   function buildItems() {
     var tr = function (fa, en) { return window.__azT ? window.__azT(fa, en) : fa; };
@@ -3261,9 +3294,10 @@ window.BkJalaliPicker = function (opts) {
     document.querySelectorAll('.az-side a[data-page]').forEach(function (el) {
       var label = (el.textContent || '').trim().replace(/\d+|[۰-۹]+/g, '').trim();
       var href = el.getAttribute('href');
-      if (href && label) items.push({ group: gPages, label: label, hint: tr('رفتن به ', 'Go to ') + label, icon: ICON.page, run: function () { location.hash = href; } });
+      var pg = el.getAttribute('data-page') || '';
+      if (href && label) items.push({ group: gPages, label: label, hint: tr('رفتن به ', 'Go to ') + label, icon: PAGE_ICON[pg] || ICON.page, run: function () { location.hash = href; } });
     });
-    items.push({ group: gActions, label: tr('کاربر جدید', 'New user'), hint: tr('ساخت اشتراک جدید', 'Create a new subscription'), icon: ICON.bolt, run: function () {
+    items.push({ group: gActions, label: tr('کاربر جدید', 'New user'), hint: tr('ساخت اشتراک جدید', 'Create a new subscription'), icon: ICON.userPlus, run: function () {
       location.hash = '#/users'; setTimeout(function () { document.getElementById('azuNewBtn')?.click(); }, 90);
     }});
     items.push({ group: gActions, label: tr('ری‌استارت موتورها', 'Restart engines'), hint: tr('بارگذاری مجدد sing-box و xray', 'Reload sing-box and Xray'), icon: ICON.refresh, run: async function () {
@@ -3273,21 +3307,24 @@ window.BkJalaliPicker = function (opts) {
     items.push({ group: gActions, label: tr('ری‌استارت پنل', 'Restart panel'), hint: tr('راه‌اندازی مجدد پنل و موتورها', 'Restart panel and proxy engines'), icon: ICON.refresh, run: function () {
       document.getElementById('azRestartPanelBtn')?.click();
     }});
+    items.push({ group: gActions, label: tr('بازگشت به تنظیمات اولیه', 'Factory reset'), hint: tr('بازنشانی پنل در بخش سلامت', 'Open panel reset inside Health & Logs'), icon: ICON.reset, run: function () {
+      location.hash = '#/settings/health'; setTimeout(function () { document.getElementById('azhResetCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 180);
+    }});
     items.push({ group: gActions, label: tr('تست سریع همه کانفیگ‌ها', 'Quick test all configs'), hint: tr('رفتن به تنظیمات سلامت و اجرای تست', 'Open Health & Logs and run probes'), icon: ICON.bolt, run: function () {
       location.hash = '#/settings/health'; setTimeout(function () { document.getElementById('azhRun')?.click(); }, 180);
     }});
-    items.push({ group: gActions, label: tr('بروزرسانی پنل و هسته‌ها', 'Panel & core updates'), hint: tr('باز کردن پنجره بررسی بروزرسانی', 'Open updates dialog'), icon: ICON.refresh, run: function () {
+    items.push({ group: gActions, label: tr('بروزرسانی پنل و هسته‌ها', 'Panel & core updates'), hint: tr('باز کردن پنجره بررسی بروزرسانی', 'Open updates dialog'), icon: ICON.download, run: function () {
       document.getElementById('azUpdatesBtn')?.click();
     }});
-    items.push({ group: gActions, label: tr('راهنمای کلیدهای میانبر', 'Keyboard shortcuts'), hint: tr('نمایش لیست میانبرهای صفحه‌کلید (?)', 'Show keyboard shortcuts (?)'), icon: ICON.page, run: function () {
+    items.push({ group: gActions, label: tr('راهنمای کلیدهای میانبر', 'Keyboard shortcuts'), hint: tr('نمایش لیست میانبرهای صفحه‌کلید (?)', 'Show keyboard shortcuts (?)'), icon: ICON.kbd, run: function () {
       window.__azOpenShortcuts?.();
     }});
-    items.push({ group: gTheme, label: tr('رنگ سبز نعنایی', 'Mint green accent'), hint: tr('رنگ تاکیدی پیش‌فرض AZ Panel', 'Default AZ Panel accent'), icon: ICON.bolt, run: function () { window.__azTheme?.setAccent('default'); }});
-    items.push({ group: gTheme, label: tr('رنگ آبی فولادی', 'Steel blue accent'), hint: tr('رنگ تاکیدی کلاسیک PasarGuard', 'Classic PasarGuard accent'), icon: ICON.bolt, run: function () { window.__azTheme?.setAccent('steel'); }});
-    items.push({ group: gTheme, label: tr('تم روشن', 'Light mode'), hint: tr('تغییر حالت پنل به روشن', 'Switch panel to light mode'), icon: ICON.bolt, run: function () { window.__azTheme?.setMode('light'); }});
-    items.push({ group: gTheme, label: tr('تم تیره', 'Dark mode'), hint: tr('تغییر حالت پنل به تیره', 'Switch panel to dark mode'), icon: ICON.bolt, run: function () { window.__azTheme?.setMode('dark'); }});
-    items.push({ group: gTheme, label: tr('همگام با سیستم', 'System theme'), hint: tr('انتخاب خودکار حالت بر اساس سیستم‌عامل', 'Follow operating system theme'), icon: ICON.bolt, run: function () { window.__azTheme?.setMode('system'); }});
-    items.push({ group: gTheme, label: tr('تنظیمات ظاهر و تم', 'Appearance settings'), hint: tr('پالت رنگ، رنگ تاکیدی، سبک و انحنای گوشه‌ها', 'Palette, accent, style & radius'), icon: ICON.page, run: function () { location.hash = '#/settings/appearance'; }});
+    items.push({ group: gTheme, label: tr('رنگ سبز نعنایی', 'Mint green accent'), hint: tr('رنگ تاکیدی پیش‌فرض AZ Panel', 'Default AZ Panel accent'), icon: ICON.sparkle, run: function () { window.__azTheme?.setAccent('default'); }});
+    items.push({ group: gTheme, label: tr('رنگ آبی فولادی', 'Steel blue accent'), hint: tr('رنگ تاکیدی کلاسیک PasarGuard', 'Classic PasarGuard accent'), icon: ICON.palette, run: function () { window.__azTheme?.setAccent('steel'); }});
+    items.push({ group: gTheme, label: tr('تم روشن', 'Light mode'), hint: tr('تغییر حالت پنل به روشن', 'Switch panel to light mode'), icon: ICON.sun, run: function () { window.__azTheme?.setMode('light'); }});
+    items.push({ group: gTheme, label: tr('تم تیره', 'Dark mode'), hint: tr('تغییر حالت پنل به تیره', 'Switch panel to dark mode'), icon: ICON.moon, run: function () { window.__azTheme?.setMode('dark'); }});
+    items.push({ group: gTheme, label: tr('همگام با سیستم', 'System theme'), hint: tr('انتخاب خودکار حالت بر اساس سیستم‌عامل', 'Follow operating system theme'), icon: ICON.monitor, run: function () { window.__azTheme?.setMode('system'); }});
+    items.push({ group: gTheme, label: tr('تنظیمات ظاهر و تم', 'Appearance settings'), hint: tr('پالت رنگ، رنگ تاکیدی، سبک و انحنای گوشه‌ها', 'Palette, accent, style & radius'), icon: ICON.palette, run: function () { location.hash = '#/settings/appearance'; }});
     return items;
   }
   var backdrop = document.getElementById('azCmdBackdrop'), input = document.getElementById('azCmdInput'), list = document.getElementById('azCmdList');
@@ -3518,22 +3555,39 @@ window.BkJalaliPicker = function (opts) {
     pgSetRing('pgRingNodes', score);
     azSetText('pgEngScore', faNum(score) + ' / ' + faNum(100));
   }
-  function fact(label, value, tone, ltr) {
+  function hIco(d, cls) {
+    return '<svg class="' + (cls || 'azh-fact-ico') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  }
+  var HICO = {
+    cpu: '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>',
+    zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+    nodes: '<rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>',
+    shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+    globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    plug: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+    mem: '<path d="M6 19v-3M10 19v-3M14 19v-3M18 19v-3M8 11V9M16 11V9M12 11V9"/><path d="M2 15h20"/><path d="M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1.1a2 2 0 0 0 0 3.837V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.1a2 2 0 0 0 0-3.837Z"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    warn: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+    err: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>'
+  };
+  function fact(label, value, tone, ltr, icon) {
     return '<div class="azh-fact"' + (tone ? ' data-tone="' + tone + '"' : '') + '>' +
-      '<span class="azh-fact-k">' + escapeHtml(label) + '</span>' +
+      '<span class="azh-fact-k">' + (icon ? hIco(icon) : '') + '<span>' + escapeHtml(label) + '</span></span>' +
       '<b class="azh-fact-v"' + (ltr ? ' dir="ltr"' : '') + '>' + escapeHtml(value) + '</b></div>';
   }
   function renderFacts(d) {
     var box = $('azhFacts'); if (!box || !d) return;
     var c = d.checks || {}, eng = c.engines || {}, q = d.quality || {}, cert = c.cert;
     var html = '';
-    html += fact('موتور sing-box', eng.singbox ? ('v' + (eng.singboxVersion || '?')) : 'اجرا نشده', eng.singbox ? 'ok' : 'bad', true);
-    html += fact('موتور Xray', eng.xray ? ('v' + (eng.xrayVersion || '?')) : 'غیرفعال', eng.xray ? 'ok' : 'idle', true);
-    html += fact('کانفیگ‌های خروجی', faNum(q.total || 0) + ' کل (' + faNum(q.reality || 0) + ' Reality)', 'ok');
-    html += fact('نقاط Reality', faNum((d.reality || []).length), 'ok');
-    html += fact('DNS سرور', c.dns && c.dns.system && c.dns.system.ok ? (c.dns.system.ms + ' ms') : 'خطا', c.dns && c.dns.system && c.dns.system.ok ? 'ok' : 'bad', true);
-    if (cert) html += fact('گواهی TLS', faNum(cert.daysLeft) + ' روز', cert.daysLeft <= 7 ? 'warn' : 'ok');
-    html += fact('پورت عمومی', String(c.publicPort || '—'), 'idle', true);
+    html += fact('موتور sing-box', eng.singbox ? ('v' + (eng.singboxVersion || '?')) : 'اجرا نشده', eng.singbox ? 'ok' : 'bad', true, HICO.cpu);
+    html += fact('موتور Xray', eng.xray ? ('v' + (eng.xrayVersion || '?')) : 'غیرفعال', eng.xray ? 'ok' : 'idle', true, HICO.zap);
+    html += fact('کانفیگ‌های خروجی', faNum(q.total || 0) + ' کل (' + faNum(q.reality || 0) + ' Reality)', 'ok', false, HICO.nodes);
+    html += fact('نقاط Reality', faNum((d.reality || []).length), 'ok', false, HICO.shield);
+    html += fact('DNS سرور', c.dns && c.dns.system && c.dns.system.ok ? (c.dns.system.ms + ' ms') : 'خطا', c.dns && c.dns.system && c.dns.system.ok ? 'ok' : 'bad', true, HICO.globe);
+    if (cert) html += fact('گواهی TLS', faNum(cert.daysLeft) + ' روز', cert.daysLeft <= 7 ? 'warn' : 'ok', false, HICO.lock);
+    html += fact('پورت عمومی', String(c.publicPort || '—'), 'idle', true, HICO.plug);
     box.innerHTML = html;
   }
   function renderSystem(sys) {
@@ -3545,16 +3599,16 @@ window.BkJalaliPicker = function (opts) {
     var loadStr = loads.length ? (' · Load: ' + Number(loads[0] || 0).toFixed(2)) : '';
     box.innerHTML =
       '<div class="az-sys-card">' +
-        '<div class="az-sys-top"><span>مصرف رم سرور</span><b>' + faNum(pct) + '٪</b></div>' +
+        '<div class="az-sys-top"><span class="az-sys-top-k">' + hIco(HICO.mem, 'az-sys-ico') + '<span>مصرف رم سرور</span></span><b>' + faNum(pct) + '٪</b></div>' +
         '<div class="az-sys-bar ' + memTone + '"><i style="width:' + pct + '%"></i></div>' +
         '<small>' + bkFmtBytes(sys.mem ? sys.mem.used : 0) + ' از ' + bkFmtBytes(sys.mem ? sys.mem.total : 0) + '</small>' +
       '</div>' +
       '<div class="az-sys-card">' +
-        '<div class="az-sys-top"><span>پردازنده و حافظه پنل</span><bdi dir="ltr"><b>' + (sys.cpuCount || 1) + ' vCPU</b></bdi></div>' +
+        '<div class="az-sys-top"><span class="az-sys-top-k">' + hIco(HICO.cpu, 'az-sys-ico') + '<span>پردازنده و حافظه پنل</span></span><bdi dir="ltr"><b>' + (sys.cpuCount || 1) + ' vCPU</b></bdi></div>' +
         '<small dir="ltr">Heap: ' + azFmtRate(sys.proc ? sys.proc.heapUsed : 0) + ' · RSS: ' + azFmtRate(sys.proc ? sys.proc.rss : 0) + loadStr + '</small>' +
       '</div>' +
       '<div class="az-sys-card">' +
-        '<div class="az-sys-top"><span>محیط اجرا</span><bdi dir="ltr"><b>' + escapeHtml(sys.nodeVersion || '') + '</b></bdi></div>' +
+        '<div class="az-sys-top"><span class="az-sys-top-k">' + hIco(HICO.clock, 'az-sys-ico') + '<span>محیط اجرا</span></span><bdi dir="ltr"><b>' + escapeHtml(sys.nodeVersion || '') + '</b></bdi></div>' +
         '<small><bdi dir="ltr">' + escapeHtml((sys.platform || '') + ' / ' + (sys.arch || '')) + '</bdi> · ' + (window.__azT ? window.__azT('آپ‌تایم: ', 'Uptime: ') : 'آپ‌تایم: ') + bkFmtUptime(sys.uptimeSec) + '</small>' +
       '</div>';
   }
@@ -3564,8 +3618,8 @@ window.BkJalaliPicker = function (opts) {
     if (!list.length && !advice.length) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
     var html = '';
-    if (list.length) html += '<div class="azh-warn-head">' + faNum(list.length) + ' مورد نیازمند توجه</div><ul>' + list.map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; }).join('') + '</ul>';
-    if (advice.length) html += '<div class="azh-advice-head">پیشنهاد بهینه‌سازی</div><ul>' + advice.map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; }).join('') + '</ul>';
+    if (list.length) html += '<div class="azh-warn-head">' + hIco(HICO.warn, 'azh-inline-ico') + '<span>' + faNum(list.length) + ' مورد نیازمند توجه</span></div><ul>' + list.map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; }).join('') + '</ul>';
+    if (advice.length) html += '<div class="azh-advice-head">' + hIco(HICO.bulb, 'azh-inline-ico') + '<span>پیشنهاد بهینه‌سازی</span></div><ul>' + advice.map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; }).join('') + '</ul>';
     box.innerHTML = html;
   }
   function isBenignLogLine(text) {
@@ -3583,7 +3637,7 @@ window.BkJalaliPicker = function (opts) {
     items = items.filter(function (it) { return !isBenignLogLine(it.text); });
     if (!items.length) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
-    box.innerHTML = '<div class="azh-errors-head"><b>آخرین خطاهای موتورها</b><small style="color:var(--text-muted)">خطوط عادی ری‌لود فیلتر شده‌اند</small></div>' +
+    box.innerHTML = '<div class="azh-errors-head"><b class="azh-errors-head-title">' + hIco(HICO.err, 'azh-inline-ico') + '<span>آخرین خطاهای موتورها</span></b><small style="color:var(--text-muted)">خطوط عادی ری‌لود فیلتر شده‌اند</small></div>' +
       items.slice(-5).map(function (it) {
         return '<div class="azh-err-line"><span class="azh-err-eng" data-eng="' + escapeHtml(it.eng) + '">' + escapeHtml(it.eng) + '</span><code dir="ltr">' + escapeHtml(String(it.text).slice(0, 260)) + '</code></div>';
       }).join('');
@@ -3749,8 +3803,181 @@ window.BkJalaliPicker = function (opts) {
     loadLogs();
   });
   $('azLogRefresh')?.addEventListener('click', loadLogs);
+
+  // --- Panel Reset & Factory Defaults (inside Health & Logs) ---
+  (function initHealthReset() {
+    var tr = function (fa, en) { return window.__azT ? window.__azT(fa, en) : fa; };
+    var resetBtn = $('azhResetSettingsBtn');
+    var frBtn = $('azhFactoryResetBtn');
+    var modal = $('factoryResetModal');
+    var closeBtn = $('frCloseBtn');
+    var cancelBtn = $('frCancelBtn');
+    var submitBtn = $('frSubmitBtn');
+    var confirmInp = $('frConfirmInput');
+    var busy = false;
+
+    function resetThemeLocal() {
+      try { localStorage.removeItem('az.pg.theme.v41'); localStorage.removeItem('bk.density'); } catch (_) {}
+      if (window.__azTheme && typeof window.__azTheme.reset === 'function') {
+        try { window.__azTheme.reset(); } catch (_) {}
+      }
+    }
+
+    async function waitAfterRestart(prevUptime) {
+      var sawDown = false;
+      var started = Date.now();
+      await new Promise(function (r) { setTimeout(r, 1400); });
+      while (Date.now() - started < 35000) {
+        try {
+          var s = await bkFetchJson(API_ROOT + '/api/system');
+          var curUp = s && s.system && typeof s.system.uptimeSec === 'number' ? s.system.uptimeSec : null;
+          if (sawDown || (prevUptime != null && curUp != null && curUp < prevUptime)) {
+            showToast(tr('پنل با موفقیت بازنشانی و ری‌استارت شد', 'Panel reset and restarted successfully'), 'ok');
+            setTimeout(function () { location.reload(); }, 600);
+            return;
+          }
+        } catch (_) {
+          sawDown = true;
+        }
+        await new Promise(function (r) { setTimeout(r, 1000); });
+      }
+      showToast(tr('پاسخ مجدد دریافت نشد؛ در صورت اجرای دستی پنل، آن را دوباره راه‌اندازی کنید.', 'Panel has not come back yet; if running manually, start it again.'), 'warn');
+    }
+
+    async function reloadAllViews(data) {
+      if (data && data.settings && data.settings.branding && window.__bkApplyBrand) {
+        try { window.__bkApplyBrand(data.settings.branding); } catch (_) {}
+      }
+      if (window.__bkReloadProtocols) { try { window.__bkReloadProtocols(); } catch (_) {} }
+      if (window.__bkReloadUsers) { try { window.__bkReloadUsers(); } catch (_) {} }
+      if (window.__bkReloadUsage) { try { window.__bkReloadUsage(); } catch (_) {} }
+      if (window.__bkReloadGate) { try { window.__bkReloadGate(); } catch (_) {} }
+      await load();
+      await loadLogs();
+    }
+
+    resetBtn?.addEventListener('click', async function () {
+      if (busy) return;
+      var ok = await azConfirm({
+        title: 'بازنشانی تنظیمات پنل',
+        message: 'تمام تنظیمات برند، ظاهر، پروتکل‌ها و دامنه یا آی‌پی ذخیره‌شده به حالت پیش‌فرض بازمی‌گردند. کاربران و رمز عبور حفظ می‌شوند. ادامه می‌دهید؟',
+        okText: 'بازنشانی تنظیمات',
+        danger: true
+      });
+      if (!ok) return;
+      busy = true;
+      resetBtn.disabled = true;
+      try {
+        var d = await bkFetchJson(API_ROOT + '/api/panel/factory-reset', {
+          method: 'POST',
+          body: {
+            confirm: 'RESET',
+            resetSettings: true,
+            clearSavedHost: true,
+            resetTraffic: false,
+            resetLogs: false,
+            resetUsers: false,
+            regenerateKeys: false,
+            resetPassword: false,
+            restartPanel: false
+          }
+        });
+        resetThemeLocal();
+        showToast(tr('تنظیمات پنل به حالت پیش‌فرض بازنشانی شد', 'Panel settings reset to defaults'), 'ok');
+        await reloadAllViews(d);
+      } catch (err) {
+        showToast(err.message || tr('بازنشانی پنل ناموفق بود', 'Panel reset failed'), 'bad');
+      }
+      busy = false;
+      resetBtn.disabled = false;
+    });
+
+    function syncConfirm() {
+      if (!submitBtn || !confirmInp) return;
+      var ok = String(confirmInp.value || '').trim().toUpperCase() === 'RESET';
+      submitBtn.disabled = !ok || busy;
+    }
+    function openFr() {
+      if (!modal) return;
+      if (confirmInp) confirmInp.value = '';
+      if ($('frOptSettings')) $('frOptSettings').checked = true;
+      if ($('frOptHost')) $('frOptHost').checked = true;
+      if ($('frOptTraffic')) $('frOptTraffic').checked = true;
+      if ($('frOptLogs')) $('frOptLogs').checked = true;
+      if ($('frOptUsers')) $('frOptUsers').checked = false;
+      if ($('frOptKeys')) $('frOptKeys').checked = false;
+      if ($('frOptPassword')) $('frOptPassword').checked = false;
+      if ($('frOptRestart')) $('frOptRestart').checked = false;
+      syncConfirm();
+      modal.classList.add('open');
+      setTimeout(function () { if (confirmInp) confirmInp.focus(); }, 60);
+    }
+    function closeFr() {
+      if (modal) modal.classList.remove('open');
+    }
+
+    frBtn?.addEventListener('click', openFr);
+    closeBtn?.addEventListener('click', closeFr);
+    cancelBtn?.addEventListener('click', closeFr);
+    confirmInp?.addEventListener('input', syncConfirm);
+    modal?.addEventListener('click', function (e) { if (e.target === modal) closeFr(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && modal && modal.classList.contains('open')) closeFr(); });
+
+    submitBtn?.addEventListener('click', async function () {
+      if (busy) return;
+      var code = String(confirmInp ? confirmInp.value : '').trim().toUpperCase();
+      if (code !== 'RESET') return;
+      var payload = {
+        confirm: 'RESET',
+        resetSettings: !!($('frOptSettings') && $('frOptSettings').checked),
+        clearSavedHost: !!($('frOptHost') && $('frOptHost').checked),
+        resetTraffic: !!($('frOptTraffic') && $('frOptTraffic').checked),
+        resetLogs: !!($('frOptLogs') && $('frOptLogs').checked),
+        resetUsers: !!($('frOptUsers') && $('frOptUsers').checked),
+        regenerateKeys: !!($('frOptKeys') && $('frOptKeys').checked),
+        resetPassword: !!($('frOptPassword') && $('frOptPassword').checked),
+        restartPanel: !!($('frOptRestart') && $('frOptRestart').checked)
+      };
+      busy = true;
+      syncConfirm();
+      var prevUptime = null;
+      if (payload.restartPanel) {
+        try {
+          var sys = await bkFetchJson(API_ROOT + '/api/system');
+          if (sys && sys.system && typeof sys.system.uptimeSec === 'number') prevUptime = sys.system.uptimeSec;
+        } catch (_) {}
+      }
+      try {
+        var d = await bkFetchJson(API_ROOT + '/api/panel/factory-reset', { method: 'POST', body: payload });
+        closeFr();
+        if (payload.resetSettings) resetThemeLocal();
+        if (d && d.reset && d.reset.passwordEnvManaged) {
+          showToast(tr('متغیر محیطی PANEL_PASSWORD فعال است؛ برای تغییر رمز آن را از تنظیمات سرور حذف کنید.', 'PANEL_PASSWORD env var is active; remove it from server settings to clear the password.'), 'warn');
+        }
+        if (d && d.redirectToLogin) {
+          showToast(tr('بازگشت به تنظیمات اولیه انجام شد؛ در حال انتقال به صفحه ساخت رمز…', 'Factory reset complete; redirecting to password setup…'), 'ok');
+          setTimeout(function () { location.href = d.loginUrl || (API_ROOT + '/login'); }, 800);
+          return;
+        }
+        if (d && d.reset && d.reset.restarting) {
+          showToast(tr('بازنشانی انجام شد؛ در حال ری‌استارت پنل…', 'Reset complete; restarting panel…'), 'info');
+          await waitAfterRestart(prevUptime);
+          busy = false;
+          syncConfirm();
+          return;
+        }
+        showToast(tr('بازگشت به تنظیمات اولیه با موفقیت انجام شد', 'Factory reset completed successfully'), 'ok');
+        await reloadAllViews(d);
+      } catch (err) {
+        showToast(err.message || tr('بازنشانی پنل ناموفق بود', 'Panel reset failed'), 'bad');
+      }
+      busy = false;
+      syncConfirm();
+    });
+  })();
+
   window.addEventListener('hashchange', function () { if (/settings\/health|health|quality|status|logs/.test(window.location.hash)) { load(); loadLogs(); } });
-  window.addEventListener('az-lang-change', function () { if (state.data) { renderFacts(state.data); renderWarnings(state.data); renderRows(state.results); } renderFoot(); paintLogs(); if (state.lastSys) renderSystem(state.lastSys); loadSystem(); });
+  window.addEventListener('az-lang-change', function () { if (state.data) { renderFacts(state.data); renderWarnings(state.data); renderEngineErrors(state.data); renderRows(state.results); } renderFoot(); paintLogs(); if (state.lastSys) renderSystem(state.lastSys); loadSystem(); });
   window.__bkLoadHealth = function () { load(); loadLogs(); };
   (function schedule() {
     setTimeout(async function () {
@@ -4985,7 +5212,47 @@ window.__azI18n = (function () {
     "در حال پشتیبان‌گیری از نسخه فعلی…": "Backing up current version…",
     "در حال تست اجرای فایل جدید…": "Testing new binary execution…",
     "در حال اعتبارسنجی کانفیگ فعلی با هسته جدید…": "Validating current config against new core…",
-    "در حال راه‌اندازی مجدد پنل…": "Restarting panel…"
+    "در حال راه‌اندازی مجدد پنل…": "Restarting panel…",
+    "بازنشانی پنل و بازگشت به تنظیمات اولیه": "Panel reset & factory defaults",
+    "بازگرداندن تنظیمات برند، پروتکل‌ها، ظاهر، دامنه ذخیره‌شده یا بازگشت کامل به حالت اولیه. پیشنهاد می‌شود پیش از بازنشانی نسخه پشتیبان دریافت کنید.": "Restore branding, protocols, appearance, and saved host to defaults, or perform a full factory reset. Download a backup first.",
+    "بازنشانی تنظیمات پنل": "Reset panel settings",
+    "برند، ظاهر، پروتکل‌ها و دامنه/آی‌پی ذخیره‌شده به حالت پیش‌فرض برمی‌گردند؛ کاربران و رمز عبور حفظ می‌شوند.": "Branding, appearance, protocols, and saved domain/IP revert to defaults; users and password stay intact.",
+    "بازگشت کامل به تنظیمات اولیه": "Full factory reset",
+    "امکان انتخاب بازنشانی ترافیک، لاگ‌ها، حذف کاربران غیرادمین، بازتولید کلید Reality و ریست رمز عبور پنل با تأیید دستی.": "Choose to wipe traffic, logs, non-owner users, Reality keys, or the panel password with explicit confirmation.",
+    "دانلود بکاپ": "Download backup",
+    "بازگشت به کارخانه": "Factory reset",
+    "بازگشت به تنظیمات اولیه": "Factory reset",
+    "مواردی را که می‌خواهید بازنشانی شوند انتخاب کنید. این عملیات غیرقابل بازگشت است.": "Select what you want to reset. This action cannot be undone.",
+    "تنظیمات برند، ظاهر و پروتکل‌ها": "Branding, appearance & protocol settings",
+    "بازگرداندن تمام تنظیمات پنل، تم و پروتکل‌ها به پیش‌فرض.": "Restore all panel settings, theme, and protocols to defaults.",
+    "پاک کردن دامنه و آی‌پی ذخیره‌شده": "Clear saved domain & IP",
+    "ساخت دوباره کانفیگ‌ها و ساب‌ها با آدرس فعلی ورود به پنل.": "Rebuild configs and subscriptions from the address currently used to open the panel.",
+    "صفر کردن ترافیک و نمودار ۲۴ ساعت": "Reset traffic counters & 24h chart",
+    "پاک کردن شمارنده مصرف روزانه، ماهانه و کل.": "Clear daily, monthly, and all-time traffic counters.",
+    "پاک کردن لاگ‌های موتورها": "Clear engine logs",
+    "خالی کردن فایل‌های sing-box.log و xray.log.": "Truncate sing-box.log and xray.log files.",
+    "حذف همه کاربران غیرادمین و صفر کردن مصرف مالک": "Delete all non-owner users & reset owner usage",
+    "تمام اشتراک‌های دیگر قطع و حذف می‌شوند؛ فقط حساب مالک باقی می‌ماند.": "All other subscriptions are disconnected and removed; only the owner remains.",
+    "بازتولید کلیدهای Reality و Short IDs": "Regenerate Reality keys & Short IDs",
+    "لینک‌های Reality قبلی تا زمان دریافت مجدد ساب از کار می‌افتند.": "Existing Reality links stop working until clients refresh their subscription.",
+    "حذف رمز عبور فعلی پنل": "Clear current panel password",
+    "خروج از حساب و هدایت به صفحه تعریف رمز جدید (در صورت نبود متغیر محیطی PANEL_PASSWORD).": "Sign out and return to initial password setup (when PANEL_PASSWORD env var is not set).",
+    "ری‌استارت خودکار پنل پس از بازنشانی": "Restart panel automatically after reset",
+    "در صورت اجرای دستی بدون مدیر سرویس، این گزینه را خاموش بگذارید.": "Leave this off if running manually without a process manager.",
+    "برای تأیید نهایی، عبارت": "To confirm, type",
+    "را تایپ کنید": "below",
+    "اجرای بازنشانی": "Run reset",
+    "تمام تنظیمات برند، ظاهر، پروتکل‌ها و دامنه یا آی‌پی ذخیره‌شده به حالت پیش‌فرض بازمی‌گردند. کاربران و رمز عبور حفظ می‌شوند. ادامه می‌دهید؟": "All branding, appearance, protocol settings, and the saved domain/IP will reset to defaults. Users and password are kept. Continue?",
+    "تنظیمات پنل به حالت پیش‌فرض بازنشانی شد": "Panel settings reset to defaults",
+    "بازنشانی پنل ناموفق بود": "Panel reset failed",
+    "بازگشت به تنظیمات اولیه با موفقیت انجام شد": "Factory reset completed successfully",
+    "بازنشانی انجام شد؛ در حال ری‌استارت پنل…": "Reset complete; restarting panel…",
+    "پنل با موفقیت بازنشانی و ری‌استارت شد": "Panel reset and restarted successfully",
+    "متغیر محیطی PANEL_PASSWORD فعال است؛ برای تغییر رمز آن را از تنظیمات سرور حذف کنید.": "PANEL_PASSWORD env var is active; remove it from server settings to clear the password.",
+    "بازگشت به تنظیمات اولیه انجام شد؛ در حال انتقال به صفحه ساخت رمز…": "Factory reset complete; redirecting to password setup…",
+    "یک به‌روزرسانی در حال اجراست؛ پس از اتمام دوباره تلاش کنید.": "An update is currently running; please retry once it finishes.",
+    "برای تأیید بازنشانی، عبارت RESET را وارد کنید.": "Type RESET to confirm factory reset.",
+    "بازنشانی پنل انجام نشد.": "Panel reset failed."
   };
 
   var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';

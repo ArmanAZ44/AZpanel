@@ -12,6 +12,13 @@ All notable changes to **AZ Panel** are documented in this file.
 - **Fixed untranslated durations & Health/Logs strings** — added `translateDuration()` in `window.__azI18n` so `Uptime` (`1 ساعت`, `2 روز و 3 س`, `15 دقیقه`, `42 ثانیه`) translates everywhere immediately; changed `#azhRefresh` from `بروزرسانی` (collided with `Updates`) to `تازه‌سازی` (`Refresh`); localized `renderFoot()` timestamps (`en-US` vs `fa-IR`), `renderSystem()` live re-rendering, backend health warnings/advisories, `lockedProtocols` reasons, and Updates modal backend status/error messages.
 - **Full EN parity across drawers, Command Palette, theme labels, and dynamic attributes** — localized User Details Drawer expiry & welcome copy message, Command Palette items and search hints, `bkFlashCopied`, theme customizer live labels (`pgThemeCurrentLbl` / `pgPreviewMeta`), Subscriber Portal format QR modal titles, removed the duplicate `DICT` key, added missing dictionary entries, and enabled `MutationObserver` attribute translation for `placeholder`, `title`, and `aria-label` (guarded with `takeRecords()` to prevent recursion).
 
+### Added — Health Panel Reset & Factory Defaults
+- **Reset & Factory Defaults inside Health & Logs (`#/settings/health`)** — added the `#azhResetCard` danger-zone card with a backup shortcut, one-click settings reset (branding, appearance, protocols, and saved host while keeping users and password), and a full `#factoryResetModal` offering selective toggles for traffic counters, engine logs, non-owner users (`BkUsers.factoryReset()`), Reality key regeneration, clearing the panel password (with `PANEL_PASSWORD` env awareness), and optional auto-restart — backed by the new auth/CSRF/updater-mutex protected `POST /api/panel/factory-reset` endpoint requiring explicit `RESET` confirmation.
+
+### Design — Icon System Upgrade
+- **Cohesive Lucide-style icons across the entire panel** — upgraded primary sidebar, top bar (`sun`/`moon`, restart, updates, search, burger), Home hero actions, stat cards, engine strip, Quick Access cards (replacing raw arrows with RTL/LTR-mirroring chevrons), Health & Logs section badges/buttons/facts/system cards/warnings, Security/Protocols/Users action buttons, and Command Palette (replacing generic icons with distinct per-page/per-action icons).
+- **Added Settings submenu icons & fixed Traffic warning dot** — added crisp `15px` icons to all 7 Settings submenu links and fixed `.bku-nav-dot` being appended inside the sidebar icon container instead of next to `.az-nav-text`.
+
 ## [4.0.5] — 2026-12-27
 
 ### Removed — Cloudflare Argo Tunnel

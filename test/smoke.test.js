@@ -826,8 +826,10 @@ test('Configs and subscription links follow accessed public IP/domain instead of
 test('i18n engine has no duplicate DICT keys and uses distinct Refresh label for #azhRefresh', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'assets', 'panel-index.html'), 'utf8');
   const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'panel-app.js'), 'utf8');
-  assert.ok(html.includes('id="azhRefresh">تازه‌سازی</button>'));
-  assert.equal(html.includes('id="azhRefresh">بروزرسانی</button>'), false);
+  const refreshBtn = /<button[^>]*id="azhRefresh"[^>]*>([\s\S]*?)<\/button>/.exec(html);
+  assert.ok(refreshBtn, '#azhRefresh button must exist');
+  assert.ok(refreshBtn[1].includes('تازه‌سازی'), '#azhRefresh must use Refresh label');
+  assert.equal(refreshBtn[1].includes('بروزرسانی'), false, '#azhRefresh must not reuse Updates label');
   const dm = /var DICT = \{([\s\S]*?)\n  \};/.exec(js);
   assert.ok(dm, 'DICT block must exist');
   const seen = new Set();
@@ -839,4 +841,168 @@ test('i18n engine has no duplicate DICT keys and uses distinct Refresh label for
   assert.deepEqual(dups, [], `Duplicate DICT keys found: ${dups.join(', ')}`);
   assert.ok(seen.has('تازه‌سازی'));
   assert.ok(js.includes('function translateDuration('));
+});
+
+test('Health factory reset endpoint enforces auth/CSRF/RESET confirm, resets selected data cleanly, and upgraded icon markup is present', async () => {
+  const dir = tmpDataDir('az-freset-');
+  const prevPw = process.env.PANEL_PASSWORD;
+  process.env.PANEL_PASSWORD = 'UnitTestPassword123!';
+  let server = null;
+  try {
+    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+    cfg.publicPort = 8080;
+    cfg.panelPath = 'az';
+    cfg.domain = '';
+    cfg.forceHost = '';
+    cfg.paths = {
+      dataDir: dir,
+      stateFile: path.join(dir, 'state.json'),
+      certDir: path.join(dir, 'cert'),
+      certPath: path.join(dir, 'cert', 'cert.pem'),
+      keyPath: path.join(dir, 'cert', 'key.pem'),
+      singboxLog: path.join(dir, 'sing-box.log'),
+      xrayLog: path.join(dir, 'xray.log')
+    };
+
+    fs.writeFileSync(cfg.paths.singboxLog, 'sample sing-box log\n', 'utf8');
+    fs.writeFileSync(cfg.paths.xrayLog, 'sample xray log\n', 'utf8');
+
+    az.BkTraffic.init(dir);
+    az.BkTraffic.add('REALITY', 1024, 2048);
+    az.BkSettings.init(dir, cfg);
+    az.BkSettings.updateBranding({ brandName: 'CustomBrand' });
+    az.BkUsers.init(dir);
+    const ownerUuid = '11111111-2222-4333-8444-555555555555';
+    const owner = az.BkUsers.ensureOwner(ownerUuid);
+    const extraUser = az.BkUsers.create({ name: 'TempUser', quotaGb: 20 });
+    az.BkUsers.addUsage(owner.uid, 500, 1500);
+    assert.equal(az.BkUsers.list().length, 2);
+
+    const stateManager = {
+      paths: cfg.paths,
+      state: {
+        uuid: ownerUuid,
+        realityPublicKey: 'oldPubKey1234567890123456789012345678901234',
+        realityPrivateKey: 'oldPrivKey123456789012345678901234567890123',
+        realityShortIds: ['11111111'],
+        realityShortId: '11111111',
+        publicHost: 'expired.example.com',
+        publicIp: '198.51.100.1'
+      },
+      save() {},
+      setRealityKeys(priv, pub) { this.state.realityPrivateKey = priv; this.state.realityPublicKey = pub; },
+      setLinks() {}
+    };
+
+    let reloaded = 0;
+    const panel = az.createHttpPanel(
+      cfg,
+      stateManager,
+      () => ({ singbox: true, xray: true }),
+      () => '',
+      () => { reloaded++; },
+      { onProtocolsChanged: async () => { reloaded++; return { reloaded: true }; } }
+    );
+    server = panel.server;
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = server.address().port;
+
+    // Auth & CSRF guards
+    assert.equal((await httpRequest(port, 'POST', '/az/api/panel/factory-reset', {
+      headers: { 'X-BK-Req': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: 'RESET' })
+    })).status, 401);
+
+    const login = await httpRequest(port, 'POST', '/az/login', {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Host: '203.0.113.55:8080' },
+      body: 'password=' + encodeURIComponent('UnitTestPassword123!')
+    });
+    const cookie = (login.headers['set-cookie'] || [])[0].split(';')[0];
+
+    assert.equal((await httpRequest(port, 'POST', '/az/api/panel/factory-reset', {
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: 'RESET' })
+    })).status, 403);
+
+    // Explicit RESET confirmation required
+    assert.equal((await httpRequest(port, 'POST', '/az/api/panel/factory-reset', {
+      headers: { Cookie: cookie, 'X-BK-Req': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: 'NOPE' })
+    })).status, 400);
+
+    // Full factory reset with PANEL_PASSWORD env active reports passwordEnvManaged instead of pretending password cleared
+    const frRes = await httpRequest(port, 'POST', '/az/api/panel/factory-reset', {
+      headers: { Cookie: cookie, 'X-BK-Req': '1', 'Content-Type': 'application/json', Host: '203.0.113.55:8080' },
+      body: JSON.stringify({
+        confirm: 'RESET',
+        resetSettings: true,
+        clearSavedHost: true,
+        resetTraffic: true,
+        resetLogs: true,
+        resetUsers: true,
+        regenerateKeys: true,
+        resetPassword: true,
+        restartPanel: false
+      })
+    });
+    assert.equal(frRes.status, 200);
+    const fr = JSON.parse(frRes.body);
+    assert.equal(fr.ok, true);
+    assert.equal(fr.reset.settings, true);
+    assert.equal(fr.reset.host, true);
+    assert.equal(fr.reset.traffic, true);
+    assert.equal(fr.reset.logs, true);
+    assert.equal(fr.reset.users, true);
+    assert.equal(fr.reset.removedUsers, 1);
+    assert.equal(fr.reset.realityKeys, true);
+    assert.equal(fr.reset.password, false);
+    assert.equal(fr.reset.passwordEnvManaged, true);
+    assert.equal(fr.redirectToLogin, false);
+
+    assert.equal(az.BkSettings.getBranding().brandName, az.BkSettings.defaults(cfg).branding.brandName);
+    assert.equal(az.BkTraffic.snapshot().allTime.total, 0);
+    assert.equal(fs.readFileSync(cfg.paths.singboxLog, 'utf8'), '');
+    assert.equal(fs.readFileSync(cfg.paths.xrayLog, 'utf8'), '');
+    assert.equal(az.BkUsers.list().length, 1);
+    assert.equal(az.BkUsers.list()[0].uuid, ownerUuid);
+    assert.equal(az.BkUsers.list()[0].usedUp, 0);
+    assert.equal(az.BkUsers.get(extraUser.id), null);
+    assert.notEqual(stateManager.state.realityPublicKey, 'oldPubKey1234567890123456789012345678901234');
+    assert.equal(stateManager.state.publicHost, '203.0.113.55');
+    assert.ok(reloaded >= 1);
+
+    // Health UI markup contains Reset card, modal, 7 Settings sub-menu icons, and fixed nav dot selector
+    const html = (await httpRequest(port, 'GET', '/az/', { headers: { Cookie: cookie } })).body;
+    assert.ok(html.includes('id="azhResetCard"'));
+    assert.ok(html.includes('id="azhResetSettingsBtn"'));
+    assert.ok(html.includes('id="azhFactoryResetBtn"'));
+    assert.ok(html.includes('id="factoryResetModal"'));
+    assert.equal((html.match(/class="az-sub-ico"/g) || []).length, 7);
+
+    const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'panel-app.js'), 'utf8');
+    assert.ok(js.includes("a.querySelector('.az-nav-text') || a"));
+    assert.equal(js.includes("a.querySelector('span') || a"), false);
+    assert.ok(js.includes('reset: () => { cur = Object.assign({}, DEFAULTS); apply(cur, true); }'));
+
+    // Password reset clears auth hash & redirects to login setup when PANEL_PASSWORD env is unset
+    delete process.env.PANEL_PASSWORD;
+    const pwRes = await httpRequest(port, 'POST', '/az/api/panel/factory-reset', {
+      headers: { Cookie: cookie, 'X-BK-Req': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: 'RESET', resetSettings: false, clearSavedHost: false, resetPassword: true })
+    });
+    assert.equal(pwRes.status, 200);
+    const pwJson = JSON.parse(pwRes.body);
+    assert.equal(pwJson.reset.password, true);
+    assert.equal(pwJson.redirectToLogin, true);
+    const authDisk = JSON.parse(fs.readFileSync(path.join(dir, 'auth.json'), 'utf8'));
+    assert.equal(authDisk.hash, undefined);
+    const loginPage = await httpRequest(port, 'GET', '/az/login');
+    assert.equal(loginPage.status, 200);
+    assert.ok(loginPage.body.includes('Initial setup') || loginPage.body.includes('راه‌اندازی اولیه'));
+  } finally {
+    if (server) await new Promise((resolve) => server.close(resolve));
+    if (prevPw === undefined) delete process.env.PANEL_PASSWORD;
+    else process.env.PANEL_PASSWORD = prevPw;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

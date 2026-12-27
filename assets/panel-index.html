@@ -49,8 +49,8 @@
           </span>
         </a>
         <button type="button" class="az-side-fold" id="azFoldBtn" aria-label="جمع کردن منو" aria-expanded="true" title="جمع کردن منو">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m9 6 6 6-6 6"/>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6"/>
           </svg>
         </button>
       </div>
@@ -59,12 +59,12 @@
         <span class="az-nav-group-lbl">نمای کلی</span>
 
         <a href="#/home" class="az-nav-item active" data-page="home" title="خانه">
-          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-6h4v6"/></svg></span>
+          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
           <span class="az-nav-text">خانه</span>
         </a>
 
         <a href="#/users" class="az-nav-item" data-page="users" title="کاربران">
-          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c0-3 2.5-4.6 5.5-4.6s5.5 1.6 5.5 4.6"/><path d="M16.5 6.2a3 3 0 0 1 0 5.6M18 19.5c0-2.1-.7-3.6-1.8-4.4"/></svg></span>
+          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
           <span class="az-nav-text">کاربران</span>
           <span class="az-nav-count" id="azNavUsers">۰</span>
         </a>
@@ -72,14 +72,14 @@
         <span class="az-nav-group-lbl">اتصال‌ها</span>
 
         <a href="#/protocols" class="az-nav-item" data-page="protocols" title="پروتکل‌ها و قدرت">
-          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg></span>
+          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg></span>
           <span class="az-nav-text">پروتکل‌ها و قدرت</span>
         </a>
 
         <span class="az-nav-group-lbl">پایش</span>
 
         <a href="#/usage" class="az-nav-item" data-page="usage" title="ترافیک">
-          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V5M16 20v-7M22 20H2"/></svg></span>
+          <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span>
           <span class="az-nav-text">ترافیک</span>
         </a>
 
@@ -88,20 +88,41 @@
         <!-- Expandable Settings Group inside Sidebar -->
         <div class="az-nav-acc" id="azSettingsAcc">
           <button type="button" class="az-nav-item az-nav-trigger" id="azSettingsToggle" aria-expanded="false" aria-controls="azSettingsSub" title="تنظیمات">
-            <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+            <span class="az-nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>
             <span class="az-nav-text">تنظیمات</span>
             <svg class="az-nav-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
           </button>
           <div class="az-nav-sub" id="azSettingsSub" role="region" aria-label="زیرمنوهای تنظیمات">
             <div class="az-nav-sub-inner">
               <div class="az-nav-sub-title">تنظیمات</div>
-              <a href="#/settings/brand" class="az-nav-sub-item" data-page="settings-brand">برند و متن</a>
-              <a href="#/settings/appearance" class="az-nav-sub-item" data-page="settings-appearance">ظاهر و تم</a>
-              <a href="#/settings/naming" class="az-nav-sub-item" data-page="settings-naming">نام‌گذاری</a>
-              <a href="#/settings/layout" class="az-nav-sub-item" data-page="settings-layout">چیدمان</a>
-              <a href="#/settings/sections" class="az-nav-sub-item" data-page="settings-sections">بخش‌ها</a>
-              <a href="#/settings/health" class="az-nav-sub-item" data-page="settings-health">سلامت و لاگ‌ها</a>
-              <a href="#/settings/security" class="az-nav-sub-item" data-page="settings-security">امنیت و بکاپ</a>
+              <a href="#/settings/brand" class="az-nav-sub-item" data-page="settings-brand">
+                <svg class="az-sub-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg>
+                <span>برند و متن</span>
+              </a>
+              <a href="#/settings/appearance" class="az-nav-sub-item" data-page="settings-appearance">
+                <svg class="az-sub-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+                <span>ظاهر و تم</span>
+              </a>
+              <a href="#/settings/naming" class="az-nav-sub-item" data-page="settings-naming">
+                <svg class="az-sub-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/></svg>
+                <span>نام‌گذاری</span>
+              </a>
+              <a href="#/settings/layout" class="az-nav-sub-item" data-page="settings-layout">
+                <svg class="az-sub-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                <span>چیدمان</span>
+              </a>
+              <a href="#/settings/sections" class="az-nav-sub-item" data-page="settings-sections">
+                <svg class="az-sub-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+                <span>بخش‌ها</span>
+              </a>
+              <a href="#/settings/health" class="az-nav-sub-item" data-page="settings-health">
+                <svg class="az-sub-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+                <span>سلامت و لاگ‌ها</span>
+              </a>
+              <a href="#/settings/security" class="az-nav-sub-item" data-page="settings-security">
+                <svg class="az-sub-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+                <span>امنیت و بکاپ</span>
+              </a>
             </div>
           </div>
         </div>
@@ -110,13 +131,13 @@
       <div class="az-side-foot">
         <div class="az-side-foot-row">
           <a href="/az/logout" id="azLogoutLink" class="az-side-logout" title="خروج از پنل" aria-label="خروج از پنل">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
             <span id="azLogoutText">خروج</span>
           </a>
           <button type="button" class="pg-icon-btn az-lang-btn" id="azLangBtn" title="تغییر زبان (فارسی / انگلیسی)" aria-label="Switch language">EN</button>
           <button type="button" class="pg-icon-btn" id="azSideThemeBtn" title="تغییر تم روشن/تیره (T)" aria-label="تغییر تم روشن یا تیره">
-            <svg class="pg-ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-            <svg class="pg-ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <svg class="pg-ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg class="pg-ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
           </button>
         </div>
       </div>
@@ -128,7 +149,7 @@
       <header class="az-top">
         <div class="az-top-start">
           <button type="button" class="az-top-burger" id="azBurgerBtn" aria-label="باز کردن منو" aria-expanded="false" aria-controls="azSide">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
           </button>
           <div class="az-top-titles">
             <h1 class="az-top-title" id="azPageTitle">خانه</h1>
@@ -143,24 +164,24 @@
           </button>
 
           <button type="button" class="az-cmd-pill" id="azCmdBtn" aria-label="جستجوی سریع">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             <span>جستجو در پنل…</span>
             <kbd dir="ltr">Ctrl K</kbd>
           </button>
 
           <button type="button" class="az-btn az-btn--ghost az-btn--sm az-upd-btn" id="azUpdatesBtn" aria-label="بررسی بروزرسانی" title="بروزرسانی پنل و هسته‌ها">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
             <span class="az-upd-lbl">بروزرسانی</span>
             <span class="az-upd-dot" id="azUpdatesDot" hidden aria-hidden="true"></span>
           </button>
 
           <button type="button" class="pg-icon-btn pg-icon-btn--top" id="azRestartPanelBtn" title="ری‌استارت پنل" aria-label="ری‌استارت پنل">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
           </button>
 
           <button type="button" class="pg-icon-btn pg-icon-btn--top" id="azThemeBtn" title="تغییر تم روشن/تیره" aria-label="تغییر تم روشن یا تیره">
-            <svg class="pg-ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-            <svg class="pg-ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <svg class="pg-ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg class="pg-ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
           </button>
         </div>
       </header>
@@ -186,8 +207,14 @@
               </div>
             </div>
             <div class="az-hero-actions">
-              <button type="button" class="az-btn az-btn--primary" id="homeNewUserBtn">کاربر جدید</button>
-              <a href="#/settings/health" class="az-btn az-btn--ghost" data-page="settings-health">سلامت سرویس</a>
+              <button type="button" class="az-btn az-btn--primary" id="homeNewUserBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+                <span>کاربر جدید</span>
+              </button>
+              <a href="#/settings/health" class="az-btn az-btn--ghost" data-page="settings-health">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>
+                <span>سلامت سرویس</span>
+              </a>
             </div>
           </section>
 
@@ -195,7 +222,7 @@
             <a href="#/usage" data-page="usage" class="az-stat" data-tone="accent">
               <div class="az-stat-top">
                 <div class="az-stat-k-wrap">
-                  <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V5M16 20v-7M22 20H2"/></svg></span>
+                  <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span>
                   <span class="az-stat-k">مصرف امروز</span>
                 </div>
                 <span class="az-stat-pill">۲۴h</span>
@@ -208,7 +235,7 @@
             <a href="#/users" data-page="users" class="az-stat" data-tone="violet">
               <div class="az-stat-top">
                 <div class="az-stat-k-wrap">
-                  <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c0-3 2.5-4.6 5.5-4.6s5.5 1.6 5.5 4.6"/></svg></span>
+                  <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
                   <span class="az-stat-k">کاربران فعال</span>
                 </div>
                 <span class="pg-ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle class="pg-ring-track" cx="19" cy="19" r="16"/><circle class="pg-ring-fill" id="pgRingUsers" cx="19" cy="19" r="16" stroke-dasharray="100.53" stroke-dashoffset="100.53"/></svg></span>
@@ -222,7 +249,7 @@
             <a href="#/protocols" data-page="protocols" class="az-stat" data-tone="ok">
               <div class="az-stat-top">
                 <div class="az-stat-k-wrap">
-                  <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/></svg></span>
+                  <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg></span>
                   <span class="az-stat-k">کانفیگ‌های فعال</span>
                 </div>
                 <span class="pg-ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle class="pg-ring-track" cx="19" cy="19" r="16"/><circle class="pg-ring-fill" id="pgRingNodes" cx="19" cy="19" r="16" stroke-dasharray="100.53" stroke-dashoffset="100.53"/></svg></span>
@@ -236,7 +263,7 @@
             <a href="#/users" data-page="users" class="az-stat" data-tone="warn">
               <div class="az-stat-top">
                 <div class="az-stat-k-wrap">
-                  <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 8v5M12 16.5h.01"/><circle cx="12" cy="12" r="9"/></svg></span>
+                  <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
                   <span class="az-stat-k">نیازمند توجه</span>
                 </div>
                 <span class="pg-ring" aria-hidden="true"><svg viewBox="0 0 38 38"><circle class="pg-ring-track" cx="19" cy="19" r="16"/><circle class="pg-ring-fill" id="pgRingAlerts" cx="19" cy="19" r="16" stroke-dasharray="100.53" stroke-dashoffset="100.53"/></svg></span>
@@ -253,7 +280,7 @@
           <section class="az-card pg-engines-card" id="homeEnginesCard">
             <div class="pg-engines-head">
               <div class="pg-engines-title">
-                <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></svg></span>
+                <span class="az-stat-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg></span>
                 <div>
                   <b>وضعیت هسته‌ها و سرویس</b>
                   <small>پایش لحظه‌ای sing-box، Xray-core و شبکه</small>
@@ -321,29 +348,29 @@
             </div>
             <div class="az-quick-grid">
               <a href="#/users" class="az-quick-item" data-page="users">
-                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5c0-3 2.5-4.6 5.5-4.6s5.5 1.6 5.5 4.6"/></svg></span>
+                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
                 <span class="az-quick-text"><b>کاربران</b><small>مدیریت سهمیه، انقضای شمسی و لینک</small></span>
-                <span class="az-quick-arrow" aria-hidden="true">←</span>
+                <span class="az-quick-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
               </a>
               <a href="#/protocols" class="az-quick-item" data-page="protocols">
-                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="17" r="2"/></svg></span>
+                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg></span>
                 <span class="az-quick-text"><b>پروتکل‌ها و قدرت</b><small>Reality، Fragment و آی‌پی تمیز</small></span>
-                <span class="az-quick-arrow" aria-hidden="true">←</span>
+                <span class="az-quick-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
               </a>
               <a href="#/usage" class="az-quick-item" data-page="usage">
-                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10M10 20V5M16 20v-7M22 20H2"/></svg></span>
+                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span>
                 <span class="az-quick-text"><b>ترافیک</b><small>آمار مصرف و نمودار ۲۴ ساعت</small></span>
-                <span class="az-quick-arrow" aria-hidden="true">←</span>
+                <span class="az-quick-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
               </a>
               <a href="#/settings/brand" class="az-quick-item" data-page="settings-brand">
-                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></span>
+                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span>
                 <span class="az-quick-text"><b>تنظیمات</b><small>برند، نام‌گذاری، چیدمان و بکاپ</small></span>
-                <span class="az-quick-arrow" aria-hidden="true">←</span>
+                <span class="az-quick-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
               </a>
               <a href="#/settings/health" class="az-quick-item" data-page="settings-health">
-                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h3.6l2.1-5.4 3 11 2.4-7.2 1.6 3.2H21"/></svg></span>
+                <span class="az-quick-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg></span>
                 <span class="az-quick-text"><b>سلامت و لاگ‌ها</b><small>تست واقعی کانفیگ‌ها و مانیتورینگ</small></span>
-                <span class="az-quick-arrow" aria-hidden="true">←</span>
+                <span class="az-quick-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
               </a>
             </div>
           </section>
@@ -361,7 +388,7 @@
           <section class="az-card" style="display:flex;flex-direction:column;gap:16px">
             <div class="azu-toolbar">
               <div class="azu-search">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                 <input id="azuSearch" type="search" placeholder="جستجوی نام یا یادداشت…" aria-label="جستجوی کاربر">
               </div>
               <select id="azuFilter" aria-label="فیلتر وضعیت">
@@ -383,6 +410,7 @@
               <div class="azu-toolbar-actions">
                 <div class="az-menu-wrap" id="azuExportMenuWrap">
                   <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azuExportMenuBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="azuExportMenu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
                     <span>برون‌بری و پشتیبان</span>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                   </button>
@@ -393,7 +421,10 @@
                     <a class="az-menu-item" href="#/settings/security" data-page="settings-security" role="menuitem">بکاپ و بازیابی تنظیمات</a>
                   </div>
                 </div>
-                <button type="button" id="azuNewBtn" class="az-btn az-btn--primary az-btn--sm">کاربر جدید</button>
+                <button type="button" id="azuNewBtn" class="az-btn az-btn--primary az-btn--sm">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>
+                  <span>کاربر جدید</span>
+                </button>
               </div>
             </div>
 
@@ -516,7 +547,10 @@
                 <input id="bkuSyncGb" type="number" min="0" step="0.01" inputmode="decimal">
                 <button type="button" id="bkuSyncBtn" class="az-btn az-btn--secondary az-btn--sm">ثبت</button>
               </div>
-              <button type="button" id="bkuResetBtn" class="az-btn az-btn--danger az-btn--sm">ریست شمارنده</button>
+              <button type="button" id="bkuResetBtn" class="az-btn az-btn--danger az-btn--sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                <span>ریست شمارنده</span>
+              </button>
             </div>
             <div class="bku-foot-meta" id="bkuMeta"></div>
           </section>
@@ -528,9 +562,18 @@
             <div class="az-card-head" style="margin-bottom:0">
               <h2 class="az-card-title">پروتکل‌ها و قدرت کانفیگ</h2>
               <div class="az-head-btns">
-                <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpRestartBtn">ری‌استارت موتورها</button>
-                <button type="button" class="az-btn az-btn--danger az-btn--sm" id="azpResetBtn">بازنشانی پیش‌فرض</button>
-                <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azpSaveBtn">ذخیره و اعمال زنده</button>
+                <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpRestartBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+                  <span>ری‌استارت موتورها</span>
+                </button>
+                <button type="button" class="az-btn az-btn--danger az-btn--sm" id="azpResetBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                  <span>بازنشانی پیش‌فرض</span>
+                </button>
+                <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azpSaveBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                  <span>ذخیره و اعمال زنده</span>
+                </button>
               </div>
             </div>
 
@@ -1207,7 +1250,10 @@
                   <span class="az-helper">حداقل ۸ کاراکتر.</span>
                 </div>
               </div>
-              <div><button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azsChangePwBtn">تغییر رمز عبور</button></div>
+              <div><button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azsChangePwBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>تغییر رمز عبور</span>
+              </button></div>
             </section>
 
             <section class="az-subsec">
@@ -1217,14 +1263,21 @@
                   <small>با بازتولید توکن، لینک‌های اشتراک قبلی مالک بلافاصله از کار می‌افتند.</small>
                 </div>
               </div>
-              <div><button type="button" class="az-btn az-btn--danger az-btn--sm" id="azsRotateTokBtn">بازتولید توکن مالک</button></div>
+              <div><button type="button" class="az-btn az-btn--danger az-btn--sm" id="azsRotateTokBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                <span>بازتولید توکن مالک</span>
+              </button></div>
             </section>
 
             <section class="az-subsec">
               <div class="az-subsec-head"><h4>پشتیبان‌گیری و بازیابی تنظیمات</h4></div>
               <div class="az-inline-btns">
-                <a href="/az/api/backup" id="azsBackupBtn" class="az-btn az-btn--secondary az-btn--sm" download>دانلود بکاپ JSON</a>
+                <a href="/az/api/backup" id="azsBackupBtn" class="az-btn az-btn--secondary az-btn--sm" download>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
+                  <span>دانلود بکاپ JSON</span>
+                </a>
                 <label class="az-btn az-btn--ghost az-btn--sm" style="cursor:pointer">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v14"/><path d="m17 8-5-5-5 5"/><path d="M19 21H5"/></svg>
                   <span>بازیابی از فایل بکاپ</span>
                   <input type="file" id="azsRestoreFile" accept=".json,application/json" hidden>
                 </label>
@@ -1236,13 +1289,19 @@
           <div class="azb-pane" data-bpane="health" id="viewHealth">
             <section class="az-card" style="display:flex;flex-direction:column;gap:20px">
               <div class="az-card-head" style="margin-bottom:0">
-                <div>
-                  <h2 class="az-card-title">سلامت و کیفیت سرویس</h2>
-                  <p class="az-card-sub" style="margin:4px 0 0">بررسی موتورها، گواهی TLS، DNS و منابع سرور.</p>
+                <div class="az-sec-head-with-ico">
+                  <span class="az-sec-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg></span>
+                  <div>
+                    <h2 class="az-card-title">سلامت و کیفیت سرویس</h2>
+                    <p class="az-card-sub" style="margin:4px 0 0">بررسی موتورها، گواهی TLS، DNS و منابع سرور.</p>
+                  </div>
                 </div>
                 <div class="az-head-btns">
                   <span class="az-live-pill" id="azhPill"><span class="az-dot idle" aria-hidden="true"></span><span id="azhPillText">در حال بررسی…</span></span>
-                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azhRestartBtn">ری‌استارت موتورها</button>
+                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azhRestartBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+                    <span>ری‌استارت موتورها</span>
+                  </button>
                 </div>
               </div>
   
@@ -1256,7 +1315,8 @@
                     <b id="azhScoreNum">—</b>
                     <small>
                       <span>امتیاز از ۱۰۰</span>
-                      <button type="button" class="az-tip" aria-label="توضیح امتیاز سلامت">؟
+                      <button type="button" class="az-tip" aria-label="توضیح امتیاز سلامت">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
                         <span class="az-tip-bubble">این عدد امتیاز سلامت کلی سرویس از ۱۰۰ است که بر اساس فعال بودن موتورها، گواهی TLS، هشدارها و نتیجه تست واقعی کانفیگ‌ها محاسبه می‌شود.</span>
                       </button>
                     </small>
@@ -1272,13 +1332,24 @@
   
             <section class="az-card">
               <div class="az-card-head">
-                <h2 class="az-card-title">تست واقعی کانفیگ‌ها</h2>
+                <div class="az-sec-head-with-ico">
+                  <span class="az-sec-ico" data-tone="ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span>
+                  <div>
+                    <h2 class="az-card-title">تست واقعی کانفیگ‌ها</h2>
+                    <p class="az-card-sub" style="margin:4px 0 0">هر کانفیگ با کلاینت واقعی روی پورت عمومی سرور بررسی می‌شود.</p>
+                  </div>
+                </div>
                 <div class="az-head-btns">
-                  <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azhRun">تست همه</button>
-                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azhRefresh">تازه‌سازی</button>
+                  <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azhRun">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+                    <span>تست همه</span>
+                  </button>
+                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azhRefresh">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                    <span>تازه‌سازی</span>
+                  </button>
                 </div>
               </div>
-              <p class="az-card-sub">هر کانفیگ با کلاینت واقعی روی پورت عمومی سرور بررسی می‌شود.</p>
               <div class="azh-table-wrap">
                 <table class="azh-table">
                   <thead>
@@ -1294,13 +1365,19 @@
   
             <section class="az-card">
               <div class="az-card-head">
-                <h2 class="az-card-title">لاگ زنده موتورها</h2>
+                <div class="az-sec-head-with-ico">
+                  <span class="az-sec-ico" data-tone="info" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></svg></span>
+                  <h2 class="az-card-title">لاگ زنده موتورها</h2>
+                </div>
                 <div class="az-head-btns">
                   <div class="az-seg" id="azLogEngine">
                     <button type="button" data-log="singbox" class="on">sing-box</button>
                     <button type="button" data-log="xray">xray</button>
                   </div>
-                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azLogRefresh">خواندن مجدد</button>
+                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azLogRefresh">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                    <span>خواندن مجدد</span>
+                  </button>
                 </div>
               </div>
               <div class="az-term">
@@ -1312,12 +1389,61 @@
                       <button type="button" data-lvl="warn">هشدار</button>
                       <button type="button" data-lvl="err">خطا</button>
                     </div>
-                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogClear">پاک کردن لاگ</button>
-                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogDownload">دانلود</button>
-                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogCopy">کپی</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogClear">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                      <span>پاک کردن لاگ</span>
+                    </button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogDownload">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
+                      <span>دانلود</span>
+                    </button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogCopy">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                      <span>کپی</span>
+                    </button>
                   </div>
                 </div>
                 <pre class="az-logs" id="azLogBox" dir="ltr">برای نمایش لاگ کلیک کنید…</pre>
+              </div>
+            </section>
+
+            <section class="az-card azh-danger-card" id="azhResetCard">
+              <div class="az-card-head" style="margin-bottom:0">
+                <div class="az-sec-head-with-ico">
+                  <span class="az-sec-ico" data-tone="danger" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></span>
+                  <div>
+                    <h2 class="az-card-title">بازنشانی پنل و بازگشت به تنظیمات اولیه</h2>
+                    <p class="az-card-sub" style="margin:4px 0 0">بازگرداندن تنظیمات برند، پروتکل‌ها، ظاهر، دامنه ذخیره‌شده یا بازگشت کامل به حالت اولیه. پیشنهاد می‌شود پیش از بازنشانی نسخه پشتیبان دریافت کنید.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="azh-reset-grid">
+                <div class="azh-reset-item">
+                  <div class="azh-reset-copy">
+                    <b>بازنشانی تنظیمات پنل</b>
+                    <small>برند، ظاهر، پروتکل‌ها و دامنه/آی‌پی ذخیره‌شده به حالت پیش‌فرض برمی‌گردند؛ کاربران و رمز عبور حفظ می‌شوند.</small>
+                  </div>
+                  <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azhResetSettingsBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    <span>بازنشانی تنظیمات</span>
+                  </button>
+                </div>
+                <div class="azh-reset-item is-danger">
+                  <div class="azh-reset-copy">
+                    <b>بازگشت کامل به تنظیمات اولیه</b>
+                    <small>امکان انتخاب بازنشانی ترافیک، لاگ‌ها، حذف کاربران غیرادمین، بازتولید کلید Reality و ریست رمز عبور پنل با تأیید دستی.</small>
+                  </div>
+                  <div class="azh-reset-actions">
+                    <a href="/az/api/backup" id="azhBackupBtn" class="az-btn az-btn--ghost az-btn--sm" download>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17V3"/><path d="m6 11 6 6 6-6"/><path d="M19 21H5"/></svg>
+                      <span>دانلود بکاپ</span>
+                    </a>
+                    <button type="button" class="az-btn az-btn--danger az-btn--sm" id="azhFactoryResetBtn">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+                      <span>بازگشت به کارخانه</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </section>
           </div>
@@ -1533,11 +1659,72 @@
     </div>
   </div>
 
+  <!-- Factory Reset Modal -->
+  <div id="factoryResetModal" class="az-modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="frModalTitle" aria-describedby="frModalDesc">
+    <div class="az-modal">
+      <div class="az-modal-head">
+        <h3 id="frModalTitle" class="az-modal-title-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          <span>بازگشت به تنظیمات اولیه</span>
+        </h3>
+        <button type="button" class="btn-close-modal" id="frCloseBtn" aria-label="بستن">&times;</button>
+      </div>
+      <div class="az-modal-body" style="display:flex;flex-direction:column;gap:14px">
+        <p id="frModalDesc" style="color:var(--text-muted);line-height:1.7;margin:0">مواردی را که می‌خواهید بازنشانی شوند انتخاب کنید. این عملیات غیرقابل بازگشت است.</p>
+        <div class="azh-fr-list">
+          <label class="azh-fr-opt">
+            <input type="checkbox" id="frOptSettings" checked>
+            <span><b>تنظیمات برند، ظاهر و پروتکل‌ها</b><small>بازگرداندن تمام تنظیمات پنل، تم و پروتکل‌ها به پیش‌فرض.</small></span>
+          </label>
+          <label class="azh-fr-opt">
+            <input type="checkbox" id="frOptHost" checked>
+            <span><b>پاک کردن دامنه و آی‌پی ذخیره‌شده</b><small>ساخت دوباره کانفیگ‌ها و ساب‌ها با آدرس فعلی ورود به پنل.</small></span>
+          </label>
+          <label class="azh-fr-opt">
+            <input type="checkbox" id="frOptTraffic" checked>
+            <span><b>صفر کردن ترافیک و نمودار ۲۴ ساعت</b><small>پاک کردن شمارنده مصرف روزانه، ماهانه و کل.</small></span>
+          </label>
+          <label class="azh-fr-opt">
+            <input type="checkbox" id="frOptLogs" checked>
+            <span><b>پاک کردن لاگ‌های موتورها</b><small>خالی کردن فایل‌های sing-box.log و xray.log.</small></span>
+          </label>
+          <label class="azh-fr-opt is-crit">
+            <input type="checkbox" id="frOptUsers">
+            <span><b>حذف همه کاربران غیرادمین و صفر کردن مصرف مالک</b><small>تمام اشتراک‌های دیگر قطع و حذف می‌شوند؛ فقط حساب مالک باقی می‌ماند.</small></span>
+          </label>
+          <label class="azh-fr-opt is-crit">
+            <input type="checkbox" id="frOptKeys">
+            <span><b>بازتولید کلیدهای Reality و Short IDs</b><small>لینک‌های Reality قبلی تا زمان دریافت مجدد ساب از کار می‌افتند.</small></span>
+          </label>
+          <label class="azh-fr-opt is-crit">
+            <input type="checkbox" id="frOptPassword">
+            <span><b>حذف رمز عبور فعلی پنل</b><small>خروج از حساب و هدایت به صفحه تعریف رمز جدید (در صورت نبود متغیر محیطی PANEL_PASSWORD).</small></span>
+          </label>
+          <label class="azh-fr-opt">
+            <input type="checkbox" id="frOptRestart">
+            <span><b>ری‌استارت خودکار پنل پس از بازنشانی</b><small>در صورت اجرای دستی بدون مدیر سرویس، این گزینه را خاموش بگذارید.</small></span>
+          </label>
+        </div>
+        <div class="az-field" style="margin:0">
+          <label for="frConfirmInput">برای تأیید نهایی، عبارت <code dir="ltr">RESET</code> را تایپ کنید</label>
+          <input type="text" id="frConfirmInput" dir="ltr" autocomplete="off" spellcheck="false" placeholder="RESET">
+        </div>
+      </div>
+      <div class="az-modal-foot">
+        <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="frCancelBtn">انصراف</button>
+        <button type="button" class="az-btn az-btn--danger az-btn--sm" id="frSubmitBtn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>اجرای بازنشانی</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Command Palette (Ctrl/⌘ + K) -->
   <div id="azCmdBackdrop" class="az-cmd-backdrop" role="dialog" aria-modal="true" aria-label="جستجوی سریع">
     <div class="az-cmd">
       <div class="az-cmd-search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="text" class="az-cmd-input" id="azCmdInput" placeholder="جستجو در صفحه‌ها و کارها…" autocomplete="off" spellcheck="false" aria-label="جستجو در صفحه‌ها و کارها">
         <span class="az-cmd-esc" dir="ltr">ESC</span>
       </div>

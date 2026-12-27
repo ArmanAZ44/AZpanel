@@ -841,6 +841,7 @@ body.az-folded .az-side-fold svg {
 .az-nav-sub-item {
   display: flex;
   align-items: center;
+  gap: 9px;
   min-height: 36px;
   padding: 6px var(--sp-3);
   border-radius: var(--r-control);
@@ -851,15 +852,30 @@ body.az-folded .az-side-fold svg {
   white-space: nowrap;
   transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
 }
+.az-sub-ico {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  opacity: 0.72;
+  transition: opacity var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
 .az-nav-sub-item:hover {
   background: var(--surface-2);
   color: var(--text);
   text-decoration: none;
 }
+.az-nav-sub-item:hover .az-sub-ico {
+  opacity: 1;
+  color: var(--text);
+}
 .az-nav-sub-item.active {
   background: var(--accent-soft);
   color: var(--accent-text);
   font-weight: var(--fw-500);
+}
+.az-nav-sub-item.active .az-sub-ico {
+  opacity: 1;
+  color: var(--accent-text);
 }
 
 /* Sidebar Footer */
@@ -913,7 +929,7 @@ body.az-folded .az-side-fold svg {
   border-radius: var(--r-control);
   border: 1px solid var(--border);
   background: var(--surface-2);
-  color: color-mix(in srgb, var(--text) 80%, transparent);
+  color: color-mix(in srgb, var(--text) 82%, transparent);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -928,14 +944,18 @@ body.az-folded .az-side-fold svg {
   transform: scale(0.96);
 }
 .pg-icon-btn svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 .pg-icon-btn--top {
   width: 38px;
   height: 38px;
   flex: 0 0 38px;
   background: var(--surface-1);
+}
+.pg-icon-btn--top svg {
+  width: 17px;
+  height: 17px;
 }
 html[data-theme="dark"] .pg-ico-moon { display: none; }
 html[data-theme="light"] .pg-ico-sun { display: none; }
@@ -4852,7 +4872,6 @@ body.az-modal-open {
 html[dir="ltr"] body { font-family: var(--font-en); }
 html[dir="ltr"] .az-side-fold svg { transform: rotate(180deg); }
 html[dir="ltr"] body.az-folded .az-side-fold svg { transform: rotate(0deg); }
-html[dir="ltr"] .az-quick-arrow { display: inline-block; transform: rotate(180deg); }
 html[dir="ltr"] .az-drawer-backdrop { justify-content: flex-end; }
 body.az-folded .az-side-foot-row { flex-direction: column; align-items: center; }
 body.az-folded .az-side-logout { width: 38px; padding: 0; }
@@ -5049,5 +5068,280 @@ body.az-folded .az-side-logout span { display: none; }
   opacity: 0.72;
   cursor: wait;
 }
+
+/* ==========================================================================
+   Icon System Polish & Directional Mirroring
+   ========================================================================== */
+.az-btn--sm svg {
+  width: 15px;
+  height: 15px;
+}
+.az-btn--xs svg {
+  width: 13.5px;
+  height: 13.5px;
+}
+.az-nav-ico svg {
+  width: 18px;
+  height: 18px;
+  transition: transform var(--dur) var(--ease);
+}
+.az-nav-item:hover .az-nav-ico svg {
+  transform: scale(1.06);
+}
+.az-stat-ico,
+.az-quick-ico,
+.az-sec-ico {
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+}
+.az-stat-ico svg,
+.az-quick-ico svg {
+  width: 18px;
+  height: 18px;
+}
+.az-quick-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: transform var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.az-quick-arrow svg {
+  width: 16px;
+  height: 16px;
+}
+.az-quick-item:hover .az-quick-arrow {
+  color: var(--accent-text);
+  transform: translateX(-3px);
+}
+html[dir="ltr"] .az-quick-arrow svg {
+  transform: rotate(180deg);
+}
+html[dir="ltr"] .az-quick-item:hover .az-quick-arrow {
+  transform: translateX(3px);
+}
+.az-tip svg {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+
+/* Section title badge icons */
+.az-sec-head-with-ico {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.az-sec-ico {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+}
+.az-sec-ico svg {
+  width: 18px;
+  height: 18px;
+}
+.az-sec-ico[data-tone="ok"] {
+  border-color: var(--ok-line);
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+.az-sec-ico[data-tone="info"] {
+  border-color: var(--info-line);
+  background: var(--info-soft);
+  color: var(--info-text);
+}
+.az-sec-ico[data-tone="warn"] {
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+.az-sec-ico[data-tone="danger"] {
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger-text);
+}
+
+/* Health fact / system / alert inline icons */
+.azh-fact-k {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.azh-fact-ico {
+  width: 13.5px;
+  height: 13.5px;
+  flex: 0 0 13.5px;
+  opacity: 0.78;
+}
+.az-sys-top-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.az-sys-ico {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  color: var(--text-muted);
+}
+.azh-warn-head,
+.azh-advice-head,
+.azh-errors-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.azh-warn-head svg,
+.azh-advice-head svg,
+.azh-errors-head-title svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.azh-advice-head svg {
+  color: var(--accent-text);
+}
+.azh-errors-head-title {
+  color: var(--danger-text);
+}
+.az-modal-title-ico {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.az-modal-title-ico svg {
+  width: 19px;
+  height: 19px;
+  color: var(--danger-text);
+  flex-shrink: 0;
+}
+
+/* Health — Panel Reset & Factory Defaults Danger Card */
+.azh-danger-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
+}
+.azh-reset-grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.azh-reset-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.azh-reset-item.is-danger {
+  border-color: var(--danger-line);
+  background: color-mix(in srgb, var(--danger-soft) 55%, var(--bg));
+}
+.azh-reset-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.azh-reset-copy b {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-700);
+  color: var(--text);
+}
+.azh-reset-item.is-danger .azh-reset-copy b {
+  color: var(--danger-text);
+}
+.azh-reset-copy small {
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+.azh-reset-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+/* Factory Reset Modal options */
+.azh-fr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 330px;
+  overflow-y: auto;
+  padding-inline-end: 2px;
+}
+.azh-fr-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.azh-fr-opt:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+.azh-fr-opt.is-crit {
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--border));
+}
+.azh-fr-opt input[type="checkbox"] {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.azh-fr-opt.is-crit input[type="checkbox"] {
+  accent-color: var(--danger);
+}
+.azh-fr-opt > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.azh-fr-opt b {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-500);
+  color: var(--text);
+}
+.azh-fr-opt.is-crit b {
+  color: var(--danger-text);
+}
+.azh-fr-opt small {
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+#azhBackupBtn:hover {
+  text-decoration: none;
+}
+.azh-fact-v {
+  overflow-wrap: anywhere;
+}
+
 
 
