@@ -83,26 +83,46 @@
     });
     var status = document.querySelector('.az-enhance-status');
     if (status) {
+      var tr = window.__azT || function (fa) { return fa; };
       status.textContent = name === 'stealth'
-        ? 'پروفایل ضد DPI آماده شد؛ پیش از ذخیره SNI و Reality را بررسی کنید.'
-        : (name === 'compatibility' ? 'پروفایل سازگاری آماده شد.' : 'پروفایل متعادل آماده شد.');
+        ? tr('پروفایل ضد DPI آماده شد؛ پیش از ذخیره SNI و Reality را بررسی کنید.', 'Anti-DPI profile applied; review SNI and Reality before saving.')
+        : (name === 'compatibility'
+          ? tr('پروفایل سازگاری آماده شد.', 'Compatibility profile applied.')
+          : tr('پروفایل متعادل آماده شد.', 'Balanced profile applied.'));
     }
+  }
+
+  function renderPresetCopy(wrap) {
+    var tr = window.__azT || function (fa) { return fa; };
+    var t = wrap.querySelector('.az-enhance-toolbar__copy b');
+    var s = wrap.querySelector('.az-enhance-toolbar__copy small');
+    if (t) t.textContent = tr('پروفایل‌های آماده', 'Quick presets');
+    if (s) s.textContent = tr('تنظیم سریع تعادل، سازگاری یا مقاومت بیشتر', 'Quickly tune for balance, compatibility, or anti-DPI');
+    var bBal = wrap.querySelector('[data-preset="balanced"]');
+    var bCmp = wrap.querySelector('[data-preset="compatibility"]');
+    var bStl = wrap.querySelector('[data-preset="stealth"]');
+    if (bBal) bBal.textContent = tr('متعادل', 'Balanced');
+    if (bCmp) bCmp.textContent = tr('سازگاری', 'Compatible');
+    if (bStl) bStl.textContent = tr('ضد DPI', 'Anti-DPI');
   }
 
   function mountProtocolPresets() {
     var view = document.getElementById('viewProtocols');
     var tabs = document.getElementById('azpTabs');
-    if (!view || !tabs || document.getElementById('azProtocolPresets')) return;
+    if (!view || !tabs) return;
+    var existing = document.getElementById('azProtocolPresets');
+    if (existing) { renderPresetCopy(existing); return; }
     var wrap = document.createElement('div');
     wrap.id = 'azProtocolPresets';
     wrap.className = 'az-enhance-toolbar';
     wrap.innerHTML =
-      '<div class="az-enhance-toolbar__copy"><b>پروفایل‌های آماده</b><small>تنظیم سریع تعادل، سازگاری یا مقاومت بیشتر</small></div>' +
+      '<div class="az-enhance-toolbar__copy"><b></b><small></small></div>' +
       '<div class="az-enhance-toolbar__actions">' +
-        '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-preset="balanced">متعادل</button>' +
-        '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-preset="compatibility">سازگاری</button>' +
-        '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-preset="stealth">ضد DPI</button>' +
+        '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-preset="balanced"></button>' +
+        '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-preset="compatibility"></button>' +
+        '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-preset="stealth"></button>' +
       '</div><div class="az-enhance-status" aria-live="polite"></div>';
+    renderPresetCopy(wrap);
     tabs.insertAdjacentElement('afterend', wrap);
     wrap.addEventListener('click', function (e) {
       var button = e.target.closest('button[data-preset]');
@@ -120,6 +140,10 @@
     window.addEventListener('hashchange', function () {
       syncDirtyBar();
       mountProtocolPresets();
+    });
+    window.addEventListener('az-lang-change', function () {
+      var wrap = document.getElementById('azProtocolPresets');
+      if (wrap) renderPresetCopy(wrap);
     });
   }
 

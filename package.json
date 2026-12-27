@@ -1,7 +1,7 @@
 {
   "name": "az-panel",
-  "version": "4.0.3",
-  "description": "AZ Panel — single-port multi-protocol proxy multiplexer (sing-box 1.14 + Xray-core 26 + Cloudflare Argo) with a PasarGuard-inspired Persian RTL panel (dark/mint default, custom AZ logo, light/dark, 8 base palettes, 15 accents, 4 presets), zero-quota SHA-256 self-updater, zero-CDN fonts, multi-user quota & Jalali expiry.",
+  "version": "4.0.4",
+  "description": "AZ Panel — single-port multi-protocol proxy multiplexer (sing-box 1.14 + Xray-core 26 + Cloudflare Argo) with a PasarGuard-inspired bilingual FA/EN panel (dark/mint default, geometric lattice pattern, Vazirmatn + Plus Jakarta Sans self-hosted fonts), zero-quota SHA-256 self-updater, multi-user quota & Jalali expiry.",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

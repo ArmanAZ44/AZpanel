@@ -345,12 +345,15 @@ function showToast(text, type, title) {
     warn: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.5h.01"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.8h.01"/>'
   };
+  const tFn = (window.__azI18n && window.__azI18n.t) ? window.__azI18n.t : (s) => s;
+  const shownText = tFn(text == null ? '' : String(text));
+  const shownTitle = title ? tFn(String(title)) : '';
   const el = document.createElement('div');
   el.className = 'az-toast az-toast--' + kind;
   el.setAttribute('role', kind === 'bad' ? 'alert' : 'status');
   el.innerHTML =
     '<span class="az-toast-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[kind] || ICONS.info) + '</svg></span>' +
-    '<span class="az-toast-text">' + (title ? '<b>' + escapeHtml(title) + '</b>' : '') + '<small>' + escapeHtml(text == null ? '' : String(text)) + '</small></span>';
+    '<span class="az-toast-text">' + (shownTitle ? '<b>' + escapeHtml(shownTitle) + '</b>' : '') + '<small>' + escapeHtml(shownText) + '</small></span>';
   host.insertBefore(el, host.firstChild);
   while (host.children.length > 4) host.removeChild(host.lastChild);
   let done = false;
@@ -434,13 +437,14 @@ const azConfirm = (function () {
     if (!modal) return Promise.resolve(true);
     if (resolver) finish(false);
     lastFocus = document.activeElement;
-    if (titleEl) titleEl.textContent = o.title || 'تأیید عملیات';
-    if (descEl) descEl.textContent = o.message || '';
+    const tFn = (window.__azI18n && window.__azI18n.t) ? window.__azI18n.t : (s) => s;
+    if (titleEl) titleEl.textContent = tFn(o.title || 'تأیید عملیات');
+    if (descEl) descEl.textContent = tFn(o.message || '');
     if (okBtn) {
-      okBtn.textContent = o.okText || 'تأیید';
+      okBtn.textContent = tFn(o.okText || 'تأیید');
       okBtn.className = 'az-btn ' + (o.danger === false ? 'az-btn--primary' : 'az-btn--danger');
     }
-    if (cancelBtn) cancelBtn.textContent = o.cancelText || 'انصراف';
+    if (cancelBtn) cancelBtn.textContent = tFn(o.cancelText || 'انصراف');
     modal.classList.add('open');
     azSyncBodyLock();
     setTimeout(() => { (o.danger === false ? okBtn : cancelBtn)?.focus(); }, 20);
@@ -510,13 +514,14 @@ function openQr(text, title) {
   const wrapper = document.getElementById('qrcodeWrapper');
   const titleEl = document.getElementById('qrModalTitle');
   if (!modal || !wrapper) return;
-  if (titleEl) titleEl.textContent = title || 'اسکن کد QR';
+  const tFn = (window.__azI18n && window.__azI18n.t) ? window.__azI18n.t : (s) => s;
+  if (titleEl) titleEl.textContent = tFn(title || 'اسکن کد QR');
   const svg = (window.BkQr && typeof window.BkQr.toSvg === 'function')
     ? window.BkQr.toSvg(text, 240, '#08080A', '#FFFFFF') : '';
   if (svg) {
     wrapper.innerHTML = svg;
   } else {
-    wrapper.innerHTML = '<div style="padding:16px;font-size:13px;color:var(--danger);text-align:center">متن برای تولید کد QR طولانی است.</div>';
+    wrapper.innerHTML = '<div style="padding:16px;font-size:13px;color:var(--danger);text-align:center">' + escapeHtml(tFn('متن برای تولید کد QR طولانی است.')) + '</div>';
   }
   modal.classList.add('active');
   azSyncBodyLock();
@@ -1630,7 +1635,10 @@ document.addEventListener('DOMContentLoaded', () => {
       navDots(d.limit.level);
     } else { box.hidden = true; navDots('ok'); }
     const resets = new Date(d.month.resetsAt);
-    set('bkuMeta', 'شمارش از ' + new Date(d.since).toLocaleString('fa-IR') + ' · ریست ماه: ' + resets.toUTCString().replace(' GMT', ' UTC'));
+    const isEn = !!(window.__azLang && window.__azLang() === 'en');
+    set('bkuMeta', isEn
+      ? ('Counting since ' + new Date(d.since).toLocaleString('en-US') + ' · Monthly reset: ' + resets.toUTCString().replace(' GMT', ' UTC'))
+      : ('شمارش از ' + new Date(d.since).toLocaleString('fa-IR') + ' · ریست ماه: ' + resets.toUTCString().replace(' GMT', ' UTC')));
   }
   async function load() {
     try { render(await bkFetchJson(API)); } catch (_) {}
@@ -1665,6 +1673,7 @@ window.BkCal = (function () {
   var mod = function (a, b) { return a - ~~(a / b) * b; };
   var BREAKS = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178];
   var MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+  var MONTHS_EN = ['Farvardin', 'Ordibehesht', 'Khordad', 'Tir', 'Mordad', 'Shahrivar', 'Mehr', 'Aban', 'Azar', 'Dey', 'Bahman', 'Esfand'];
   function jalCal(jy) {
     var bl = BREAKS.length, gy = jy + 621, leapJ = -14, jp = BREAKS[0], jm, jump = 0, leap, n;
     if (jy < jp || jy >= BREAKS[bl - 1]) return { leap: 0, gy: gy, march: 20 };
@@ -1704,14 +1713,23 @@ window.BkCal = (function () {
   function monthLength(jy, jm) { if (jm <= 6) return 31; if (jm <= 11) return 30; return jalCal(jy).leap === 0 ? 30 : 29; }
   var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
   function iso(v) { var j = toJalali(v); return j ? j.jy + '/' + p2(j.jm) + '/' + p2(j.jd) : ''; }
-  function longFa(v) { var j = toJalali(v); return j ? faNum(j.jd) + ' ' + MONTHS[j.jm - 1] + ' ' + faNum(j.jy) : ''; }
+  function longFa(v) {
+    if (window.__azLang && window.__azLang() === 'en') return longEn(v);
+    var j = toJalali(v);
+    return j ? faNum(j.jd) + ' ' + MONTHS[j.jm - 1] + ' ' + faNum(j.jy) : '';
+  }
+  function longEn(v) {
+    var d = (v instanceof Date) ? v : new Date(Number(v));
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  }
   function parseIso(s) {
     if (!s) return null;
     s = String(s).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }).trim();
     var m = /^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/.exec(s);
     return m ? toGregorian(+m[1], +m[2], +m[3]) : null;
   }
-  return { MONTHS: MONTHS, toJalali: toJalali, toGregorian: toGregorian, monthLength: monthLength, iso: iso, longFa: longFa, parseIso: parseIso, faNum: faNum, now: function () { return toJalali(new Date()); } };
+  return { MONTHS: MONTHS, MONTHS_EN: MONTHS_EN, toJalali: toJalali, toGregorian: toGregorian, monthLength: monthLength, iso: iso, longFa: longFa, longEn: longEn, parseIso: parseIso, faNum: faNum, now: function () { return toJalali(new Date()); } };
 })();
 
 window.BkJalaliPicker = function (opts) {
@@ -1720,14 +1738,19 @@ window.BkJalaliPicker = function (opts) {
   var previewEl = opts.preview ? document.getElementById(opts.preview) : null;
   if (!yearEl || !monthEl || !dayEl) return null;
   var value = '';
+  var isEn = function () { return !!(window.__azLang && window.__azLang() === 'en'); };
+  var noExpText = function () { return isEn() ? 'No expiry date' : 'بدون تاریخ انقضا'; };
   function onChangeCb() { if (typeof opts.onChange === 'function') opts.onChange(value); }
   function fillYears() {
-    var now = BkCal.now(); yearEl.innerHTML = '';
+    var now = BkCal.now(), keep = yearEl.value; yearEl.innerHTML = '';
     for (var y = now.jy - 1; y <= now.jy + 8; y++) { var o = document.createElement('option'); o.value = y; o.textContent = faNum(y); yearEl.appendChild(o); }
+    if (keep) yearEl.value = keep;
   }
   function fillMonths() {
-    monthEl.innerHTML = '';
-    BkCal.MONTHS.forEach(function (name, i) { var o = document.createElement('option'); o.value = i + 1; o.textContent = name; monthEl.appendChild(o); });
+    var keep = monthEl.value; monthEl.innerHTML = '';
+    var list = isEn() ? BkCal.MONTHS_EN : BkCal.MONTHS;
+    list.forEach(function (name, i) { var o = document.createElement('option'); o.value = i + 1; o.textContent = name; monthEl.appendChild(o); });
+    if (keep) monthEl.value = keep;
   }
   function fillDays() {
     var len = BkCal.monthLength(+yearEl.value, +monthEl.value), keep = +dayEl.value || 1;
@@ -1740,13 +1763,16 @@ window.BkJalaliPicker = function (opts) {
     value = y + '/' + (m < 10 ? '0' : '') + m + '/' + (d < 10 ? '0' : '') + d;
     if (previewEl) {
       var dt = BkCal.parseIso(value);
-      previewEl.textContent = dt ? ('انقضا: ' + BkCal.longFa(dt) + ' — ' + faNum(Math.max(0, Math.ceil((dt.getTime() - Date.now()) / 86400000))) + ' روز مانده') : '';
+      var days = dt ? Math.max(0, Math.ceil((dt.getTime() - Date.now()) / 86400000)) : 0;
+      previewEl.textContent = dt
+        ? (isEn() ? ('Expires: ' + BkCal.longEn(dt) + ' — ' + days + ' days left') : ('انقضا: ' + BkCal.longFa(dt) + ' — ' + faNum(days) + ' روز مانده'))
+        : '';
     }
     if (emit) onChangeCb();
   }
   fillYears(); fillMonths(); fillDays();
   function setValue(v) {
-    if (!v) { value = ''; if (previewEl) previewEl.textContent = 'بدون تاریخ انقضا'; return; }
+    if (!v) { value = ''; if (previewEl) previewEl.textContent = noExpText(); return; }
     var j = BkCal.toJalali(BkCal.parseIso(v) || new Date()); if (!j) return;
     if (!yearEl.querySelector('option[value="' + j.jy + '"]')) { var o = document.createElement('option'); o.value = j.jy; o.textContent = faNum(j.jy); yearEl.appendChild(o); }
     yearEl.value = j.jy; monthEl.value = j.jm; fillDays(); dayEl.value = j.jd; sync(false);
@@ -1757,12 +1783,16 @@ window.BkJalaliPicker = function (opts) {
   }
   [yearEl, monthEl].forEach(function (el) { el.addEventListener('change', function () { fillDays(); sync(true); }); });
   dayEl.addEventListener('change', function () { sync(true); });
-  if (clearEl) clearEl.addEventListener('click', function () { value = ''; if (previewEl) previewEl.textContent = 'بدون تاریخ انقضا'; onChangeCb(); });
+  if (clearEl) clearEl.addEventListener('click', function () { value = ''; if (previewEl) previewEl.textContent = noExpText(); onChangeCb(); });
   document.querySelectorAll('.azj-quick button[data-addays]').forEach(function (b) {
     b.addEventListener('click', function () { setFromDays(+b.getAttribute('data-addays')); });
   });
-  if (previewEl) previewEl.textContent = 'بدون تاریخ انقضا';
-  return { get: function () { return value; }, set: setValue, setFromDays: setFromDays, clear: function () { value = ''; if (previewEl) previewEl.textContent = 'بدون تاریخ انقضا'; } };
+  window.addEventListener('az-lang-change', function () {
+    fillYears(); fillMonths(); fillDays();
+    if (value) sync(false); else if (previewEl) previewEl.textContent = noExpText();
+  });
+  if (previewEl) previewEl.textContent = noExpText();
+  return { get: function () { return value; }, set: setValue, setFromDays: setFromDays, clear: function () { value = ''; if (previewEl) previewEl.textContent = noExpText(); } };
 };
 
 // --- Users Manager View (full-width 72px rows, modal, drawer, bulk, confirm dialogs) ---
@@ -3805,13 +3835,14 @@ window.BkJalaliPicker = function (opts) {
   function paintLogs() {
     var box = $('azLogBox'); if (!box) return;
     azSetText('azLogTitle', logFileName());
-    if (!lastLogLines.length) { box.textContent = 'فایل لاگ ' + state.logEngine + ' خالی است.'; return; }
+    var tr = window.__azT || function (fa) { return fa; };
+    if (!lastLogLines.length) { box.textContent = tr('فایل لاگ ' + state.logEngine + ' خالی است.', state.logEngine + ' log file is empty.'); return; }
     var filtered = lastLogLines.filter(function (line) {
       if (logLevel === 'err') return /FATAL|ERROR|panic|failed|\bERR\b/i.test(line) && !isBenignLogLine(line);
       if (logLevel === 'warn') return /WARN|FATAL|ERROR|panic|failed|\bERR\b/i.test(line) && !isBenignLogLine(line);
       return true;
     });
-    if (!filtered.length) { box.textContent = 'موردی با این فیلتر پیدا نشد.'; return; }
+    if (!filtered.length) { box.textContent = tr('موردی با این فیلتر پیدا نشد.', 'No log entries match this filter.'); return; }
     box.innerHTML = filtered.map(function (line) {
       var cls = (!isBenignLogLine(line) && /FATAL|ERROR|panic|failed|\bERR\b/i.test(line)) ? 'err' : ((!isBenignLogLine(line) && /WARN/i.test(line)) ? 'warn' : (/INFO|\bINF\b|Registered tunnel/i.test(line) ? 'info' : ''));
       return cls ? '<span class="' + cls + '">' + escapeHtml(line) + '</span>' : escapeHtml(line);
@@ -3825,7 +3856,10 @@ window.BkJalaliPicker = function (opts) {
       var rec = d && d[state.logEngine];
       lastLogLines = (rec && rec.exists && Array.isArray(rec.lines)) ? rec.lines : [];
       paintLogs();
-    } catch (err) { box.textContent = 'خطا در خواندن لاگ: ' + (err.message || ''); }
+    } catch (err) {
+      var tr = window.__azT || function (fa) { return fa; };
+      box.textContent = tr('خطا در خواندن لاگ: ', 'Failed to read log: ') + (err.message || '');
+    }
   }
   $('azLogLevel')?.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-lvl]'); if (!b) return;
@@ -4384,305 +4418,883 @@ window.BkJalaliPicker = function (opts) {
   setInterval(function () { if (document.visibilityState === 'visible') loadStatus(); }, 15 * 60 * 1000);
 })();
 
-// --- Full Bilingual FA / EN Translation Engine (WeakMap-backed, zero reload, RTL <-> LTR) ---
+// --- Full Bilingual FA / EN Translation Engine (WeakMap + MutationObserver, zero reload, RTL <-> LTR) ---
 window.__azI18n = (function () {
   var KEY = 'az.pg.lang.v41';
   var DICT = {
-    'پرش به محتوای اصلی': 'Skip to main content',
-    'پنل اختصاصی': 'Private panel',
-    'مدیریت حرفه‌ای و بدون محدودیت': 'Private panel',
-    'مدیریت حرفه‌ای، امن و بدون محدودیت': 'Private panel',
-    'نمای کلی': 'Overview',
-    'خانه': 'Home',
-    'کاربران': 'Users',
-    'اتصال‌ها': 'Connections',
-    'پروتکل‌ها و قدرت': 'Protocols & Power',
-    'پایش': 'Monitoring',
-    'ترافیک': 'Traffic',
-    'پیکربندی': 'Configuration',
-    'تنظیمات': 'Settings',
-    'برند و متن': 'Brand & Text',
-    'ظاهر و تم': 'Appearance',
-    'نام‌گذاری': 'Naming',
-    'چیدمان': 'Layout',
-    'بخش‌ها': 'Sections',
-    'سلامت و لاگ‌ها': 'Health & Logs',
-    'امنیت و بکاپ': 'Security & Backup',
-    'خروج': 'Logout',
-    'خروج از پنل': 'Sign out',
-    'جستجو در پنل…': 'Search panel…',
-    'جستجوی سریع': 'Quick search',
-    'بروزرسانی': 'Updates',
-    'بررسی بروزرسانی': 'Check updates',
-    'بروزرسانی پنل و هسته‌ها': 'Panel & core updates',
-    'تغییر تم روشن/تیره': 'Toggle light/dark theme',
-    'جمع کردن منو': 'Collapse sidebar',
-    'باز کردن منو': 'Expand sidebar',
-    'نمای کلی سرور و وضعیت سرویس': 'Server overview and service status',
-    'ساخت، سهمیه، انقضای شمسی و قطع دسترسی': 'Create, quota, expiry, and access control',
-    'Reality، Fragment، TLS، DNS و آی‌پی تمیز': 'Reality, Fragment, TLS, DNS & clean IPs',
-    'آمار مصرف و نمودار ۲۴ ساعت گذشته': 'Usage statistics and 24-hour chart',
-    'در حال بررسی سرویس…': 'Checking service…',
-    'سرویس آنلاین است': 'Service is online',
-    'در حال بررسی موتورها': 'Checking engines',
-    'پنل مدیریت': 'Admin Panel',
-    'موقعیت': 'Location',
-    'پورت': 'Port',
-    'موتورها': 'Engines',
-    'رم سرور': 'Server RAM',
-    'آپ‌تایم': 'Uptime',
-    'کاربر جدید': 'New user',
-    'سلامت سرویس': 'Service health',
-    'مصرف امروز': 'Today usage',
-    'ترافیک کل امروز (آپلود + دانلود)': 'Total traffic today (upload + download)',
-    'کاربران فعال': 'Active users',
-    'اشتراک‌های مجاز به اتصال': 'Subscriptions allowed to connect',
-    'کانفیگ‌های فعال': 'Active configs',
-    'آماده دریافت در کلاینت': 'Ready for client apps',
-    'نیازمند توجه': 'Needs attention',
-    'نزدیک انقضا، بالای ۸۰٪ یا قطع‌شده': 'Expiring, over 80%, or disabled',
-    'وضعیت هسته‌ها و سرویس': 'Core & service status',
-    'پایش لحظه‌ای sing-box، Xray-core و شبکه': 'Live sing-box, Xray-core, and network monitoring',
-    'سالم': 'Healthy',
-    'بررسی لازم': 'Check needed',
-    'گزارش کامل': 'Full report',
-    'امتیاز سلامت:': 'Health score:',
-    'در حال بررسی': 'Checking',
-    'در حال اجرا': 'Running',
-    'غیرفعال': 'Inactive',
-    'متصل': 'Connected',
-    'مدیریت کاربران': 'Manage users',
-    'ترافیک ۲۴ ساعت گذشته': 'Last 24h traffic',
-    'جزئیات ترافیک': 'Traffic details',
-    'پروتکل‌های کلیدی': 'Key protocols',
-    'ویرایش': 'Edit',
-    'دسترسی سریع': 'Quick actions',
-    'مدیریت سهمیه، انقضای شمسی و لینک': 'Quota, expiry, and subscription links',
-    'Reality، Fragment و آی‌پی تمیز': 'Reality, Fragment & clean IPs',
-    'آمار مصرف و نمودار ۲۴ ساعت': 'Usage stats & 24h chart',
-    'برند، نام‌گذاری، چیدمان و بکاپ': 'Brand, naming, layout & backup',
-    'تست واقعی کانفیگ‌ها و مانیتورینگ': 'Real config tests & monitoring',
-    'همه اشتراک‌ها در وضعیت عادی هستند.': 'All subscriptions are healthy.',
-    'مسدود': 'Disabled',
-    'منقضی': 'Expired',
-    'اتمام حجم': 'Depleted',
-    'نزدیک انقضا': 'Expiring soon',
-    'نزدیک سقف': 'Near limit',
-    'فعال': 'Active',
-    'هشدار': 'Warning',
-    'بالای ۸۰٪': 'Over 80%',
-    'مشاهده': 'View',
-    'کل کاربران': 'Total users',
-    'فعال / آنلاین': 'Active / Online',
-    'مصرف کل': 'Total used',
-    'مجموع حجم': 'Total quota',
-    'جستجوی نام یا یادداشت…': 'Search name or note…',
-    'همه وضعیت‌ها': 'All statuses',
-    'نزدیک انقضا یا سقف': 'Expiring soon',
-    'مسدود / غیرفعال': 'Disabled',
-    'جدیدترین': 'Newest',
-    'نام': 'Name',
-    'بیشترین مصرف': 'Highest usage',
-    'کمترین باقی‌مانده': 'Lowest remaining',
-    'نزدیک‌ترین انقضا': 'Nearest expiry',
-    'برون‌بری و پشتیبان': 'Export & backup',
-    'خروجی JSON کاربران': 'Export users JSON',
-    'خروجی CSV کاربران': 'Export users CSV',
-    'بکاپ و بازیابی تنظیمات': 'Backup & restore settings',
-    'کاربر و وضعیت': 'User & status',
-    'مصرف': 'Usage',
-    'باقی‌مانده': 'Remaining',
-    'انقضا': 'Expiry',
-    'آخرین اتصال': 'Last seen',
-    'عملیات': 'Actions',
-    'هنوز کاربری ساخته نشده است.': 'No users created yet.',
-    'کاربری با این جستجو یا فیلتر پیدا نشد.': 'No users match this search or filter.',
-    'پاک کردن فیلتر': 'Clear filter',
-    'نامحدود': 'Unlimited',
-    'بدون انقضا': 'No expiry',
-    'منقضی شده': 'Expired',
-    'تمدید سریع': 'Quick renew',
-    'فعال‌سازی': 'Enable',
-    'مسدودسازی': 'Disable',
-    'قطع اتصال': 'Disconnect',
-    'ریست مصرف': 'Reset usage',
-    'لغو انتخاب': 'Clear selection',
-    'مشاهده جزئیات': 'View details',
-    'باز کردن صفحه ساب': 'Open sub page',
-    'صفحه ساب': 'Sub page',
-    'قطع اتصال‌های زنده': 'Disconnect live sessions',
-    'بازتولید لینک اشتراک': 'Regenerate sub link',
-    'مسدودسازی کاربر': 'Disable user',
-    'فعال‌سازی کاربر': 'Enable user',
-    'حذف کاربر': 'Delete user',
-    'کپی': 'Copy',
-    'کپی پیام اشتراک': 'Copy welcome message',
-    'کپی لینک اشتراک': 'Copy subscription link',
-    'کد QR': 'QR Code',
-    'هویت': 'Identity',
-    'نام کاربر': 'Username',
-    'یادداشت': 'Note',
-    '(اختیاری)': '(optional)',
-    'محدودیت‌ها': 'Limits',
-    'حجم (گیگابایت)': 'Quota (GB)',
-    'خالی یا ۰ یعنی حجم نامحدود.': 'Empty or 0 means unlimited quota.',
-    'تاریخ انقضا (شمسی)': 'Expiry date (Jalali)',
-    'شخصی‌سازی اشتراک': 'Subscription customization',
-    'نام ساب اختصاصی': 'Custom sub title',
-    'پیشوند کانفیگ اختصاصی': 'Custom node prefix',
-    'انصراف': 'Cancel',
-    'ساخت کاربر': 'Create user',
-    'ذخیره تغییرات': 'Save changes',
-    'جزئیات کاربر': 'User details',
-    'ویرایش کاربر': 'Edit user',
-    'لینک اشتراک': 'Subscription link',
-    'مصرف حجم': 'Data usage',
-    'اعتبار': 'Validity',
-    'اتصال زنده': 'Live',
-    'تلاش مجدد': 'Retry',
-    'خطا در دریافت لیست کاربران.': 'Failed to load users.',
-    'مصرف تخمینی عبوری از همه کانفیگ‌ها (آپلود + دانلود). ماه در ساعت ۰۰:۰۰ UTC روز اول ریست می‌شود.': 'Estimated traffic across all configs (upload + download). Resets on the 1st at 00:00 UTC.',
-    'دانلود': 'Download',
-    'آپلود': 'Upload',
-    '۲۴ ساعت گذشته': 'Last 24 hours',
-    'در حال جمع‌آوری داده…': 'Collecting data…',
-    'امروز (UTC)': 'Today (UTC)',
-    'کل': 'All time',
-    'کانفیگ': 'Config',
-    'امروز': 'Today',
-    'آپلود ماه': 'Month up',
-    'دانلود ماه': 'Month down',
-    'جمع ماه': 'Month total',
-    'جمع': 'Total',
-    'سلامت و کیفیت سرویس': 'Service health & quality',
-    'بررسی موتورها، گواهی TLS، DNS و منابع سرور.': 'Inspect engines, TLS cert, DNS, and server resources.',
-    'ری‌استارت موتورها': 'Restart engines',
-    'امتیاز از ۱۰۰': 'Score / 100',
-    'تست واقعی کانفیگ‌ها': 'Real config tests',
-    'تست همه': 'Test all',
-    'پروتکل': 'Protocol',
-    'تأخیر': 'Latency',
-    'وضعیت': 'Status',
-    'هنوز تستی اجرا نشده است.': 'No tests executed yet.',
-    'لاگ زنده موتورها': 'Live engine logs',
-    'خواندن مجدد': 'Reload',
-    'همه': 'All',
-    'خطا': 'Error',
-    'همه‌چیز سالم است': 'All systems healthy',
-    'تغییرات ذخیره نشده وجود دارد': 'You have unsaved changes',
-    'انصراف از تغییرات': 'Discard',
-    'ذخیره': 'Save',
-    'بازنشانی': 'Reset',
-    'بستن': 'Close',
-    'بررسی مجدد': 'Check again',
-    'تأیید': 'Confirm',
-    'تأیید عملیات': 'Confirm action',
-    'اسکن کد QR': 'Scan QR Code',
-    'کلیدهای میانبر پنل': 'Keyboard shortcuts',
-    'جستجو در صفحه‌ها و کارها…': 'Search pages and actions…',
-    'نتیجه‌ای پیدا نشد': 'No results found',
-    'حالت نمایش': 'Appearance mode',
-    'روشن': 'Light',
-    'تیره': 'Dark',
-    'سیستم': 'System',
-    'پالت رنگ پایه': 'Base palette',
-    'رنگ تاکیدی': 'Accent color',
-    'گوشه‌ها': 'Corner radius',
-    'بازنشانی ظاهر': 'Reset theme',
-    'تغییر رمز عبور پنل': 'Change panel password',
-    'رمز فعلی': 'Current password',
-    'رمز جدید': 'New password',
-    'تغییر رمز عبور': 'Change password',
-    'توکن اشتراک مالک': 'Owner subscription token',
-    'بازتولید توکن مالک': 'Rotate owner token',
-    'پشتیبان‌گیری و بازیابی تنظیمات': 'Settings backup & restore',
-    'دانلود بکاپ JSON': 'Download JSON backup',
-    'بازیابی از فایل بکاپ': 'Restore from backup',
-    'تنظیمات · هویت برند، لوگو، متن‌ها و اعلان': 'Settings · Brand identity, logo, text & announcement',
-    'تنظیمات · حالت روشن/تیره، پالت رنگ و سبک': 'Settings · Light/dark mode, palettes & style',
-    'تنظیمات · قالب عنوان و نام زنده کانفیگ‌ها': 'Settings · Subscription title & live node remarks',
-    'تنظیمات · تراکم پنل و ظاهر کارت‌های ساب': 'Settings · Panel density & subscription card style',
-    'تنظیمات · نمایش بخش‌ها و اپلیکیشن‌ها': 'Settings · Visible sections & client apps',
-    'تنظیمات · امتیاز کیفیت، منابع سرور و لاگ موتورها': 'Settings · Health score, resources & engine logs',
-    'تنظیمات · رمز عبور، توکن مالک و پشتیبان': 'Settings · Password, owner token & backup',
-    'بررسی موتورها، گواهی TLS، تست واقعی کانفیگ‌ها و لاگ زنده.': 'Inspect engines, TLS cert, real config probes, and live logs.',
-    'مشخصات برند، متن‌ها، لوگو و اعلان صفحه اشتراک کاربران.': 'Brand info, copy, logo, and subscription page banner.',
-    'شخصی‌سازی کامل ظاهر پنل (حالت نمایش، سبک، رنگ پایه، رنگ تاکیدی و گوشه‌ها).': 'Customize panel mode, preset style, base palette, accent, and radius.',
-    'الگوی نام‌گذاری پروفایل و کانفیگ‌ها در کلاینت‌ها.': 'Naming templates for client profile titles and configs.',
-    'تنظیم تراکم پنل، استایل کارت‌ها و رنگ تاکیدی صفحه اشتراک.': 'Configure panel density, sub card style, and accent color.',
-    'انتخاب بخش‌ها و اپلیکیشن‌های قابل نمایش در صفحه اشتراک.': 'Choose visible sections and client apps on the sub page.',
-    'تغییر رمز پنل، بازتولید توکن مالک و بازیابی تنظیمات.': 'Change panel password, rotate owner token, and restore settings.',
-    'فونت محلی': 'Local fonts',
-    'طراحی PasarGuard · فونت محلی': 'PasarGuard Design · Local fonts',
-    'تم تیره · فونت محلی': 'Dark mode · Local fonts',
-    'دسترسی غیرفعال شده است': 'Access is disabled',
-    'مهلت اشتراک به پایان رسیده': 'Subscription has expired',
-    'سقف ترافیک پر شده است': 'Traffic quota depleted',
-    '۲۴h': '24h',
-    'تم روشن · فونت محلی': 'Light mode · Local fonts',
-    '(مالک)': '(Owner)',
-    'آنلاین': 'Online',
-    'تست واقعی کانفیگ‌ها': 'Real config probes',
-    'پشتیبانی': 'Support',
-    'سبک طراحی (PasarGuard Presets)': 'Design style presets',
-    'تنظیم همزمان تراکم، سایه کارت‌ها و انحنای گوشه‌ها.': 'Adjust density, card surface, and corner radius together.',
-    'رنگ خنثی پس‌زمینه، کارت‌ها و نوار کناری.': 'Neutral palette for background, cards, and sidebar.',
-    'انتخاب حالت تیره، روشن یا همگام با تنظیمات سیستم‌عامل (ذخیره در مرورگر شما).': 'Choose dark, light, or system theme (saved locally).',
-    'پاک کردن لاگ': 'Clear log',
-    'تونل Cloudflare Argo': 'Cloudflare Argo Tunnel',
-    'آدرس عمومی:': 'Public URL:',
-    'کپی لینک': 'Copy link',
-    'شروع تونل': 'Start tunnel',
-    'راه‌اندازی مجدد': 'Restart',
-    'توقف تونل': 'Stop tunnel',
-    'نصب cloudflared': 'Install cloudflared',
-    'تونل سریع (Quick Tunnel)': 'Quick Tunnel',
-    'تونل نام‌دار (Named Tunnel)': 'Named Tunnel',
-    'پروتکل اتصال تونل': 'Tunnel protocol',
-    'HTTP/2 (پیشنهادی برای شبکه‌های محدود)': 'HTTP/2 (recommended on restricted networks)',
-    'QUIC (UDP — سرعت بالاتر در شبکه آزاد)': 'QUIC (UDP — faster on open networks)',
-    'خودکار': 'Auto',
-    'اجرای خودکار هنگام بالا آمدن پنل': 'Auto-start on panel boot',
-    'در صورت خاموش بودن، تونل فقط به صورت دستی اجرا می‌شود': 'When off, tunnel starts manually only',
-    'دامنه اختصاصی تونل': 'Custom tunnel domain',
-    'نمایش': 'Show',
-    'پنهان': 'Hide',
-    'حذف توکن ذخیره‌شده': 'Clear saved token',
-    'ذخیره تنظیمات Argo': 'Save Argo settings',
-    'بروزرسانی وضعیت': 'Refresh status',
-    'مدیریت تونل Cloudflare Argo': 'Manage Cloudflare Argo Tunnel',
-    'هنوز لاگی از cloudflared ثبت نشده است.': 'No cloudflared logs recorded yet.',
-    'عبور امن ترافیک WebSocket از شبکه لبه Cloudflare روی پورت ۴۴۳ (بدون نیاز به باز کردن پورت ورودی روی سرور).': 'Route WebSocket traffic securely over Cloudflare edge on port 443 (no inbound port required).',
-    'بدون نیاز به دامنه و حساب کاربری؛ تولید خودکار دامنه تصادفی trycloudflare.com': 'No domain or account needed; automatically generates a random trycloudflare.com hostname.',
-    'دامنه ثابت و پایدار روی Cloudflare Zero Trust با توکن اختصاصی': 'Persistent custom domain on Cloudflare Zero Trust using a tunnel token.',
-    'اگر UDP در شبکه سرور محدود است، HTTP/2 پایدارترین انتخاب است.': 'If UDP is restricted on your server network, HTTP/2 is the most reliable choice.',
-    'سرویس Public Hostname تعریف‌شده در داشبورد Cloudflare Zero Trust را وارد کنید.': 'Enter the Public Hostname configured in your Cloudflare Zero Trust dashboard.',
-    'توکن به‌صورت امن در متغیر محیطی TUNNEL_TOKEN اجرا می‌شود و هرگز در خط فرمان یا API عمومی نمایش داده نمی‌شود.': 'Passed securely via TUNNEL_TOKEN env var; never exposed on CLI args or public APIs.',
-    'حالت تونل': 'Tunnel mode',
-    'نمایش یا پنهان کردن توکن': 'Show or hide token',
-    'توکن Cloudflare Tunnel': 'Cloudflare Tunnel Token',
-    'نصب نشده': 'Not installed',
-    'متصل': 'Connected',
-    'در حال اتصال…': 'Connecting…',
-    'پروتکل‌ها و قدرت کانفیگ': 'Protocols & Power',
-    'بازنشانی پیش‌فرض': 'Reset defaults',
-    'ذخیره و اعمال زنده': 'Save & apply live',
-    'پروتکل‌ها': 'Protocols',
-    'TLS و آی‌پی تمیز': 'TLS & Clean IPs',
-    'XHTTP و ضد فیلتر': 'XHTTP & Anti-DPI',
-    'مسیریابی و DNS': 'Routing & DNS',
-    'مسیرها': 'Paths',
-    'کانفیگ‌های دستی': 'Custom nodes',
-    'پروفایل‌های آماده': 'Quick presets',
-    'تنظیم سریع تعادل، سازگاری یا مقاومت بیشتر': 'Quickly tune for balance, compatibility, or anti-DPI',
-    'متعادل': 'Balanced',
-    'سازگاری': 'Compatible',
-    'ضد DPI': 'Anti-DPI',
-    'استفاده از تونل نام‌دار': 'Use Named Tunnel',
-    'محدودیت نرخ (429)': 'Rate limited (429)'
+    "پرش به محتوای اصلی": "Skip to main content",
+    "پنل اختصاصی": "Private panel",
+    "مدیریت حرفه‌ای و بدون محدودیت": "Private panel",
+    "مدیریت حرفه‌ای، امن و بدون محدودیت": "Private panel",
+    "نمای کلی": "Overview",
+    "خانه": "Home",
+    "کاربران": "Users",
+    "اتصال‌ها": "Connections",
+    "پروتکل‌ها و قدرت": "Protocols & Power",
+    "پایش": "Monitoring",
+    "ترافیک": "Traffic",
+    "پیکربندی": "Configuration",
+    "تنظیمات": "Settings",
+    "برند و متن": "Brand & Text",
+    "ظاهر و تم": "Appearance",
+    "نام‌گذاری": "Naming",
+    "چیدمان": "Layout",
+    "بخش‌ها": "Sections",
+    "سلامت و لاگ‌ها": "Health & Logs",
+    "امنیت و بکاپ": "Security & Backup",
+    "خروج": "Logout",
+    "خروج از پنل": "Sign out",
+    "جستجو در پنل…": "Search panel…",
+    "جستجوی سریع": "Quick search",
+    "بروزرسانی": "Updates",
+    "بررسی بروزرسانی": "Check updates",
+    "بروزرسانی پنل و هسته‌ها": "Panel & core updates",
+    "تغییر تم روشن/تیره": "Toggle light/dark theme",
+    "جمع کردن منو": "Collapse sidebar",
+    "باز کردن منو": "Expand sidebar",
+    "نمای کلی سرور و وضعیت سرویس": "Server overview and service status",
+    "ساخت، سهمیه، انقضای شمسی و قطع دسترسی": "Create, quota, expiry, and access control",
+    "Reality، Fragment، TLS، DNS و آی‌پی تمیز": "Reality, Fragment, TLS, DNS & clean IPs",
+    "آمار مصرف و نمودار ۲۴ ساعت گذشته": "Usage statistics and 24-hour chart",
+    "در حال بررسی سرویس…": "Checking service…",
+    "سرویس آنلاین است": "Service is online",
+    "در حال بررسی موتورها": "Checking engines",
+    "پنل مدیریت": "Admin Panel",
+    "موقعیت": "Location",
+    "پورت": "Port",
+    "موتورها": "Engines",
+    "رم سرور": "Server RAM",
+    "آپ‌تایم": "Uptime",
+    "کاربر جدید": "New user",
+    "سلامت سرویس": "Service health",
+    "مصرف امروز": "Today usage",
+    "ترافیک کل امروز (آپلود + دانلود)": "Total traffic today (upload + download)",
+    "کاربران فعال": "Active users",
+    "اشتراک‌های مجاز به اتصال": "Subscriptions allowed to connect",
+    "کانفیگ‌های فعال": "Active configs",
+    "آماده دریافت در کلاینت": "Ready for client apps",
+    "نیازمند توجه": "Needs attention",
+    "نزدیک انقضا، بالای ۸۰٪ یا قطع‌شده": "Expiring, over 80%, or disabled",
+    "وضعیت هسته‌ها و سرویس": "Core & service status",
+    "پایش لحظه‌ای sing-box، Xray-core و شبکه": "Live sing-box, Xray-core, and network monitoring",
+    "سالم": "Healthy",
+    "بررسی لازم": "Check needed",
+    "گزارش کامل": "Full report",
+    "امتیاز سلامت:": "Health score:",
+    "در حال بررسی": "Checking",
+    "در حال اجرا": "Running",
+    "غیرفعال": "Inactive",
+    "متصل": "Connected",
+    "مدیریت کاربران": "Manage users",
+    "ترافیک ۲۴ ساعت گذشته": "Last 24h traffic",
+    "جزئیات ترافیک": "Traffic details",
+    "پروتکل‌های کلیدی": "Key protocols",
+    "ویرایش": "Edit",
+    "دسترسی سریع": "Quick actions",
+    "مدیریت سهمیه، انقضای شمسی و لینک": "Quota, expiry, and subscription links",
+    "Reality، Fragment و آی‌پی تمیز": "Reality, Fragment & clean IPs",
+    "آمار مصرف و نمودار ۲۴ ساعت": "Usage stats & 24h chart",
+    "برند، نام‌گذاری، چیدمان و بکاپ": "Brand, naming, layout & backup",
+    "تست واقعی کانفیگ‌ها و مانیتورینگ": "Real config tests & monitoring",
+    "همه اشتراک‌ها در وضعیت عادی هستند.": "All subscriptions are healthy.",
+    "مسدود": "Disabled",
+    "منقضی": "Expired",
+    "اتمام حجم": "Depleted",
+    "نزدیک انقضا": "Expiring soon",
+    "نزدیک سقف": "Near limit",
+    "فعال": "Active",
+    "هشدار": "Warning",
+    "بالای ۸۰٪": "Over 80%",
+    "مشاهده": "View",
+    "کل کاربران": "Total users",
+    "فعال / آنلاین": "Active / Online",
+    "مصرف کل": "Total used",
+    "مجموع حجم": "Total quota",
+    "جستجوی نام یا یادداشت…": "Search name or note…",
+    "همه وضعیت‌ها": "All statuses",
+    "نزدیک انقضا یا سقف": "Expiring soon",
+    "مسدود / غیرفعال": "Disabled",
+    "جدیدترین": "Newest",
+    "نام": "Name",
+    "بیشترین مصرف": "Highest usage",
+    "کمترین باقی‌مانده": "Lowest remaining",
+    "نزدیک‌ترین انقضا": "Nearest expiry",
+    "برون‌بری و پشتیبان": "Export & backup",
+    "خروجی JSON کاربران": "Export users JSON",
+    "خروجی CSV کاربران": "Export users CSV",
+    "بکاپ و بازیابی تنظیمات": "Backup & restore settings",
+    "کاربر و وضعیت": "User & status",
+    "مصرف": "Usage",
+    "باقی‌مانده": "Remaining",
+    "انقضا": "Expiry",
+    "آخرین اتصال": "Last seen",
+    "عملیات": "Actions",
+    "هنوز کاربری ساخته نشده است.": "No users created yet.",
+    "کاربری با این جستجو یا فیلتر پیدا نشد.": "No users match this search or filter.",
+    "پاک کردن فیلتر": "Clear filter",
+    "نامحدود": "Unlimited",
+    "بدون انقضا": "No expiry",
+    "منقضی شده": "Expired",
+    "تمدید سریع": "Quick renew",
+    "فعال‌سازی": "Enable",
+    "مسدودسازی": "Disable",
+    "قطع اتصال": "Disconnect",
+    "ریست مصرف": "Reset usage",
+    "لغو انتخاب": "Clear selection",
+    "مشاهده جزئیات": "View details",
+    "باز کردن صفحه ساب": "Open sub page",
+    "صفحه ساب": "Sub page",
+    "قطع اتصال‌های زنده": "Disconnect live sessions",
+    "بازتولید لینک اشتراک": "Regenerate sub link",
+    "مسدودسازی کاربر": "Disable user",
+    "فعال‌سازی کاربر": "Enable user",
+    "حذف کاربر": "Delete user",
+    "کپی": "Copy",
+    "کپی پیام اشتراک": "Copy welcome message",
+    "کپی لینک اشتراک": "Copy subscription link",
+    "کد QR": "QR Code",
+    "هویت": "Identity",
+    "نام کاربر": "Username",
+    "یادداشت": "Note",
+    "(اختیاری)": "(optional)",
+    "محدودیت‌ها": "Limits",
+    "حجم (گیگابایت)": "Quota (GB)",
+    "خالی یا ۰ یعنی حجم نامحدود.": "Empty or 0 means unlimited quota.",
+    "تاریخ انقضا (شمسی)": "Expiry date (Jalali)",
+    "شخصی‌سازی اشتراک": "Subscription customization",
+    "نام ساب اختصاصی": "Custom sub title",
+    "پیشوند کانفیگ اختصاصی": "Custom node prefix",
+    "انصراف": "Cancel",
+    "ساخت کاربر": "Create user",
+    "ذخیره تغییرات": "Save changes",
+    "جزئیات کاربر": "User details",
+    "ویرایش کاربر": "Edit user",
+    "لینک اشتراک": "Subscription link",
+    "مصرف حجم": "Data usage",
+    "اعتبار": "Validity",
+    "اتصال زنده": "Live",
+    "تلاش مجدد": "Retry",
+    "خطا در دریافت لیست کاربران.": "Failed to load users.",
+    "مصرف تخمینی عبوری از همه کانفیگ‌ها (آپلود + دانلود). ماه در ساعت ۰۰:۰۰ UTC روز اول ریست می‌شود.": "Estimated traffic across all configs (upload + download). Resets on the 1st at 00:00 UTC.",
+    "دانلود": "Download",
+    "آپلود": "Upload",
+    "۲۴ ساعت گذشته": "Last 24 hours",
+    "در حال جمع‌آوری داده…": "Collecting data…",
+    "امروز (UTC)": "Today (UTC)",
+    "کل": "All time",
+    "کانفیگ": "Config",
+    "امروز": "Today",
+    "آپلود ماه": "Month up",
+    "دانلود ماه": "Month down",
+    "جمع ماه": "Month total",
+    "جمع": "Total",
+    "سلامت و کیفیت سرویس": "Service health & quality",
+    "بررسی موتورها، گواهی TLS، DNS و منابع سرور.": "Inspect engines, TLS cert, DNS, and server resources.",
+    "ری‌استارت موتورها": "Restart engines",
+    "امتیاز از ۱۰۰": "Score / 100",
+    "تست واقعی کانفیگ‌ها": "Real config probes",
+    "تست همه": "Test all",
+    "پروتکل": "Protocol",
+    "تأخیر": "Latency",
+    "وضعیت": "Status",
+    "هنوز تستی اجرا نشده است.": "No tests executed yet.",
+    "لاگ زنده موتورها": "Live engine logs",
+    "خواندن مجدد": "Reload",
+    "همه": "All",
+    "خطا": "Error",
+    "همه‌چیز سالم است": "All systems healthy",
+    "تغییرات ذخیره نشده وجود دارد": "You have unsaved changes",
+    "انصراف از تغییرات": "Discard",
+    "ذخیره": "Save",
+    "بازنشانی": "Reset",
+    "بستن": "Close",
+    "بررسی مجدد": "Check again",
+    "تأیید": "Confirm",
+    "تأیید عملیات": "Confirm action",
+    "اسکن کد QR": "Scan QR Code",
+    "کلیدهای میانبر پنل": "Keyboard shortcuts",
+    "جستجو در صفحه‌ها و کارها…": "Search pages and actions…",
+    "نتیجه‌ای پیدا نشد": "No results found",
+    "حالت نمایش": "Appearance mode",
+    "روشن": "Light",
+    "تیره": "Dark",
+    "سیستم": "System",
+    "پالت رنگ پایه": "Base palette",
+    "رنگ تاکیدی": "Accent color",
+    "گوشه‌ها": "Corner radius",
+    "بازنشانی ظاهر": "Reset theme",
+    "تغییر رمز عبور پنل": "Change panel password",
+    "رمز فعلی": "Current password",
+    "رمز جدید": "New password",
+    "تغییر رمز عبور": "Change password",
+    "توکن اشتراک مالک": "Owner subscription token",
+    "بازتولید توکن مالک": "Rotate owner token",
+    "پشتیبان‌گیری و بازیابی تنظیمات": "Settings backup & restore",
+    "دانلود بکاپ JSON": "Download JSON backup",
+    "بازیابی از فایل بکاپ": "Restore from backup",
+    "تنظیمات · هویت برند، لوگو، متن‌ها و اعلان": "Settings · Brand identity, logo, text & announcement",
+    "تنظیمات · حالت روشن/تیره، پالت رنگ و سبک": "Settings · Light/dark mode, palettes & style",
+    "تنظیمات · قالب عنوان و نام زنده کانفیگ‌ها": "Settings · Subscription title & live node remarks",
+    "تنظیمات · تراکم پنل و ظاهر کارت‌های ساب": "Settings · Panel density & subscription card style",
+    "تنظیمات · نمایش بخش‌ها و اپلیکیشن‌ها": "Settings · Visible sections & client apps",
+    "تنظیمات · امتیاز کیفیت، منابع سرور و لاگ موتورها": "Settings · Health score, resources & engine logs",
+    "تنظیمات · رمز عبور، توکن مالک و پشتیبان": "Settings · Password, owner token & backup",
+    "بررسی موتورها، گواهی TLS، تست واقعی کانفیگ‌ها و لاگ زنده.": "Inspect engines, TLS cert, real config probes, and live logs.",
+    "مشخصات برند، متن‌ها، لوگو و اعلان صفحه اشتراک کاربران.": "Brand info, copy, logo, and subscription page banner.",
+    "شخصی‌سازی کامل ظاهر پنل (حالت نمایش، سبک، رنگ پایه، رنگ تاکیدی و گوشه‌ها).": "Customize panel mode, preset style, base palette, accent, and radius.",
+    "الگوی نام‌گذاری پروفایل و کانفیگ‌ها در کلاینت‌ها.": "Naming templates for client profile titles and configs.",
+    "تنظیم تراکم پنل، استایل کارت‌ها و رنگ تاکیدی صفحه اشتراک.": "Configure panel density, sub card style, and accent color.",
+    "انتخاب بخش‌ها و اپلیکیشن‌های قابل نمایش در صفحه اشتراک.": "Choose visible sections and client apps on the sub page.",
+    "تغییر رمز پنل، بازتولید توکن مالک و بازیابی تنظیمات.": "Change panel password, rotate owner token, and restore settings.",
+    "فونت محلی": "Local fonts",
+    "طراحی PasarGuard · فونت محلی": "PasarGuard Design · Local fonts",
+    "تم تیره · فونت محلی": "Dark mode · Local fonts",
+    "دسترسی غیرفعال شده است": "Access is disabled",
+    "مهلت اشتراک به پایان رسیده": "Subscription has expired",
+    "سقف ترافیک پر شده است": "Traffic quota depleted",
+    "۲۴h": "24h",
+    "تم روشن · فونت محلی": "Light mode · Local fonts",
+    "(مالک)": "(Owner)",
+    "آنلاین": "Online",
+    "پشتیبانی": "Support",
+    "سبک طراحی (PasarGuard Presets)": "Design style presets",
+    "تنظیم همزمان تراکم، سایه کارت‌ها و انحنای گوشه‌ها.": "Adjust density, card surface, and corner radius together.",
+    "رنگ خنثی پس‌زمینه، کارت‌ها و نوار کناری.": "Neutral palette for background, cards, and sidebar.",
+    "انتخاب حالت تیره، روشن یا همگام با تنظیمات سیستم‌عامل (ذخیره در مرورگر شما).": "Choose dark, light, or system theme (saved locally).",
+    "پاک کردن لاگ": "Clear log",
+    "تونل Cloudflare Argo": "Cloudflare Argo Tunnel",
+    "آدرس عمومی:": "Public URL:",
+    "کپی لینک": "Copy link",
+    "شروع تونل": "Start tunnel",
+    "راه‌اندازی مجدد": "Restart",
+    "توقف تونل": "Stop tunnel",
+    "نصب cloudflared": "Install cloudflared",
+    "تونل سریع (Quick Tunnel)": "Quick Tunnel",
+    "تونل نام‌دار (Named Tunnel)": "Named Tunnel",
+    "پروتکل اتصال تونل": "Tunnel protocol",
+    "HTTP/2 (پیشنهادی برای شبکه‌های محدود)": "HTTP/2 (recommended on restricted networks)",
+    "QUIC (UDP — سرعت بالاتر در شبکه آزاد)": "QUIC (UDP — faster on open networks)",
+    "خودکار": "Auto",
+    "اجرای خودکار هنگام بالا آمدن پنل": "Auto-start on panel boot",
+    "در صورت خاموش بودن، تونل فقط به صورت دستی اجرا می‌شود": "When off, tunnel starts manually only",
+    "دامنه اختصاصی تونل": "Custom tunnel domain",
+    "نمایش": "Show",
+    "پنهان": "Hide",
+    "حذف توکن ذخیره‌شده": "Clear saved token",
+    "ذخیره تنظیمات Argo": "Save Argo settings",
+    "بروزرسانی وضعیت": "Refresh status",
+    "مدیریت تونل Cloudflare Argo": "Manage Cloudflare Argo Tunnel",
+    "هنوز لاگی از cloudflared ثبت نشده است.": "No cloudflared logs recorded yet.",
+    "عبور امن ترافیک WebSocket از شبکه لبه Cloudflare روی پورت ۴۴۳ (بدون نیاز به باز کردن پورت ورودی روی سرور).": "Route WebSocket traffic securely over Cloudflare edge on port 443 (no inbound port required).",
+    "بدون نیاز به دامنه و حساب کاربری؛ تولید خودکار دامنه تصادفی trycloudflare.com": "No domain or account needed; automatically generates a random trycloudflare.com hostname.",
+    "دامنه ثابت و پایدار روی Cloudflare Zero Trust با توکن اختصاصی": "Persistent custom domain on Cloudflare Zero Trust using a tunnel token.",
+    "اگر UDP در شبکه سرور محدود است، HTTP/2 پایدارترین انتخاب است.": "If UDP is restricted on your server network, HTTP/2 is the most reliable choice.",
+    "سرویس Public Hostname تعریف‌شده در داشبورد Cloudflare Zero Trust را وارد کنید.": "Enter the Public Hostname configured in your Cloudflare Zero Trust dashboard.",
+    "توکن به‌صورت امن در متغیر محیطی TUNNEL_TOKEN اجرا می‌شود و هرگز در خط فرمان یا API عمومی نمایش داده نمی‌شود.": "Passed securely via TUNNEL_TOKEN env var; never exposed on CLI args or public APIs.",
+    "حالت تونل": "Tunnel mode",
+    "نمایش یا پنهان کردن توکن": "Show or hide token",
+    "توکن Cloudflare Tunnel": "Cloudflare Tunnel Token",
+    "نصب نشده": "Not installed",
+    "در حال اتصال…": "Connecting…",
+    "پروتکل‌ها و قدرت کانفیگ": "Protocols & Power",
+    "بازنشانی پیش‌فرض": "Reset defaults",
+    "ذخیره و اعمال زنده": "Save & apply live",
+    "پروتکل‌ها": "Protocols",
+    "TLS و آی‌پی تمیز": "TLS & Clean IPs",
+    "XHTTP و ضد فیلتر": "XHTTP & Anti-DPI",
+    "مسیریابی و DNS": "Routing & DNS",
+    "مسیرها": "Paths",
+    "کانفیگ‌های دستی": "Custom nodes",
+    "پروفایل‌های آماده": "Quick presets",
+    "تنظیم سریع تعادل، سازگاری یا مقاومت بیشتر": "Quickly tune for balance, compatibility, or anti-DPI",
+    "متعادل": "Balanced",
+    "سازگاری": "Compatible",
+    "ضد DPI": "Anti-DPI",
+    "استفاده از تونل نام‌دار": "Use Named Tunnel",
+    "محدودیت نرخ (429)": "Rate limited (429)",
+    "AZ | پنل مدیریت": "AZ | Admin Panel",
+    "۰": "0",
+    "۰ B/s": "0 B/s",
+    "؟": "?",
+    "،": ",",
+    "و": "and",
+    "در حال بررسی وضعیت کاربران…": "Checking user statuses…",
+    "در حال جمع‌آوری داده ترافیک…": "Collecting traffic data…",
+    "کاربر انتخاب شده": "users selected",
+    "آپلود:": "Upload:",
+    "دانلود:": "Download:",
+    "این ماه": "This month",
+    "همگام‌سازی این ماه (GiB):": "Sync this month (GiB):",
+    "ثبت": "Apply",
+    "ریست شمارنده": "Reset counter",
+    "شمارنده ترافیک ریست شد": "Traffic counters reset",
+    "ریست شمارنده ترافیک": "Reset traffic counters",
+    "همه شمارنده‌های ترافیک (امروز، این ماه و کل) صفر شوند؟": "Reset all traffic counters (today, this month, and all time) to zero?",
+    "ریست نشد": "Failed to reset",
+    "عدد معتبر وارد کنید": "Enter a valid number",
+    "مصرف ماه همگام‌سازی شد": "Monthly usage synced",
+    "همگام‌سازی نشد": "Failed to sync",
+    "اصلاح همگام‌سازی‌شده با میزبان": "Host baseline adjustment",
+    "فقط پروتکل‌هایی که هویت مستقل به‌ازای هر کاربر دارند فعال هستند تا قطع سهمیه و انقضا دقیق عمل کند.": "Only protocols with per-user identity are enabled so quota and expiry enforcement remain accurate.",
+    "هم‌زمان فعال نمی‌شوند.": "cannot be active simultaneously.",
+    "دامنه‌های هدف Reality": "Reality target domains (SNI)",
+    "حداکثر ۶ دامنه، هر خط یک دامنه یا جداشده با کاما.": "Up to 6 domains, one per line or comma-separated.",
+    "افزودن سریع:": "Quick add:",
+    "پورت هدف Reality": "Reality target port",
+    "اثرانگشت uTLS": "uTLS fingerprint",
+    "چرخش خودکار": "Auto rotate",
+    "بدون flow": "No flow",
+    "مقدار پیش‌فرض": "Default value is",
+    "است.": ".",
+    "کلید عمومی:": "Public key:",
+    "تست واقعی TLS 1.3 روی SNIها": "Test TLS 1.3 on SNIs",
+    "چرخاندن Short IDs": "Rotate Short IDs",
+    "ساخت کلید جدید Reality": "Generate new Reality key",
+    "بازنویسی SNI": "Override SNI",
+    "در صورت خالی بودن، خودکار تشخیص داده می‌شود.": "Leave empty for automatic detection.",
+    "بازنویسی هدر Host": "Override Host header",
+    "مخصوص لینک‌های WS و XHTTP.": "Applies to WS and XHTTP links.",
+    "مقادیر را با کاما جدا کنید.": "Separate values with commas.",
+    "Cipher Suites سفارشی": "Custom Cipher Suites",
+    "در صورت خالی بودن، پیش‌فرض استاندارد استفاده می‌شود.": "Leave empty to use standard defaults.",
+    "آدرس خروجی لینک‌ها": "Export host address",
+    "خالی یعنی تشخیص خودکار هاست سرور.": "Leave empty to auto-detect server host.",
+    "پورت خروجی لینک‌ها": "Export port",
+    "۰ یعنی استفاده از پورت عمومی سرور.": "0 uses the panel public port.",
+    "حداقل نسخه TLS": "Min TLS version",
+    "حداکثر نسخه TLS": "Max TLS version",
+    "آدرس پایه لینک اشتراک": "Subscription base URL",
+    "فقط کانفیگ‌های رمزنگاری‌شده": "Encrypted configs only",
+    "مخفی‌سازی لینک‌های بدون TLS در خروجی": "Hide plaintext (non-TLS) links in exports",
+    "Pin کردن گواهی (pcs)": "Certificate pinning (pcs)",
+    "لازم برای Xray 26.2 و بالاتر": "Required for Xray 26.2 and newer",
+    "افزودن allowInsecure": "Include allowInsecure",
+    "فقط برای کلاینت‌های قدیمی": "Legacy clients only",
+    "فرمت‌های خروجی فعال در صفحه اشتراک": "Enabled export formats on sub page",
+    "Xray ضد فیلتر": "Xray Anti-DPI",
+    "فرمت قدیمی خروجی Xray": "Legacy Xray export format",
+    "برای هسته‌های قدیمی‌تر از 26.12": "For cores older than 26.12",
+    "آی‌پی‌های تمیز CDN و دامنه‌های کمکی": "CDN Clean IPs & extra hosts",
+    "برای هر آدرس، از کانفیگ‌های TLS یک نسخه اضافه با حفظ SNI اصلی ساخته می‌شود.": "Creates an extra TLS config variant per entry while preserving the original SNI.",
+    "افزودن": "Add",
+    "به‌ترتیب از راست: آدرس یا IP، پورت (اختیاری)، برچسب نمایشی، و SNI (اختیاری).": "Fields in order: host or IP, port (optional), display label, and SNI (optional).",
+    "Fragment واقعی Xray": "Native Xray Fragment",
+    "تکه‌تکه‌کردن ClientHello در پروفایل Xray ضد فیلتر.": "Splits TLS ClientHello in the Xray Anti-DPI profile.",
+    "فعال‌سازی TLS Fragment": "Enable TLS Fragment",
+    "عبور پایدارتر از فیلترینگ SNI": "Improves resilience against SNI filtering",
+    "نویز UDP": "UDP Noise",
+    "ارسال بسته‌های تصادفی کمکی": "Send randomized auxiliary packets",
+    "بسته‌ها": "Packets",
+    "طول تکه": "Chunk length",
+    "فاصله زمانی (ms)": "Interval (ms)",
+    "تنظیمات XHTTP": "XHTTP settings",
+    "حالت XHTTP": "XHTTP mode",
+    "پدینگ ضد DPI": "Anti-DPI padding",
+    "XMux فعال": "Enable XMux",
+    "چندمسیرسازی پیشرفته": "Advanced multiplexing",
+    "حذف هدر gRPC": "Strip gRPC header",
+    "شبیه‌سازی بهتر ترافیک وب": "Better mimics regular web traffic",
+    "Multiplex و سوکت سرور": "Multiplex & server sockets",
+    "پروتکل Mux": "Mux protocol",
+    "حداکثر stream": "Max streams",
+    "WS Early Data (بایت)": "WS Early Data (bytes)",
+    "WS Heartbeat (ثانیه)": "WS Heartbeat (s)",
+    "gRPC Idle Timeout (ثانیه)": "gRPC Idle Timeout (s)",
+    "gRPC Health Timeout (ثانیه)": "gRPC Health Timeout (s)",
+    "TCP KeepAlive Idle (ثانیه)": "TCP KeepAlive Idle (s)",
+    "پیش‌فرض سیستم": "System default",
+    "Multiplex فعال": "Enable Multiplex",
+    "روی Reality و gRPC اعمال نمی‌شود": "Not applied to Reality or gRPC",
+    "مخفی‌سازی الگوی طول بسته‌ها": "Obfuscate packet length pattern",
+    "کاهش تأخیر اولیه": "Reduce initial handshake latency",
+    "فقط روی کرنل‌های پشتیبان‌کننده": "Supported kernels only",
+    "حالت مسیریابی کلاینت‌ها": "Client routing mode",
+    "جهانی (همه ترافیک از پروکسی)": "Global (route all traffic via proxy)",
+    "دور زدن شبکه داخلی / LAN": "Bypass LAN / private networks",
+    "دور زدن دامنه‌های ایران": "Bypass Iran domains & IPs",
+    "دور زدن ایران + مسدودسازی تبلیغات": "Bypass Iran + block ads",
+    "حالت DNS کلاینت": "Client DNS mode",
+    "DNS اصلی کلاینت": "Primary client DNS",
+    "DNS جایگزین": "Secondary DNS",
+    "DNS داخلی سرور": "Server internal DNS",
+    "مسدودسازی تبلیغات": "Block ads",
+    "مسدودسازی BitTorrent": "Block BitTorrent",
+    "مسدودسازی QUIC (UDP 443)": "Block QUIC (UDP 443)",
+    "هر مسیر باید با": "Each path must start with",
+    "شروع شود. خالی گذاشتن هر فیلد به معنی استفاده از مسیر پیش‌فرض است.": "Leave any field empty to use its default path.",
+    "مسیر VLESS WebSocket": "VLESS WebSocket path",
+    "مسیر VMess WebSocket": "VMess WebSocket path",
+    "مسیر Trojan WebSocket": "Trojan WebSocket path",
+    "مسیر VLESS XHTTP": "VLESS XHTTP path",
+    "نام سرویس gRPC": "gRPC service name",
+    "خالی کردن مسیرها": "Clear paths",
+    "در حالت Named Tunnel، در پنل Cloudflare Zero Trust مسیر Public Hostname را به": "In Named Tunnel mode, point your Cloudflare Zero Trust Public Hostname to",
+    "(پورت عمومی پنل) متصل کنید. پس از اتصال تونل، کانفیگ": "(the panel public port). Once connected, the",
+    "به‌صورت خودکار در اشتراک همه کاربران قرار می‌گیرد.": "config is automatically included in every user subscription.",
+    "افزودن کانفیگ دستی": "Add custom config",
+    "نام نمایشی": "Display name",
+    "لینک کانفیگ (URI)": "Config link (URI)",
+    "پشتیبانی از لینک‌های": "Supports links:",
+    "افزودن به فهرست": "Add to list",
+    "آی‌پی یا دامنه کمکی اضافه نشده است.": "No clean IPs or extra hosts added yet.",
+    "هنوز کانفیگ دستی اضافه نشده است.": "No custom configs added yet.",
+    "خاموش": "Off",
+    "حذف": "Delete",
+    "آدرس یا IP را وارد کنید": "Enter a host or IP",
+    "حداکثر ۱۲ آدرس مجاز است": "Maximum 12 entries allowed",
+    "لینک کانفیگ نامعتبر است": "Invalid config URI",
+    "حداکثر ۳۰ کانفیگ دستی مجاز است": "Maximum 30 custom configs allowed",
+    "به فهرست افزوده شد؛ برای اعمال ذخیره کنید": "Added to list; save to apply",
+    "حداکثر ۶ دامنه Reality مجاز است": "Maximum 6 Reality domains allowed",
+    "کلید عمومی کپی شد": "Public key copied",
+    "ذخیره شد؛ باینری Xray-core نصب نیست": "Saved; Xray-core binary is not installed",
+    "مسیرها خالی شد؛ برای اعمال ذخیره کنید": "Paths cleared; save to apply",
+    "بازنشانی پروتکل‌ها": "Reset protocols",
+    "تمام تنظیمات پروتکل‌ها و قدرت کانفیگ به پیش‌فرض برگردانده شود؟": "Reset all protocol and tuning settings to defaults?",
+    "تنظیمات پروتکل بازنشانی شد": "Protocol settings reset",
+    "بازنشانی نشد": "Failed to reset",
+    "موتورها مجدداً بارگذاری شدند": "Engines reloaded",
+    "ری‌استارت ناموفق بود": "Restart failed",
+    "ابتدا حداقل یک دامنه وارد کنید": "Enter at least one domain first",
+    "Short IDهای Reality تغییر کنند؟ کاربران باید لینک اشتراک را بروزرسانی کنند.": "Rotate Reality Short IDs? Users will need to refresh their subscriptions.",
+    "تغییر Short IDs": "Rotate Short IDs",
+    "Short IDهای جدید ساخته شد": "New Short IDs generated",
+    "با ساخت کلید جدید، تمام لینک‌های Reality قبلی فوراً از کار می‌افتند. ادامه می‌دهید؟": "Generating a new key immediately invalidates all existing Reality links. Continue?",
+    "ساخت کلید جدید": "Generate key",
+    "کلید جدید Reality ساخته شد": "New Reality key generated",
+    "نام‌های سفارشی پاک شدند؛ برای اعمال ذخیره کنید": "Custom names cleared; save to apply",
+    "ناموفق بود": "Operation failed",
+    "صبر کنید": "Wait",
+    "پروفایل ضد DPI آماده شد؛ پیش از ذخیره SNI و Reality را بررسی کنید.": "Anti-DPI profile applied; review SNI and Reality before saving.",
+    "پروفایل سازگاری آماده شد.": "Compatibility profile applied.",
+    "پروفایل متعادل آماده شد.": "Balanced profile applied.",
+    "هویت برند و پنل": "Brand & panel identity",
+    "نام برند / سرویس": "Brand / service name",
+    "عنوان تب مرورگر پنل": "Browser tab title",
+    "شعار یا توضیح کوتاه پنل": "Panel tagline",
+    "حرف یا نشان کوتاه لوگو": "Short logo mark / text",
+    "وقتی تصویر لوگو تنظیم نشده باشد نمایش داده می‌شود.": "Shown when no logo image URL is set.",
+    "آدرس تصویر لوگو": "Logo image URL",
+    "نشانی مستقیم تصویر با پروتکل HTTPS.": "Direct HTTPS URL to a logo image.",
+    "متن‌ها و لینک‌های صفحه اشتراک": "Subscription page copy & links",
+    "عنوان صفحه اشتراک": "Subscription page title",
+    "خالی یعنی استفاده خودکار از پرچم، برند و نام کاربر.": "Leave empty to auto-generate from flag, brand, and username.",
+    "زیرعنوان صفحه اشتراک": "Subscription page subtitle",
+    "بازه بروزرسانی خودکار ساب (ساعت)": "Auto-update interval (hours)",
+    "متن دکمه کانال": "Channel button label",
+    "لینک پشتیبانی": "Support URL",
+    "لینک کانال تلگرام": "Telegram channel URL",
+    "متن فوتر صفحه اشتراک": "Subscription footer text",
+    "اعلان و راهنما": "Announcement & guide",
+    "پیام اعلان": "Announcement message",
+    "در بالای صفحه اشتراک و هدر کلاینت‌ها نمایش داده می‌شود.": "Displayed at the top of the subscription page and client header.",
+    "نوع اعلان": "Announcement tone",
+    "اطلاع‌رسانی": "Info",
+    "موفقیت": "Success",
+    "مهم / فوری": "Urgent / Warning",
+    "یادداشت راهنمای اتصال": "Connection guide note",
+    "رنگ اصلی دکمه‌ها، لینک‌ها، سوئیچ‌ها و نمودار ترافیک.": "Primary color for buttons, links, switches, and charts.",
+    "انحنای گوشه‌ها": "Corner radius",
+    "میزان گرد بودن کارت‌ها، دکمه‌ها و فیلدهای ورودی.": "Roundness of cards, buttons, and form controls.",
+    "پیش‌نمایش زنده": "Live preview",
+    "Neutral / Default · تیره": "Neutral / Default · Dark",
+    "بازنشانی ظاهر به پیش‌فرض": "Reset appearance to defaults",
+    "پیش‌نمایش اجزای پنل": "Component preview",
+    "نمونه فیلد ورودی…": "Input preview…",
+    "دکمه اصلی": "Primary button",
+    "قالب عنوان اشتراک و کانفیگ‌ها": "Subscription & node naming templates",
+    "قالب اسم ساب در برنامه‌ها": "Subscription title template",
+    "روی هدر": "Applied to the",
+    "در کلاینت‌ها اعمال می‌شود.": "header in client apps.",
+    "خروجی نمونه:": "Sample output:",
+    "پیشوند پایه کانفیگ‌ها": "Base node prefix",
+    "قالب نام فایل دانلود": "Download filename template",
+    "قالب نام زنده کانفیگ‌ها": "Live node remark template",
+    "پیش‌نمایش:": "Preview:",
+    "نمایش حجم و روز باقی‌مانده در نام کانفیگ‌ها": "Show remaining quota and days in node names",
+    "در صورت خاموش بودن، تنها نام سفارشی و پیشوند اعمال می‌شود": "When off, only custom names and prefix are applied.",
+    "نام سفارشی هر پروتکل": "Custom protocol names",
+    "جایگزین متغیر": "Replaces variable",
+    "می‌شود. خالی یعنی نام پیش‌فرض.": "Leave empty to use default name.",
+    "پاک کردن همه": "Clear all",
+    "چیدمان پنل و صفحه اشتراک": "Panel & subscription layout",
+    "پنل و صفحه اشتراک به‌صورت اختصاصی با تم تیره اجرا می‌شوند.": "Dark theme is active by default across the panel and sub page.",
+    "تراکم چیدمان پنل": "Panel density",
+    "راحت": "Comfortable",
+    "فشرده": "Compact",
+    "استایل کارت‌های صفحه اشتراک": "Subscription card style",
+    "یکدست": "Solid",
+    "خط‌دور": "Bordered",
+    "شفاف": "Glass",
+    "فرمت پیش‌فرض صفحه اشتراک": "Default subscription format",
+    "رنگ تاکیدی صفحه اشتراک": "Subscription accent color",
+    "پیش‌فرض طراحی: سبز نعنایی": "Design default: Mint green",
+    "بخش‌های قابل نمایش در صفحه اشتراک": "Visible subscription sections",
+    "کارت وضعیت حجم و زمان": "Quota & expiry status card",
+    "نمایش حجم باقی‌مانده و روزهای مانده": "Shows remaining data and days",
+    "جزئیات آماری": "Usage stats details",
+    "تاریخ انقضا، حجم کل و آخرین اتصال": "Expiry date, total quota, and last seen",
+    "دکمه افزودن یک‌کلیک": "One-click import button",
+    "اتصال مستقیم به برنامه منتخب": "Direct deep-link to selected client",
+    "کد QR درون صفحه": "Inline QR code",
+    "قابل بزرگ‌نمایی برای اسکن آسان": "Tap to enlarge for easy scanning",
+    "فهرست فرمت‌ها و کانفیگ‌ها": "Formats & configs list",
+    "بخش بازشو برای کپی تکی کانفیگ‌ها": "Expandable list for individual configs",
+    "نمایش پینگ تست سلامت": "Show health probe latency",
+    "در کنار هر کانفیگ": "Displayed beside each config",
+    "دکمه‌های پشتیبانی و کانال": "Support & channel buttons",
+    "مراحل نصب و لینک دانلود برنامه‌ها": "Install steps & app download links",
+    "اپلیکیشن‌های مجاز در صفحه اشتراک": "Allowed client apps on sub page",
+    "حداقل ۸ کاراکتر.": "At least 8 characters.",
+    "با بازتولید توکن، لینک‌های اشتراک قبلی مالک بلافاصله از کار می‌افتند.": "Rotating immediately invalidates previous owner subscription links.",
+    "تنظیمات با موفقیت ذخیره شد": "Settings saved successfully",
+    "بازنشانی تنظیمات": "Reset settings",
+    "تنظیمات برند، متن‌ها و چیدمان به مقدار پیش‌فرض بازگردد؟": "Reset branding, text, and layout settings to defaults?",
+    "تنظیمات بازنشانی شد": "Settings reset to defaults",
+    "بازنشانی ناموفق بود": "Failed to reset",
+    "رمز فعلی و جدید را وارد کنید": "Enter current and new passwords",
+    "رمز جدید حداقل ۸ کاراکتر باشد": "New password must be at least 8 characters",
+    "رمز عبور تغییر کرد": "Password updated",
+    "تغییر رمز ناموفق بود": "Failed to change password",
+    "با بازتولید توکن، لینک‌های قبلی مالک فوراً از کار می‌افتند. ادامه می‌دهید؟": "Rotating immediately invalidates previous owner links. Continue?",
+    "بازتولید توکن": "Rotate token",
+    "توکن جدید مالک ساخته شد": "New owner token generated",
+    "بازیابی تنظیمات": "Restore settings",
+    "تنظیمات فعلی با محتوای فایل بکاپ جایگزین شود؟": "Replace current settings with the backup file?",
+    "بازیابی": "Restore",
+    "تنظیمات بازیابی شد": "Settings restored",
+    "فایل بکاپ نامعتبر است": "Invalid backup file",
+    "متعادل، خوانا و ظریف": "Balanced, crisp & refined",
+    "فشرده، تخت و سریع": "Compact, flat & fast",
+    "باز، برجسته و نرم": "Spacious, elevated & soft",
+    "فشرده با گوشه‌های تیز": "Compact with sharp corners",
+    "سبز نعنایی": "Mint",
+    "آبی فولادی": "Steel Blue",
+    "مونوکروم": "Monochrome",
+    "سبز": "Green",
+    "سبزآبی": "Teal",
+    "فیروزه‌ای": "Cyan",
+    "آبی": "Blue",
+    "نیلی": "Indigo",
+    "بنفش": "Violet",
+    "صورتی": "Pink",
+    "رز": "Rose",
+    "قرمز": "Red",
+    "نارنجی": "Orange",
+    "کهربایی": "Amber",
+    "زرد": "Yellow",
+    "تیز": "Sharp",
+    "کوچک": "Small",
+    "متوسط": "Medium",
+    "بزرگ": "Large",
+    "گرد": "Round",
+    "تم روشن فعال شد": "Light theme enabled",
+    "تم تیره فعال شد": "Dark theme enabled",
+    "ظاهر پنل به پیش‌فرض بازنشانی شد": "Appearance reset to default",
+    "در حال بررسی…": "Checking…",
+    "این عدد امتیاز سلامت کلی سرویس از ۱۰۰ است که بر اساس فعال بودن موتورها، گواهی TLS، هشدارها و نتیجه تست واقعی کانفیگ‌ها محاسبه می‌شود.": "Overall service health score out of 100 based on running engines, TLS cert, advisories, and real config probe results.",
+    "هر کانفیگ با کلاینت واقعی روی پورت عمومی سرور بررسی می‌شود.": "Each config is tested with a real client against the public port.",
+    "برای نمایش لاگ کلیک کنید…": "Click to load logs…",
+    "موتور sing-box": "sing-box engine",
+    "موتور Xray": "Xray engine",
+    "اجرا نشده": "Not running",
+    "کانفیگ‌های خروجی": "Exported configs",
+    "نقاط Reality": "Reality endpoints",
+    "DNS سرور": "Server DNS",
+    "گواهی TLS": "TLS cert",
+    "پورت عمومی": "Public port",
+    "مصرف رم سرور": "Server RAM usage",
+    "پردازنده و حافظه پنل": "CPU & panel memory",
+    "محیط اجرا": "Runtime",
+    "پیشنهاد بهینه‌سازی": "Optimization advice",
+    "آخرین خطاهای موتورها": "Recent engine errors",
+    "خطوط عادی ری‌لود فیلتر شده‌اند": "Routine reload lines are filtered out",
+    "رد شده": "Skipped",
+    "ناموفق": "Failed",
+    "لاگ پاک شد": "Log cleared",
+    "لاگی برای کپی نیست": "No log lines to copy",
+    "لاگ کپی شد": "Log copied",
+    "لاگی برای دانلود نیست": "No log lines to download",
+    "فایل لاگ دانلود شد": "Log file downloaded",
+    "اتصال به سرور برقرار نشد": "Could not connect to server",
+    "تست انجام نشد؛ دوباره تلاش کنید.": "Probe failed; please try again.",
+    "تست ناموفق بود": "Probe failed",
+    "اتصال ناموفق بود": "Connection failed",
+    "این کانفیگ تست‌پذیر نیست": "This config cannot be probed",
+    "+۷": "+7",
+    "+۳۰": "+30",
+    "+۹۰": "+90",
+    "+۱": "+1",
+    "روز": "days",
+    "سال": "yr",
+    "خالی یعنی استفاده از قالب عمومی پنل.": "Leave empty to use global panel template.",
+    "خالی یعنی استفاده از پیشوند پیش‌فرض.": "Leave empty to use default prefix.",
+    "تولید آفلاین و محلی — قابل اسکن در v2rayNG، Hiddify، Clash و Sing-box.": "Generated locally offline — scannable in v2rayNG, Hiddify, Clash & Sing-box.",
+    "تغییر نام کانفیگ": "Rename config",
+    "کلید کانفیگ:": "Config key:",
+    "نام نمایشی سفارشی": "Custom display name",
+    "خالی گذاشتن این فیلد نام پیش‌فرض را برمی‌گرداند.": "Leaving this empty restores the default name.",
+    "نام پیش‌فرض": "Default name",
+    "ذخیره نام": "Save name",
+    "نام کانفیگ ذخیره شد": "Config name saved",
+    "نام پیش‌فرض بازیابی شد": "Default name restored",
+    "ذخیره نام ناموفق بود": "Failed to save name",
+    "جزئیات کانفیگ": "Config details",
+    "کپی محتوا": "Copy content",
+    "کانفیگ دستی": "Custom config",
+    "جزئیات": "Details",
+    "تست": "Test",
+    "دستی": "Custom",
+    "سرور جهانی": "Global Server",
+    "در حال راه‌اندازی": "Starting up",
+    "بدون موتور": "No engine",
+    "اتصال قطع": "Disconnected",
+    "اتصال به سرور برقرار نشد.": "Could not connect to the server.",
+    "سایر": "Other",
+    "حالت HTTP فعال شد": "HTTP mode enabled",
+    "حالت HTTPS فعال شد": "HTTPS mode enabled",
+    "کانفیگ فعالی پیدا نشد.": "No active configs found.",
+    "کانفیگی برای کپی وجود ندارد": "No configs to copy",
+    "کانفیگی برای خروجی وجود ندارد": "No configs to export",
+    "فایل خروجی دانلود شد": "Export file downloaded",
+    "نیاز به بررسی": "Needs check",
+    "اشتراک ۳۰ روز تمدید شد": "Subscription extended by 30 days",
+    "تمدید ناموفق بود": "Extension failed",
+    "بدون تاریخ انقضا": "No expiry date",
+    "روز اعتبار": "days validity",
+    "گیگابایت حجم": "GB quota",
+    "بازتولید لینک": "Regenerate link",
+    "لینک اشتراک جدید ساخته شد": "New subscription link generated",
+    "لینک اشتراک کپی شد": "Subscription link copied",
+    "پیام آماده اشتراک کپی شد": "Welcome message copied",
+    "اعتبار کاربر ۳۰ روز تمدید شد": "User extended by 30 days",
+    "کاربر فعال شد": "User enabled",
+    "کاربر مسدود شد": "User disabled",
+    "اتصال‌های زنده کاربر قطع شد": "Live user sessions disconnected",
+    "مصرف کاربر صفر شد": "User usage reset to zero",
+    "کاربر حذف شد": "User deleted",
+    "عملیات ناموفق بود": "Operation failed",
+    "عملیات گروهی انجام شد": "Bulk action completed",
+    "ریست مصرف گروهی": "Bulk reset usage",
+    "مسدودسازی گروهی": "Bulk disable users",
+    "اطلاعات کاربر ذخیره شد": "User saved",
+    "کاربر جدید ساخته شد": "User created",
+    "ذخیره نشد": "Failed to save",
+    "وارد کردن نام کاربر الزامی است.": "Username is required.",
+    "مقدار حجم باید صفر یا عدد مثبت باشد.": "Quota must be zero or a positive number.",
+    "اطلاعات فرم ذخیره نشده است. پنجره بسته شود؟": "Form changes are unsaved. Close anyway?",
+    "بستن بدون ذخیره": "Close without saving",
+    "ادامه ویرایش": "Keep editing",
+    "تغییرات ذخیره نشده": "Unsaved changes",
+    "تغییراتی در این بخش دارید که هنوز ذخیره نشده‌اند. خارج می‌شوید؟": "You have unsaved changes in this section. Leave anyway?",
+    "خروج بدون ذخیره": "Leave without saving",
+    "ماندن": "Stay",
+    "تغییرات ذخیره نشده لغو شد": "Unsaved changes discarded",
+    "تاریخچه روزانه به‌ازای هر کاربر در ساختار داده فعلی بک‌اند ذخیره نمی‌شود؛ فقط آمار کل آپلود و دانلود در دسترس است.": "Per-user daily history is not stored by the current backend schema; only total upload and download counters are available.",
+    "شناسه (UID)": "UID",
+    "مالک اصلی قابل انتخاب گروهی نیست": "Owner cannot be bulk-selected",
+    "کد QR اشتراک": "Subscription QR Code",
+    "QR اشتراک": "Subscription QR",
+    "کپی شد": "Copied",
+    "کپی نشد": "Copy failed",
+    "متن برای تولید کد QR طولانی است.": "Text is too long for a QR code.",
+    "در حال دریافت وضعیت نسخه‌ها…": "Fetching version status…",
+    "آخرین بررسی: —": "Last checked: —",
+    "پروفایل Xray ضد فیلتر باز شد": "Xray Anti-DPI profile opened",
+    "جابجایی": "Navigate",
+    "انتخاب": "Select",
+    "جستجوی سریع و فرمان‌ها": "Quick search & commands",
+    "تغییر تم تیره / روشن": "Toggle dark / light theme",
+    "فوکوس روی کادر جستجو": "Focus search input",
+    "رفتن به خانه / کاربران": "Go to Home / Users",
+    "رفتن به پروتکل‌ها / ترافیک": "Go to Protocols / Traffic",
+    "رفتن به سلامت و لاگ / ظاهر و تم": "Go to Health / Appearance",
+    "راهنمای میانبرها": "Shortcuts help",
+    "بستن پنجره یا منو": "Close modal or menu",
+    "صفحه‌ها": "Pages",
+    "کارها": "Actions",
+    "ساخت اشتراک جدید": "Create a new subscription",
+    "بارگذاری مجدد sing-box و xray": "Reload sing-box and xray",
+    "تست سریع همه کانفیگ‌ها": "Probe all configs now",
+    "رفتن به تنظیمات سلامت و اجرای تست": "Open Health settings and run probes",
+    "باز کردن پنجره بررسی بروزرسانی": "Open the updates dialog",
+    "راهنمای کلیدهای میانبر": "Keyboard shortcuts guide",
+    "نمایش لیست میانبرهای صفحه‌کلید (?)": "Show keyboard shortcuts (?)",
+    "رنگ سبز نعنایی": "Mint accent",
+    "رنگ تاکیدی پیش‌فرض AZ Panel": "Default AZ Panel accent",
+    "رنگ آبی فولادی": "Steel Blue accent",
+    "رنگ تاکیدی کلاسیک PasarGuard": "Classic PasarGuard accent",
+    "تم روشن": "Light theme",
+    "تغییر حالت پنل به روشن": "Switch panel to light mode",
+    "تم تیره": "Dark theme",
+    "تغییر حالت پنل به تیره": "Switch panel to dark mode",
+    "همگام با سیستم": "Sync with system",
+    "انتخاب خودکار حالت بر اساس سیستم‌عامل": "Automatically match OS appearance",
+    "تنظیمات ظاهر و تم": "Appearance settings",
+    "پالت رنگ، رنگ تاکیدی، سبک و انحنای گوشه‌ها": "Palette, accent, preset style & radius",
+    "اتصال مستقیم ضد فیلتر (TCP + XTLS-Vision)": "Direct anti-DPI connection (TCP + XTLS-Vision)",
+    "انتقال SplitHTTP با Xray-core": "SplitHTTP transport powered by Xray-core",
+    "سازگار با CDN و Cloudflare": "CDN & Cloudflare compatible",
+    "چندمسیره HTTP/2 (مجزا از Trojan-gRPC)": "HTTP/2 multiplexed (distinct from Trojan-gRPC)",
+    "جایگزین gRPC با پروتکل Trojan": "gRPC transport alternative using Trojan",
+    "سازگار با کلاینت‌های قدیمی‌تر": "Compatible with legacy clients",
+    "Trojan روی WebSocket TLS": "Trojan over WebSocket TLS",
+    "مناسب پشت پروکسی یا تونل خارجی": "Best behind a reverse proxy or tunnel",
+    "مناسب شبکه داخلی یا پشت TLS خارجی": "Best for internal network or behind external TLS",
+    "VLESS WS (بدون TLS)": "VLESS WS (no TLS)",
+    "VMess WS (بدون TLS)": "VMess WS (no TLS)",
+    "Trojan WS (بدون TLS)": "Trojan WS (no TLS)",
+    "VLESS gRPC (بدون TLS)": "VLESS gRPC (no TLS)",
+    "ناوبری اصلی": "Primary navigation",
+    "بررسی بروزرسانی‌ها": "Check for updates",
+    "زیرمنوهای تنظیمات": "Settings submenu",
+    "تغییر زبان (فارسی / انگلیسی)": "Switch language (FA / EN)",
+    "تغییر تم روشن/تیره (T)": "Toggle light/dark theme (T)",
+    "تغییر تم روشن یا تیره": "Toggle light or dark theme",
+    "سرعت لحظه‌ای — رفتن به صفحه ترافیک": "Live speed — go to Traffic",
+    "نمایش جزئیات هسته‌ها": "Show engine details",
+    "نمودار خلاصه ترافیک": "Traffic summary chart",
+    "جستجوی کاربر": "Search users",
+    "فیلتر وضعیت": "Filter status",
+    "مرتب‌سازی": "Sort",
+    "انتخاب همه": "Select all",
+    "نمودار مصرف ترافیک": "Traffic usage chart",
+    "آدرس هاست یا IP تمیز": "Clean host or IP",
+    "برچسب": "Label",
+    "انتخابگر رنگ تاکیدی": "Accent color picker",
+    "توضیح امتیاز سلامت": "Health score info",
+    "ساعت": "Hours",
+    "ماه": "Month",
+    "جستجو در صفحه‌ها و کارها": "Search pages and actions",
+    "عملیات بیشتر": "More actions",
+    "تمدید سریع (+۳۰ روز)": "Quick renew (+30 days)",
+    "لینک کانفیگ": "Config URI",
+    "نصب‌شده": "installed",
+    "(ذخیره شده)": "(saved)",
+    "(تنظیم نشده)": "(not set)",
+    "خطا در دریافت وضعیت Argo": "Failed to load Argo status",
+    "آدرس تونل کپی شد": "Tunnel URL copied",
+    "لاگ cloudflared پاک شد": "cloudflared log cleared",
+    "پاک کردن لاگ ناموفق بود": "Failed to clear log",
+    "تنظیمات Cloudflare Argo ذخیره شد": "Cloudflare Argo settings saved",
+    "ذخیره تنظیمات ناموفق بود": "Failed to save settings",
+    "تونل Cloudflare Argo راه‌اندازی شد": "Cloudflare Argo tunnel started",
+    "راه‌اندازی تونل ناموفق بود": "Failed to start tunnel",
+    "تونل Cloudflare Argo متوقف شد": "Cloudflare Argo tunnel stopped",
+    "توقف تونل ناموفق بود": "Failed to stop tunnel",
+    "تونل Cloudflare Argo مجدداً راه‌اندازی شد": "Cloudflare Argo tunnel restarted",
+    "راه‌اندازی مجدد ناموفق بود": "Failed to restart tunnel",
+    "(بدون TLS)": "(no TLS)",
+    "هسته اصلی Reality، WebSocket و gRPC": "Primary core for Reality, WebSocket & gRPC",
+    "هسته VLESS-XHTTP-TLS و شمارش gRPC (منبع: patterniha/Xray-core)": "VLESS-XHTTP-TLS & gRPC core (source: patterniha/Xray-core)",
+    "عامل اختیاری تونل Cloudflare Argo": "Optional Cloudflare Argo tunnel daemon",
+    "بروزرسانی": "Updates"
   };
+
+  var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+  function toEnDigits(s) {
+    return String(s).replace(/[۰-۹]/g, function (c) { return String(FA_DIGITS.indexOf(c)); }).replace(/٪/g, '%');
+  }
+
+  function translateUnits(s) {
+    return s
+      .replace(/بدون TLS/g, 'no TLS')
+      .replace(/\bگیگابایت\b|گیگابایت/g, 'GB')
+      .replace(/مگابایت/g, 'MB')
+      .replace(/کیلوبایت/g, 'KB')
+      .replace(/ترابایت/g, 'TB')
+      .replace(/بایت/g, 'B')
+      .replace(/روز مانده/g, 'days left')
+      .replace(/روز باقی مانده/g, 'days remaining');
+  }
+
+  function translateDynamic(input) {
+    if (!input) return input;
+    var trimmed = input.trim();
+    if (!trimmed) return input;
+    if (DICT[trimmed]) return input.replace(trimmed, DICT[trimmed]);
+    if (!/[\u0600-\u06FF۰-۹٪]/.test(trimmed)) return input;
+
+    var s = toEnDigits(trimmed);
+    var m;
+
+    // Specific compound patterns first (before generic "X از Y" fallback!)
+    if ((m = /^شمارش از\s*(.+)\s*·\s*ریست ماه:\s*(.+)$/.exec(s))) return 'Counting since ' + m[1] + ' · Monthly reset: ' + m[2];
+    if ((m = /^(.+)\s*\/\s*(.+?)\s*·\s*(تیره|روشن)$/.exec(s))) {
+      var p1 = DICT[m[1].trim()] || m[1].trim();
+      var p2 = DICT[m[2].trim()] || m[2].trim();
+      return p1 + ' / ' + p2 + ' · ' + (m[3] === 'تیره' ? 'Dark' : 'Light');
+    }
+    if ((m = /^(.+)\s*·\s*(تیره|روشن)$/.exec(s))) {
+      var left = m[1].trim().split('/').map(function (p) { var pt = p.trim(); return DICT[pt] || pt; }).join(' / ');
+      return left + ' · ' + (m[2] === 'تیره' ? 'Dark' : 'Light');
+    }
+    if ((m = /^تم\s+(تیره|روشن)\s*·\s*فونت محلی$/.exec(s))) return (m[1] === 'تیره' ? 'Dark' : 'Light') + ' mode · Local fonts';
+    if ((m = /^سیستم\s*\((تیره|روشن)\)$/.exec(s))) return 'System (' + (m[1] === 'تیره' ? 'Dark' : 'Light') + ')';
+    if ((m = /^آنلاین\s*·\s*(\d+)\s*موتور$/.exec(s))) return 'Online · ' + m[1] + ' engine' + (m[1] === '1' ? '' : 's');
+    if ((m = /^(\d+)\s*آنلاین$/.exec(s))) return m[1] + ' online';
+    if ((m = /^(\d+)\s*مورد نیازمند توجه$/.exec(s))) return m[1] + ' need attention';
+    if ((m = /^(\d+)\s*کل\s*\((\d+)\s*Reality\)$/.exec(s))) return m[1] + ' total (' + m[2] + ' Reality)';
+    if ((m = /^(\d+)\s*روز$/.exec(s))) return m[1] + ' days';
+    if ((m = /^(\d+)\s*روز مانده$/.exec(s))) return m[1] + ' days left';
+    if ((m = /^(\d+)\s*روز باقی مانده$/.exec(s))) return m[1] + ' days remaining';
+    if ((m = /^(\d+)\s*روز تمدید شد$/.exec(s))) return 'Extended by ' + m[1] + ' days';
+    if ((m = /^(\d+)\s*گیگابایت حجم اضافه شد$/.exec(s))) return 'Added ' + m[1] + ' GB quota';
+    if ((m = /^(\d+)%\s*مصرف\s*·\s*(\d+)\s*روز مانده$/.exec(s))) return m[1] + '% used · ' + m[2] + ' days left';
+    if ((m = /^(\d+)%\s*حجم مصرف شده$/.exec(s))) return m[1] + '% quota used';
+    if ((m = /^\+(\d+)\s*روز$/.exec(s))) return '+' + m[1] + 'd';
+    if ((m = /^\+(\d+)\s*روز اعتبار$/.exec(s))) return '+' + m[1] + ' days validity';
+    if ((m = /^\+(\d+)\s*گیگابایت حجم$/.exec(s))) return '+' + m[1] + ' GB quota';
+    if ((m = /^انقضا:\s*(.+)\s*—\s*(\d+)\s*روز مانده$/.exec(s))) return 'Expires: ' + m[1] + ' — ' + m[2] + ' days left';
+    if ((m = /^آخرین بررسی:\s*(.+)$/.exec(s))) return 'Last checked: ' + (DICT[m[1]] || m[1]);
+    if ((m = /^آخرین تست:\s*(.+)$/.exec(s))) return 'Last test: ' + m[1];
+    if ((m = /^آپلود:\s*(.+)$/.exec(s))) return 'Upload: ' + translateUnits(m[1]);
+    if ((m = /^دانلود:\s*(.+)$/.exec(s))) return 'Download: ' + translateUnits(m[1]);
+    if ((m = /^([·•]\s*)?آپ‌تایم:\s*(.+)$/.exec(s))) return (m[1] ? '· ' : '') + 'Uptime: ' + m[2];
+    if ((m = /^همه\s*(\d+)\s*کانفیگ کپی شد$/.exec(s))) return 'Copied all ' + m[1] + ' configs';
+    if ((m = /^(\d+)\s*از\s*(\d+)\s*کانفیگ متصل( شد)?$/.exec(s))) return m[1] + ' of ' + m[2] + ' configs connected';
+    if ((m = /^محتوای\s+([A-Z0-9_-]+)\s+کپی شد$/.exec(s))) return m[1] + ' content copied';
+    if ((m = /^تنظیمات ذخیره و اعمال شد\s*\((\d+)\s*کانفیگ\)$/.exec(s))) return 'Settings saved & applied (' + m[1] + ' configs)';
+    if ((m = /^متصل شد\s*\((\d+)\s*ms\)$/.exec(s))) return 'Connected (' + m[1] + ' ms)';
+    if ((m = /^بیش از\s*(\d+)%\s*مصرف شده\s*—\s*(.+)\s*مانده\.?$/.exec(s))) return 'Over ' + m[1] + '% used — ' + translateUnits(m[2]) + ' left.';
+    if ((m = /^(.+)\s+از\s+(.+)\s+این ماه$/.exec(s))) return translateUnits(m[1]) + ' of ' + translateUnits(m[2]) + ' this month';
+    if ((m = /^(.+)\s+باقی مانده\.?$/.exec(s))) return translateUnits(m[1]) + ' remaining.';
+    if ((m = /^(.+)\s+از\s+(.+)$/.exec(s))) return translateUnits(m[1]) + ' of ' + translateUnits(m[2]);
+    if ((m = /^صبر کنید\s*\((.+)\)$/.exec(s))) return 'Wait (' + m[1] + ')';
+    if ((m = /^فایل لاگ\s+(\S+)\s+خالی است\.?$/.exec(s))) return m[1] + ' log file is empty.';
+    if ((m = /^خطا در خواندن لاگ:\s*(.*)$/.exec(s))) return 'Failed to read log: ' + m[1];
+    if ((m = /^رفتن به\s+(.+)$/.exec(s))) return 'Go to ' + (DICT[m[1]] || m[1]);
+    if ((m = /^انتخاب\s+(.+)$/.exec(s))) return 'Select ' + m[1];
+    if ((m = /^کپی لینک اشتراک\s+(.+)$/.exec(s))) return 'Copy subscription link for ' + m[1];
+    if ((m = /^نمایش کد QR برای\s+(.+)$/.exec(s))) return 'Show QR code for ' + m[1];
+    if ((m = /^تمدید سریع\s+(.+)$/.exec(s))) return 'Quick renew ' + m[1];
+    if ((m = /^ویرایش\s+(.+)$/.exec(s))) return 'Edit ' + m[1];
+    if ((m = /^مسدودسازی\s+(.+)$/.exec(s))) return 'Disable ' + m[1];
+    if ((m = /^فعال‌سازی\s+(.+)$/.exec(s))) return 'Enable ' + m[1];
+    if ((m = /^حذف\s+(.+)$/.exec(s))) return 'Delete ' + m[1];
+    if ((m = /^عملیات بیشتر برای\s+(.+)$/.exec(s))) return 'More actions for ' + m[1];
+    if ((m = /^دسترسی «(.+)» مسدود شود؟$/.exec(s))) return 'Disable access for "' + m[1] + '"?';
+    if ((m = /^مصرف ثبت‌شده برای «(.+)» صفر شود؟$/.exec(s))) return 'Reset recorded usage for "' + m[1] + '"?';
+    if ((m = /^لینک و توکن جدید برای «(.+)» ساخته شود؟ لینک قبلی فوراً از کار می‌افتد\.$/.exec(s))) return 'Generate a new link and token for "' + m[1] + '"? The old link stops working immediately.';
+    if ((m = /^کاربر «(.+)» به‌طور کامل حذف شود؟ این عمل قابل بازگشت نیست\.$/.exec(s))) return 'Permanently delete user "' + m[1] + '"? This cannot be undone.';
+    if ((m = /^مصرف\s*(\d+)\s*کاربر انتخاب‌شده صفر شود؟$/.exec(s))) return 'Reset usage for ' + m[1] + ' selected users?';
+    if ((m = /^دسترسی\s*(\d+)\s*کاربر انتخاب‌شده مسدود شود؟$/.exec(s))) return 'Disable access for ' + m[1] + ' selected users?';
+    if ((m = /^(\d+)\s*مورد انجام شد؛ خطا:\s*(.*)$/.exec(s))) return m[1] + ' completed; error: ' + m[2];
+    if (/^\d+(?:\.\d+)?%?$/.test(s)) return s;
+    if (/^\d+(?:\.\d+)?\s*(بایت|کیلوبایت|مگابایت|گیگابایت|ترابایت)$/.test(s)) return translateUnits(s);
+
+    // Fallback for bare Persian numbers inside mixed counters/badges
+    var rep = translateUnits(s);
+    if (rep !== trimmed && !/[\u0600-\u06FF]/.test(rep)) return input.replace(trimmed, rep);
+    return input;
+  }
+
   var origText = new WeakMap();
+  var writtenText = new WeakMap();
   var origAttrs = new WeakMap();
+  var writtenAttrs = new WeakMap();
+  var isApplying = false;
+  var rafId = null;
   var lang = 'fa';
   try { lang = localStorage.getItem(KEY) === 'en' ? 'en' : 'fa'; } catch (_) {}
 
@@ -4690,48 +5302,107 @@ window.__azI18n = (function () {
     var trimmed = faStr.trim();
     if (!trimmed) return faStr;
     if (DICT[trimmed]) return faStr.replace(trimmed, DICT[trimmed]);
-    return faStr;
+    return translateDynamic(faStr);
+  }
+
+  function shouldSkipNode(parent) {
+    if (!parent || !parent.tagName) return true;
+    var tag = parent.tagName;
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'PRE' || tag === 'CODE' || tag === 'TEXTAREA') return true;
+    if (parent.id === 'azLangBtn') return true;
+    if (parent.closest && parent.closest('#azLogBox, #azArgoLog, #azNdCode, #azBrandName, .azu-name-txt, .azu-note, .node-name, code, pre, script, style')) return true;
+    return false;
+  }
+
+  function syncTitle(isEn) {
+    var cur = document.title || '';
+    if (isEn) {
+      if (cur.indexOf('پنل مدیریت') >= 0) document.title = cur.replace('پنل مدیریت', 'Admin Panel');
+    } else {
+      if (cur.indexOf('Admin Panel') >= 0) document.title = cur.replace('Admin Panel', 'پنل مدیریت');
+    }
   }
 
   function apply(root) {
-    var isEn = lang === 'en';
-    var scope = root || document.body;
-    document.documentElement.setAttribute('lang', isEn ? 'en' : 'fa');
-    document.documentElement.setAttribute('dir', isEn ? 'ltr' : 'rtl');
-    var langBtn = document.getElementById('azLangBtn');
-    if (langBtn) {
-      langBtn.textContent = isEn ? 'FA' : 'EN';
-      langBtn.title = isEn ? 'تغییر زبان به فارسی' : 'Switch language to English';
-    }
-    if (!scope) return;
-    var walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null);
-    var node;
-    while ((node = walker.nextNode())) {
-      var parent = node.parentNode;
-      if (!parent || parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE' || parent.tagName === 'PRE' || parent.tagName === 'CODE') continue;
-      if (!origText.has(node)) {
-        var raw = node.nodeValue || '';
-        if (DICT[raw.trim()]) origText.set(node, raw);
+    if (isApplying) return;
+    isApplying = true;
+    try {
+      var isEn = lang === 'en';
+      var scope = root || document.body;
+      document.documentElement.setAttribute('lang', isEn ? 'en' : 'fa');
+      document.documentElement.setAttribute('dir', isEn ? 'ltr' : 'rtl');
+      syncTitle(isEn);
+      var argoEmpty = document.getElementById('azArgoLogBox');
+      if (argoEmpty) {
+        var at = (argoEmpty.textContent || '').trim();
+        if (isEn && at === 'هنوز لاگی از cloudflared ثبت نشده است.') argoEmpty.textContent = 'No cloudflared logs recorded yet.';
+        else if (!isEn && at === 'No cloudflared logs recorded yet.') argoEmpty.textContent = 'هنوز لاگی از cloudflared ثبت نشده است.';
       }
-      if (origText.has(node)) {
-        var base = origText.get(node);
-        var next = isEn ? translateText(base) : base;
-        if (node.nodeValue !== next) node.nodeValue = next;
+      var langBtn = document.getElementById('azLangBtn');
+      if (langBtn) {
+        langBtn.textContent = isEn ? 'FA' : 'EN';
+        langBtn.title = isEn ? 'Switch to Persian' : 'Switch to English';
       }
-    }
-    ['placeholder', 'title', 'aria-label'].forEach(function (attr) {
-      scope.querySelectorAll('[' + attr + ']').forEach(function (el) {
-        if (el.id === 'azLangBtn') return;
-        var map = origAttrs.get(el);
-        if (!map) { map = {}; origAttrs.set(el, map); }
-        if (map[attr] === undefined) {
+      if (!scope) return;
+
+      var walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, null);
+      var node;
+      while ((node = walker.nextNode())) {
+        var parent = node.parentNode;
+        if (shouldSkipNode(parent)) continue;
+        var curVal = node.nodeValue || '';
+        // Capture fresh Persian originals even if mutated in-place by JS
+        if (curVal !== writtenText.get(node)) {
+          if (/[\u0600-\u06FF۰-۹٪]/.test(curVal)) {
+            var candidate = translateText(curVal);
+            if (candidate !== curVal) origText.set(node, curVal);
+            else if (DICT[curVal.trim()]) origText.set(node, curVal);
+          } else if (origText.has(node) && !isEn) {
+            origText.delete(node);
+          }
+        }
+        if (origText.has(node)) {
+          var base = origText.get(node);
+          var next = isEn ? translateText(base) : base;
+          if (node.nodeValue !== next) {
+            node.nodeValue = next;
+            writtenText.set(node, next);
+          }
+        }
+      }
+
+      ['placeholder', 'title', 'aria-label'].forEach(function (attr) {
+        scope.querySelectorAll('[' + attr + ']').forEach(function (el) {
+          if (el.id === 'azLangBtn') return;
+          var map = origAttrs.get(el);
+          var wMap = writtenAttrs.get(el);
+          if (!map) { map = {}; origAttrs.set(el, map); }
+          if (!wMap) { wMap = {}; writtenAttrs.set(el, wMap); }
           var v = el.getAttribute(attr) || '';
-          if (DICT[v.trim()]) map[attr] = v;
-        }
-        if (map[attr] !== undefined) {
-          el.setAttribute(attr, isEn ? translateText(map[attr]) : map[attr]);
-        }
+          if (v !== wMap[attr]) {
+            if (/[\u0600-\u06FF۰-۹٪]/.test(v) && translateText(v) !== v) map[attr] = v;
+            else if (DICT[v.trim()]) map[attr] = v;
+          }
+          if (map[attr] !== undefined) {
+            var nextAttr = isEn ? translateText(map[attr]) : map[attr];
+            if (v !== nextAttr) {
+              el.setAttribute(attr, nextAttr);
+              wMap[attr] = nextAttr;
+            }
+          }
+        });
       });
+    } finally {
+      isApplying = false;
+    }
+  }
+
+  function scheduleApply() {
+    if (isApplying || lang !== 'en') return;
+    if (rafId != null) return;
+    rafId = requestAnimationFrame(function () {
+      rafId = null;
+      apply(document.body);
     });
   }
 
@@ -4741,7 +5412,7 @@ window.__azI18n = (function () {
     apply(document.body);
     try { window.dispatchEvent(new CustomEvent('az-lang-change', { detail: { lang: lang } })); } catch (_) {}
     setTimeout(function () { apply(document.body); }, 0);
-    setTimeout(function () { apply(document.body); }, 120);
+    setTimeout(function () { apply(document.body); }, 150);
     if (window.__azTheme) {
       var resolved = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
       var ft = document.getElementById('azFootTheme');
@@ -4749,14 +5420,35 @@ window.__azI18n = (function () {
     }
   }
 
+  function t(fa, en) {
+    if (lang !== 'en') return fa;
+    if (en) return en;
+    var s = String(fa == null ? '' : fa);
+    return translateText(s);
+  }
+
   window.__azLang = function () { return lang; };
-  window.__azT = function (fa, en) { return lang === 'en' ? (en || DICT[fa] || fa) : fa; };
+  window.__azT = t;
 
   document.getElementById('azLangBtn')?.addEventListener('click', function () {
     setLang(lang === 'fa' ? 'en' : 'fa');
   });
-  document.addEventListener('DOMContentLoaded', function () { apply(document.body); });
-  setTimeout(function () { apply(document.body); }, 60);
 
-  return { apply: apply, setLang: setLang, get: function () { return lang; } };
+  function startObserver() {
+    if (!window.MutationObserver || !document.body) return;
+    var obs = new MutationObserver(function () {
+      if (!isApplying && lang === 'en') scheduleApply();
+    });
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { apply(document.body); startObserver(); });
+  } else {
+    apply(document.body);
+    startObserver();
+  }
+  setTimeout(function () { apply(document.body); }, 80);
+
+  return { apply: apply, setLang: setLang, t: t, get: function () { return lang; } };
 })();

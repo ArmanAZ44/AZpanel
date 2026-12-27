@@ -2,6 +2,16 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [4.0.4] — 2026-12-27
+
+### Design & Typography
+- **Architectural lattice background pattern** — added a theme-adaptive, zero-request geometric diamond-dot lattice pattern with soft mint/violet corner depth behind the main panel shell, login screen, subscription portal, and subscription 404 page (automatically harmonizes with Dark/Light modes and all 15 accents). Added subtle backdrop translucency to sidebar and cards while preserving WCAG contrast.
+- **Self-hosted Plus Jakarta Sans English font** — replaced static `Inter` font files (72 KB) with the variable `PlusJakartaSans-Variable.woff2` (27 KB, weights 400–800, zero external CDN) paired cleanly with `Vazirmatn` for mixed text, refined LTR heading tracking, and crisp tabular numerals.
+
+### Localization — Complete Bilingual FA / EN Parity
+- **Panel full English engine upgrade** — expanded `window.__azI18n` dictionary to 760+ entries, added regex-based dynamic translation (digits, `%`, byte units, durations, dates, confirm dialogs, toasts, aria-labels, server core descriptions, presets, theme preview meta, and Traffic counters), added a guarded `MutationObserver` for instant live translation of dynamically rendered content, synced `document.title`, and localized the Jalali expiry picker preview/months and protocol preset toolbar (`app-enhancements.js`).
+- **Login, Subscription Portal & 404 full English support** — added an `EN/FA` toggle synced with `az.pg.lang.v41` on the login screen (including error alerts), synced the subscription portal language fallback to the panel setting, and completed English translations across the FAQ accordion, header/action tooltips and ARIA labels, inactive-account banner, step numbers, QR modal, config search filter, channel button, and live refresh timestamps.
+
 ## [4.0.3] — 2026-12-27
 
 ### Bug Fixes — Cloudflare Argo Quick Tunnel HTTP 429
