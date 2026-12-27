@@ -5072,12 +5072,24 @@ body.az-folded .az-side-logout span { display: none; }
   color: var(--text-muted);
 }
 .az-argo-err {
-  padding: 10px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
   border-radius: 10px;
   border: 1px solid var(--danger-line);
   background: var(--danger-soft);
   color: var(--danger-text);
   font-size: 13px;
+  line-height: 1.65;
+}
+.az-argo-err[hidden] {
+  display: none;
+}
+.az-argo-err-txt {
+  flex: 1 1 280px;
 }
 .az-argo-mode-grid {
   display: grid;

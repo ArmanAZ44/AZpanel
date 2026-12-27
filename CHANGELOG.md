@@ -2,6 +2,14 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [4.0.3] — 2026-12-27
+
+### Bug Fixes — Cloudflare Argo Quick Tunnel HTTP 429
+- **Eliminated HTTP 429 retry storm** — when Cloudflare's free `trycloudflare.com` provisioning endpoint returns `quick tunnel provisioning failed with status 429`, `ArgoTunnel` previously treated it like a crash and retried in a tight `2s/4s/6s` loop, extending the server IP's rate-limit ban. It now detects HTTP `429` immediately (both live from stdout/stderr and on process exit), cancels all pending timers, stops auto-retrying, and enforces a 3-minute cooldown (`rateLimited`, `cooldownUntil`, `retryAfterSec`).
+- **Fixed overlapping timer double-spawn race** — `ArgoTunnel.start()` previously skipped `stop()` when the prior process had already exited while waiting in `_restartTimer`, allowing switching protocols (`http2 → quic`) to run two concurrent retry loops `0.5s` apart. Added unconditional timer cleanup (`_clearTimers()`) and a generation sequence guard (`_startSeq`).
+- **Calmer retry limits & preserved auto-start setting** — capped non-429 Quick Tunnel retries at 3 attempts (`15s/30s/60s` backoff) instead of 10 (`2s` loop), stopped `POST /api/argo/start` from forcing `enabled: true` (auto-start on boot) when starting manually, returned HTTP `429` cleanly during cooldown, and skipped needless `sing-box` reloads while cooling down.
+- **Actionable 429 UI & one-click Named Tunnel switch** — added live cooldown countdown (`صبر کنید (mm:ss)`) on the Quick Tunnel Start button, highlighted `status 429` lines in red inside `cloudflared.log`, surfaced clear FA/EN guidance explaining why free `trycloudflare.com` tunnels hit 429 on shared IPs, and added a one-click **«استفاده از تونل نام‌دار»** (`Use Named Tunnel`) shortcut button (switching to Named mode clears the Quick Tunnel cooldown immediately).
+
 ## [4.0.2] — 2026-12-27
 
 ### Bug Fixes — Core & Panel Updater

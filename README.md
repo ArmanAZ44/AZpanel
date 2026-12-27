@@ -6,9 +6,9 @@
 
 **یک پورت، چندین مسیر امن — مالتی‌پلکسر پروکسی چندپروتکله و پنل دو‌زبانه (`FA / EN`) بر پایه `sing-box` 1.14 و `Xray-core` 26**
 
-*One port. Many paths. Zero compromise. AZ Panel v4.0.2 — Dark + Mint bilingual FA/EN proxy multiplexer with zero-quota SHA-256 self-updater, full Cloudflare Argo Tunnel support, and zero external database.*
+*One port. Many paths. Zero compromise. AZ Panel v4.0.3 — Dark + Mint bilingual FA/EN proxy multiplexer with zero-quota SHA-256 self-updater, hardened Cloudflare Argo Tunnel (429 cooldown & Named Tunnel), and zero external database.*
 
-[![Version](https://img.shields.io/badge/release-v4.0.2-3DF5A7?style=flat-square&logo=github&logoColor=08110D)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
+[![Version](https://img.shields.io/badge/release-v4.0.3-3DF5A7?style=flat-square&logo=github&logoColor=08110D)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
 [![CI](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%E2%89%A518-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Express](https://img.shields.io/badge/express-5.x-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com)
@@ -127,7 +127,7 @@ flowchart LR
 - [🖥️ اجرای مستقیم با Node.js](#fa-node)
 - [🚂 استقرار در Railway](#fa-railway)
 - [☁️ استقرار در Replit](#fa-replit)
-- [🧪 تاریخچه تغییرات (v4.0.2)](./CHANGELOG.md)
+- [🧪 تاریخچه تغییرات (v4.0.3)](./CHANGELOG.md)
 - [🛡️ سیاست امنیتی](./SECURITY.md)
 - [💬 کانال تلگرام ArmanAZPC](https://t.me/ArmanAZPC)
 

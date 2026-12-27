@@ -2864,10 +2864,58 @@ window.BkJalaliPicker = function (opts) {
   var tr = function (fa, en) { return window.__azT ? window.__azT(fa, en) : fa; };
   var current = null;
   var pollTimer = null;
+  var cooldownTimer = null;
+  var cooldownUntil = 0;
 
   function selectedMode() {
     var r = document.querySelector('input[name="azArgoMode"]:checked');
     return r && r.value === 'named' ? 'named' : 'quick';
+  }
+  function fmtCountdown(sec) {
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    return m + ':' + String(s).padStart(2, '0');
+  }
+  function syncStartBtnState() {
+    var startBtn = $('azArgoStartBtn');
+    if (!startBtn) return;
+    var mode = selectedMode();
+    var running = !!(current && current.status && current.status.running);
+    if (running) {
+      startBtn.hidden = true;
+      startBtn.disabled = false;
+      return;
+    }
+    startBtn.hidden = false;
+    var rem = (mode === 'quick' && cooldownUntil > Date.now())
+      ? Math.ceil((cooldownUntil - Date.now()) / 1000)
+      : 0;
+    if (rem > 0) {
+      startBtn.disabled = true;
+      startBtn.textContent = tr('صبر کنید ', 'Wait ') + '(' + fmtCountdown(rem) + ')';
+    } else {
+      startBtn.disabled = false;
+      startBtn.textContent = tr('شروع تونل', 'Start tunnel');
+    }
+  }
+  function stopCooldownTimer() {
+    if (cooldownTimer) { clearInterval(cooldownTimer); cooldownTimer = null; }
+  }
+  function startCooldownTimer(untilTs) {
+    stopCooldownTimer();
+    cooldownUntil = Number(untilTs) || 0;
+    syncStartBtnState();
+    if (cooldownUntil <= Date.now()) { cooldownUntil = 0; return; }
+    cooldownTimer = setInterval(function () {
+      if (Date.now() >= cooldownUntil) {
+        cooldownUntil = 0;
+        stopCooldownTimer();
+        syncStartBtnState();
+        load(true);
+        return;
+      }
+      syncStartBtnState();
+    }, 1000);
   }
   function syncModeCards(mode) {
     document.querySelectorAll('[data-argo-mode-card]').forEach(function (card) {
@@ -2878,6 +2926,7 @@ window.BkJalaliPicker = function (opts) {
     });
     var nf = $('azArgoNamedFields');
     if (nf) nf.hidden = mode !== 'named';
+    syncStartBtnState();
   }
   function renderLogs(logs) {
     var box = $('azArgoLogBox'); if (!box) return;
@@ -2887,7 +2936,7 @@ window.BkJalaliPicker = function (opts) {
       return;
     }
     box.innerHTML = lines.map(function (line) {
-      var cls = /\b(ERR|FTL|error|failed|unauthorized)\b/i.test(line) ? 'err' : (/\bWARN\b/i.test(line) ? 'warn' : (/Registered tunnel connection|INF/i.test(line) ? 'info' : ''));
+      var cls = /\b(ERR|FTL|error|failed|unauthorized|status 429|429 too many requests)\b/i.test(line) ? 'err' : (/\bWARN\b/i.test(line) ? 'warn' : (/Registered tunnel connection|INF/i.test(line) ? 'info' : ''));
       return cls ? '<span class="' + cls + '">' + escapeHtml(line) + '</span>' : escapeHtml(line);
     }).join('\n');
     box.scrollTop = box.scrollHeight;
@@ -2901,10 +2950,11 @@ window.BkJalaliPicker = function (opts) {
     var running = !!st.running;
     var connected = !!st.connected && !!st.domain;
     var installed = !!d.binaryInstalled;
-    var tone = connected ? 'ok' : (running ? 'warn' : (st.lastError ? 'bad' : 'idle'));
+    var isRl = !!st.rateLimited && Number(st.cooldownUntil) > Date.now();
+    var tone = connected ? 'ok' : (running ? 'warn' : ((st.lastError || isRl) ? 'bad' : 'idle'));
     var statusLabel = !installed
       ? tr('نصب نشده', 'Not installed')
-      : (connected ? tr('متصل', 'Connected') : (running ? tr('در حال اتصال…', 'Connecting…') : tr('غیرفعال', 'Inactive')));
+      : (connected ? tr('متصل', 'Connected') : (running ? tr('در حال اتصال…', 'Connecting…') : (isRl ? tr('محدودیت نرخ (429)', 'Rate limited (429)') : tr('غیرفعال', 'Inactive'))));
     if (badge) badge.className = 'az-badge ' + (tone === 'idle' ? '' : tone);
     if (dot) dot.className = 'az-dot ' + tone;
     azSetText('azArgoStatusTxt', statusLabel);
@@ -2916,13 +2966,16 @@ window.BkJalaliPicker = function (opts) {
     if (pubUrl) azSetText('azArgoPublicUrl', pubUrl);
 
     var errBox = $('azArgoErrBox');
+    var errTxt = $('azArgoErrText');
+    var swBtn = $('azArgoSwitchNamedBtn');
     if (errBox) {
       errBox.hidden = !st.lastError;
-      errBox.textContent = st.lastError || '';
+      if (errTxt) errTxt.textContent = st.lastError || '';
+      else errBox.textContent = st.lastError || '';
+      if (swBtn) swBtn.hidden = !isRl;
     }
 
-    var startBtn = $('azArgoStartBtn'), stopBtn = $('azArgoStopBtn'), restartBtn = $('azArgoRestartBtn'), installBtn = $('azArgoInstallBtn');
-    if (startBtn) startBtn.hidden = running;
+    var stopBtn = $('azArgoStopBtn'), restartBtn = $('azArgoRestartBtn'), installBtn = $('azArgoInstallBtn');
     if (stopBtn) stopBtn.hidden = !running;
     if (restartBtn) restartBtn.hidden = !running;
     if (installBtn) installBtn.hidden = installed;
@@ -2935,11 +2988,13 @@ window.BkJalaliPicker = function (opts) {
     }
     if ($('azArgoClearTokenWrap')) $('azArgoClearTokenWrap').hidden = !cfg.hasToken;
     syncModeCards(cfg.mode === 'named' ? 'named' : 'quick');
+    if (isRl) startCooldownTimer(st.cooldownUntil);
+    else { cooldownUntil = 0; stopCooldownTimer(); syncStartBtnState(); }
     renderLogs(d.logs);
     if (window.__bkShell && typeof window.__bkShell.setEngines === 'function') {
       var dotHome = $('pgDotArgo');
-      if (dotHome) dotHome.className = 'az-dot ' + (connected ? 'ok' : (running ? 'warn' : 'idle'));
-      azSetText('pgEngArgoText', connected ? st.domain : (running ? tr('در حال اتصال…', 'Connecting…') : tr('غیرفعال', 'Inactive')));
+      if (dotHome) dotHome.className = 'az-dot ' + (connected ? 'ok' : (running ? 'warn' : (isRl ? 'bad' : 'idle')));
+      azSetText('pgEngArgoText', connected ? st.domain : (running ? tr('در حال اتصال…', 'Connecting…') : (isRl ? tr('محدودیت نرخ (429)', 'Rate limited (429)') : tr('غیرفعال', 'Inactive'))));
     }
     if (running && !pollTimer) {
       pollTimer = setInterval(function () {
@@ -2981,6 +3036,10 @@ window.BkJalaliPicker = function (opts) {
   document.querySelectorAll('input[name="azArgoMode"]').forEach(function (inp) {
     inp.addEventListener('change', function () { syncModeCards(selectedMode()); });
   });
+  $('azArgoSwitchNamedBtn')?.addEventListener('click', function () {
+    syncModeCards('named');
+    setTimeout(function () { $('azArgoDomain')?.focus(); }, 20);
+  });
   $('azArgoToggleTokenBtn')?.addEventListener('click', function () {
     var inp = $('azArgoToken'), btn = $('azArgoToggleTokenBtn');
     if (!inp) return;
@@ -3019,7 +3078,9 @@ window.BkJalaliPicker = function (opts) {
     b.disabled = false; b.classList.remove('is-loading');
   });
   $('azArgoStartBtn')?.addEventListener('click', async function () {
-    var b = $('azArgoStartBtn'); b.disabled = true; b.classList.add('is-loading');
+    var b = $('azArgoStartBtn');
+    if (b.disabled) return;
+    b.disabled = true; b.classList.add('is-loading');
     try {
       var payload = collectPayload();
       var d = await bkFetchJson(API_ROOT + '/api/argo/start', { method: 'POST', body: payload });
@@ -3030,9 +3091,10 @@ window.BkJalaliPicker = function (opts) {
       if (window.__bkReloadGate) window.__bkReloadGate();
     } catch (err) {
       showToast(err.message || tr('راه‌اندازی تونل ناموفق بود', 'Failed to start tunnel'), 'bad');
-      load(true);
+      await load(true);
     }
-    b.disabled = false; b.classList.remove('is-loading');
+    b.classList.remove('is-loading');
+    syncStartBtnState();
   });
   $('azArgoStopBtn')?.addEventListener('click', async function () {
     var b = $('azArgoStopBtn'); b.disabled = true; b.classList.add('is-loading');
@@ -3053,7 +3115,7 @@ window.BkJalaliPicker = function (opts) {
       if (window.__bkReloadGate) window.__bkReloadGate();
     } catch (err) {
       showToast(err.message || tr('راه‌اندازی مجدد ناموفق بود', 'Failed to restart tunnel'), 'bad');
-      load(true);
+      await load(true);
     }
     b.disabled = false; b.classList.remove('is-loading');
   });
@@ -4615,7 +4677,9 @@ window.__azI18n = (function () {
     'تنظیم سریع تعادل، سازگاری یا مقاومت بیشتر': 'Quickly tune for balance, compatibility, or anti-DPI',
     'متعادل': 'Balanced',
     'سازگاری': 'Compatible',
-    'ضد DPI': 'Anti-DPI'
+    'ضد DPI': 'Anti-DPI',
+    'استفاده از تونل نام‌دار': 'Use Named Tunnel',
+    'محدودیت نرخ (429)': 'Rate limited (429)'
   };
   var origText = new WeakMap();
   var origAttrs = new WeakMap();

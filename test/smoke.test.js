@@ -669,3 +669,70 @@ test('Cloudflare Argo settings mask token, export VLESS-Argo, and spawn named tu
   }
 });
 
+test('ArgoTunnel pauses auto-retries and enforces cooldown on Quick Tunnel HTTP 429, clears on Named switch', async () => {
+  const { EventEmitter } = require('node:events');
+  const dir = tmpDataDir('az-argo-429-');
+  try {
+    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+    const binPath = path.join(dir, 'cloudflared');
+    const logPath = path.join(dir, 'cloudflared.log');
+    fs.writeFileSync(binPath, 'stub');
+    cfg.enable.argo = true;
+    cfg.argo = { mode: 'quick', protocol: 'http2', domain: '', auth: '' };
+    cfg.paths = { dataDir: dir, cloudflaredBin: binPath, cloudflaredLog: logPath };
+
+    let spawns = 0;
+    const fakeSpawn = (cmd, args) => {
+      spawns++;
+      const proc = new EventEmitter();
+      proc.pid = 50000 + spawns;
+      proc.killed = false;
+      proc.exitCode = null;
+      proc.stdout = new EventEmitter();
+      proc.stderr = new EventEmitter();
+      proc.kill = () => { proc.killed = true; proc.exitCode = 0; proc.emit('exit', 0, 'SIGTERM'); };
+      if (args.includes('run')) {
+        setTimeout(() => {
+          fs.appendFileSync(logPath, 'INF Registered tunnel connection connIndex=0\n', 'utf8');
+          proc.stderr.emit('data', Buffer.from('INF Registered tunnel connection connIndex=0\n'));
+        }, 25);
+      } else {
+        setTimeout(() => {
+          const msg = 'quick tunnel provisioning failed with status 429\n';
+          fs.appendFileSync(logPath, msg, 'utf8');
+          proc.stderr.emit('data', Buffer.from(msg));
+          proc.exitCode = 1;
+          proc.emit('exit', 1, null);
+        }, 20);
+      }
+      return proc;
+    };
+
+    const tunnel = new az.ArgoTunnel(cfg, 8080, { spawn: fakeSpawn, rateLimitCooldownMs: 60000 });
+    const d1 = await tunnel.start({ force: true, timeoutMs: 2000 });
+    assert.equal(d1, null);
+    assert.equal(spawns, 1);
+    const st = tunnel.status();
+    assert.equal(st.rateLimited, true);
+    assert.ok(st.retryAfterSec > 0 && st.retryAfterSec <= 60);
+    assert.match(st.lastError, /429/);
+    assert.equal(tunnel._restartTimer, null, 'No retry timer should be scheduled after HTTP 429');
+
+    // Second manual attempt during cooldown in Quick mode must NOT spawn cloudflared again.
+    const d2 = await tunnel.start({ force: true, timeoutMs: 1000 });
+    assert.equal(d2, null);
+    assert.equal(spawns, 1, 'Quick Tunnel must not hammer Cloudflare during 429 cooldown');
+
+    // Switching to Named Tunnel clears the Quick Tunnel cooldown immediately.
+    cfg.argo = { mode: 'named', protocol: 'http2', domain: 'fixed.example.com', auth: 'tok-named-123' };
+    const d3 = await tunnel.start({ force: true, timeoutMs: 2000 });
+    assert.equal(d3, 'fixed.example.com');
+    assert.equal(spawns, 2);
+    assert.equal(tunnel.status().rateLimited, false);
+    await tunnel.stop();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+
