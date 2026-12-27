@@ -2,6 +2,27 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [4.0.2] — 2026-12-27
+
+### Bug Fixes — Core & Panel Updater
+- **Zero-quota GitHub fallback for shared IPs** — fixed `BkCoreUpdater` and `BkPanelUpdater` failing with HTTP `403` GitHub API rate limits on shared VPS/cloud egress IPs. Added optional `GITHUB_TOKEN`/`GH_TOKEN` bearer auth (strictly scoped to `api.github.com`) and zero-quota `github.com/<repo>/releases/latest` HTTP `302` redirect fallback with direct `releases/download/<tag>/<asset>` and `.dgst`/`.sha256` sidecar checksum resolution.
+- **Prerelease flood protection** — when `/releases?per_page=15` contains only prereleases (such as `sing-box` beta bursts), `BkCoreUpdater` now fetches `/releases/latest` (or falls back to the redirect) so the latest stable version is always surfaced.
+- **Fixed async core reload race & `ETXTBSY` rollback bug** — `restartSingleCore()` now waits for the previous PID to exit and the replacement process to stay alive for at least 1.5s (up to 8s) instead of checking `running()` synchronously; rollback now copies to a temp file and atomically renames over the binary to prevent `ETXTBSY` on Linux.
+- **One-click install for missing cores** — added `cloudflared` to `getVersions()` and `/api/updates` `cores` list, exposed `canInstall` on missing binaries, and added an **Install (`نصب`)** button inside `#updatesModal` (without triggering a false header update dot when optional `cloudflared` is absent).
+
+### Bug Fixes — Health Status & False Red Errors
+- **Hairpin NAT false positive fixed** — moved `publicReach` failure in `bkHealthSnapshot()` from `warnings` to `advisories` so servers without loopback hairpin routing no longer show red Health status or lose score falsely.
+- **Guarded disabled Xray inbound probes** — `XrayEngine._probe()` now skips `ss-ws-in` when `ssWs` is disabled and skips `vless-xhttp-in` when `vlessXhttp` is disabled; both `SingBoxEngine._probeInbounds()` and `XrayEngine._probe()` suppress spurious `NOT listening` errors during `_stopping` / `_reloading`.
+- **Startup-scoped error log & Clear Log control** — `bkTailErrors()` now ignores stale resolved errors from before the most recent engine startup marker (`tcp server started` / `sing-box started` / `Xray .* started`). Expanded `bkIsBenignEngineLog()` (and matching client filter) with a strict deny-guard preserving real `FATAL`, `bind:`, `permission denied`, `authentication failed`, `failed to listen`, and config errors. Added `POST /api/logs/clear`, `cloudflared.log` viewing, and a **Clear log (`پاک کردن لاگ`)** button inside `#/settings/health`.
+- **Accurate Health pill severity** — minor warnings with running engines and healthy DNS now display amber (`warn`) instead of red (`bad`), reserving red for real engine/DNS outages or score `< 55`.
+- **LTR mobile drawer fix** — fixed the mobile sidebar drawer overlapping the right edge in English (`dir="ltr"`) mode by switching the off-screen transform to `translateX(-105%)`.
+- **Isolated Argo dirty state & EN translations** — edits inside the Cloudflare Argo tab no longer trigger the unrelated Protocols unsaved-changes bar, and added English translations across the Argo tab and Protocols header/presets.
+
+### Features — Full Cloudflare Argo Tunnel Support
+- **Unlocked & rebuilt `ArgoTunnel`** — removed `'argo'` from forced-off protocol lists, ensured `sing-box` enables `vless-ws-in` whenever Argo is enabled, allocated a free metrics port per start via `findFreePort()`, tracked log byte offsets so stale `.trycloudflare.com` URLs are never reused, added crash-restart backoff and `SIGTERM → SIGKILL` shutdown, and implemented real **Named Tunnel** execution (`cloudflared tunnel run`) passing `TUNNEL_TOKEN` securely via environment variable (never on CLI `argv`).
+- **Live Argo subscription export** — fixed `bkNodeEncrypted()` to recognize `VLESS-Argo` as encrypted TLS (ranked at `20`), updated `LinkGenerator.getAllNodes()` and `/api/health` quality summaries to use live `config._liveArgoDomain` across all subscription formats.
+- **Persistence, APIs & UI** — added `argo` section to `BkSettings` (`enabled`, `mode`, `domain`, `token`, `protocol`) with masked token exposure (`hasToken`, never leaking raw secrets), added admin+CSRF routes (`GET /api/argo`, `POST /api/argo/settings`, `/start`, `/stop`, `/restart`, `GET /api/argo/logs`), added a dedicated **Cloudflare Argo** tab inside **Protocols & Power** (FA/EN translated, mode selector, protocol picker, masked token input with toggle, live URL copy, Install/Start/Stop/Restart controls, live `cloudflared.log`), and linked the Home Argo status chip directly to it.
+
 ## [4.0.1] — 2026-12-26
 
 ### Bug Fixes

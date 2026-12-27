@@ -1154,14 +1154,15 @@ function pgSetRing(id, pct) {
   el.style.strokeDashoffset = (c * (1 - clamped / 100)).toFixed(2);
 }
 window.__bkShell = {
-  setHealth(ok, text) {
+  setHealth(level, text) {
+    const tone = (level === 'warn' || level === 'bad' || level === 'ok') ? level : (level ? 'ok' : 'bad');
     const badge = document.getElementById('pgEngBadge');
     if (badge) {
-      badge.className = 'az-badge ' + (ok ? 'ok' : 'bad');
+      badge.className = 'az-badge ' + tone;
       const d = badge.querySelector('.az-dot');
-      if (d) d.className = 'az-dot ' + (ok ? 'ok' : 'bad');
+      if (d) d.className = 'az-dot ' + tone;
     }
-    azSetText('pgEngBadgeTxt', ok ? 'سالم' : 'بررسی لازم');
+    azSetText('pgEngBadgeTxt', text || (tone === 'ok' ? 'سالم' : (tone === 'warn' ? 'نیازمند توجه' : 'بررسی لازم')));
   },
   setEngines(eng) {
     const e = eng || {};
@@ -2449,7 +2450,15 @@ window.BkJalaliPicker = function (opts) {
   function setActiveTab(tab) {
     document.querySelectorAll('#azpTabs .az-subtab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-ptab') === tab); });
     document.querySelectorAll('#viewProtocols .azp-pane').forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-ppane') === tab); });
+    if (tab === 'argo' && typeof window.__bkLoadArgo === 'function') window.__bkLoadArgo();
   }
+  window.__bkOpenProtocolsTab = function (tab) {
+    if (window.location.hash !== '#/protocols') window.location.hash = '#/protocols';
+    setTimeout(function () { setActiveTab(tab || 'enable'); }, 40);
+  };
+  document.getElementById('pgArgoChipBtn')?.addEventListener('click', function () {
+    window.__bkOpenProtocolsTab('argo');
+  });
   $('azpTabs')?.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-ptab]');
     if (b) setActiveTab(b.getAttribute('data-ptab'));
@@ -2773,8 +2782,8 @@ window.BkJalaliPicker = function (opts) {
       return '<div class="az-proto-snap ' + (it[1] ? 'on' : 'off') + '"><span>' + escapeHtml(it[0]) + '</span><b><span class="az-dot ' + (it[1] ? 'ok' : 'idle') + '"></span>' + (it[1] ? 'فعال' : 'خاموش') + '</b></div>';
     }).join('');
   }
-  document.getElementById('viewProtocols')?.addEventListener('input', function () { if (window.__bkDirty) window.__bkDirty.set('protocols', true); });
-  document.getElementById('viewProtocols')?.addEventListener('change', function () { if (window.__bkDirty) window.__bkDirty.set('protocols', true); });
+  document.getElementById('viewProtocols')?.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('[data-ppane="argo"]')) return; if (window.__bkDirty) window.__bkDirty.set('protocols', true); });
+  document.getElementById('viewProtocols')?.addEventListener('change', function (e) { if (e.target && e.target.closest && e.target.closest('[data-ppane="argo"]')) return; if (window.__bkDirty) window.__bkDirty.set('protocols', true); });
   window.__bkReloadProtocols = load;
 
   $('azpSaveBtn')?.addEventListener('click', async function () {
@@ -2846,6 +2855,211 @@ window.BkJalaliPicker = function (opts) {
 
   window.addEventListener('hashchange', function () { if (/protocol|config|tuning/.test(window.location.hash)) load(); });
   load();
+})();
+
+// --- Cloudflare Argo Tunnel Controller ---
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  if (!$('azArgoBadge')) return;
+  var tr = function (fa, en) { return window.__azT ? window.__azT(fa, en) : fa; };
+  var current = null;
+  var pollTimer = null;
+
+  function selectedMode() {
+    var r = document.querySelector('input[name="azArgoMode"]:checked');
+    return r && r.value === 'named' ? 'named' : 'quick';
+  }
+  function syncModeCards(mode) {
+    document.querySelectorAll('[data-argo-mode-card]').forEach(function (card) {
+      var m = card.getAttribute('data-argo-mode-card');
+      card.classList.toggle('is-on', m === mode);
+      var inp = card.querySelector('input[type="radio"]');
+      if (inp) inp.checked = m === mode;
+    });
+    var nf = $('azArgoNamedFields');
+    if (nf) nf.hidden = mode !== 'named';
+  }
+  function renderLogs(logs) {
+    var box = $('azArgoLogBox'); if (!box) return;
+    var lines = (logs && logs.exists && Array.isArray(logs.lines)) ? logs.lines : [];
+    if (!lines.length) {
+      box.textContent = tr('هنوز لاگی از cloudflared ثبت نشده است.', 'No cloudflared logs recorded yet.');
+      return;
+    }
+    box.innerHTML = lines.map(function (line) {
+      var cls = /\b(ERR|FTL|error|failed|unauthorized)\b/i.test(line) ? 'err' : (/\bWARN\b/i.test(line) ? 'warn' : (/Registered tunnel connection|INF/i.test(line) ? 'info' : ''));
+      return cls ? '<span class="' + cls + '">' + escapeHtml(line) + '</span>' : escapeHtml(line);
+    }).join('\n');
+    box.scrollTop = box.scrollHeight;
+  }
+  function renderArgo(d) {
+    if (!d) return;
+    current = d;
+    var st = d.status || {};
+    var cfg = d.settings || {};
+    var badge = $('azArgoBadge'), dot = $('azArgoDot');
+    var running = !!st.running;
+    var connected = !!st.connected && !!st.domain;
+    var installed = !!d.binaryInstalled;
+    var tone = connected ? 'ok' : (running ? 'warn' : (st.lastError ? 'bad' : 'idle'));
+    var statusLabel = !installed
+      ? tr('نصب نشده', 'Not installed')
+      : (connected ? tr('متصل', 'Connected') : (running ? tr('در حال اتصال…', 'Connecting…') : tr('غیرفعال', 'Inactive')));
+    if (badge) badge.className = 'az-badge ' + (tone === 'idle' ? '' : tone);
+    if (dot) dot.className = 'az-dot ' + tone;
+    azSetText('azArgoStatusTxt', statusLabel);
+    azSetText('azArgoVerBadge', 'cloudflared ' + (d.version ? ('v' + d.version) : (installed ? tr('نصب‌شده', 'installed') : '—')));
+
+    var urlRow = $('azArgoUrlRow');
+    var pubUrl = st.publicUrl || (st.domain ? ('https://' + st.domain) : '');
+    if (urlRow) urlRow.hidden = !pubUrl;
+    if (pubUrl) azSetText('azArgoPublicUrl', pubUrl);
+
+    var errBox = $('azArgoErrBox');
+    if (errBox) {
+      errBox.hidden = !st.lastError;
+      errBox.textContent = st.lastError || '';
+    }
+
+    var startBtn = $('azArgoStartBtn'), stopBtn = $('azArgoStopBtn'), restartBtn = $('azArgoRestartBtn'), installBtn = $('azArgoInstallBtn');
+    if (startBtn) startBtn.hidden = running;
+    if (stopBtn) stopBtn.hidden = !running;
+    if (restartBtn) restartBtn.hidden = !running;
+    if (installBtn) installBtn.hidden = installed;
+
+    if ($('azArgoProtocol')) $('azArgoProtocol').value = cfg.protocol || 'http2';
+    if ($('azArgoAutoStart')) $('azArgoAutoStart').checked = !!cfg.enabled;
+    if ($('azArgoDomain') && document.activeElement !== $('azArgoDomain')) $('azArgoDomain').value = cfg.domain || '';
+    if ($('azArgoTokenStatus')) {
+      $('azArgoTokenStatus').textContent = cfg.hasToken ? tr('(ذخیره شده)', '(saved)') : tr('(تنظیم نشده)', '(not set)');
+    }
+    if ($('azArgoClearTokenWrap')) $('azArgoClearTokenWrap').hidden = !cfg.hasToken;
+    syncModeCards(cfg.mode === 'named' ? 'named' : 'quick');
+    renderLogs(d.logs);
+    if (window.__bkShell && typeof window.__bkShell.setEngines === 'function') {
+      var dotHome = $('pgDotArgo');
+      if (dotHome) dotHome.className = 'az-dot ' + (connected ? 'ok' : (running ? 'warn' : 'idle'));
+      azSetText('pgEngArgoText', connected ? st.domain : (running ? tr('در حال اتصال…', 'Connecting…') : tr('غیرفعال', 'Inactive')));
+    }
+    if (running && !pollTimer) {
+      pollTimer = setInterval(function () {
+        var pane = document.querySelector('#viewProtocols .azp-pane[data-ppane="argo"]');
+        if (pane && pane.classList.contains('on') && document.visibilityState === 'visible') load(true);
+      }, 5000);
+    } else if (!running && pollTimer) {
+      clearInterval(pollTimer); pollTimer = null;
+    }
+  }
+  function collectPayload() {
+    var tokInp = $('azArgoToken');
+    var clearCb = $('azArgoClearToken');
+    var payload = {
+      enabled: !!($('azArgoAutoStart') && $('azArgoAutoStart').checked),
+      mode: selectedMode(),
+      protocol: ($('azArgoProtocol') && $('azArgoProtocol').value) || 'http2',
+      domain: ($('azArgoDomain') && $('azArgoDomain').value || '').trim()
+    };
+    if (clearCb && clearCb.checked) payload.clearToken = true;
+    else if (tokInp && tokInp.value.trim()) payload.token = tokInp.value.trim();
+    return payload;
+  }
+  async function load(silent) {
+    try {
+      var d = await bkFetchJson(API_ROOT + '/api/argo');
+      if (d && d.ok) renderArgo(d);
+    } catch (err) {
+      if (!silent) showToast(err.message || tr('خطا در دریافت وضعیت Argo', 'Failed to load Argo status'), 'bad');
+    }
+  }
+  async function loadLogs() {
+    try {
+      var d = await bkFetchJson(API_ROOT + '/api/argo/logs?lines=120');
+      if (d && d.ok) renderLogs(d.logs);
+    } catch (_) {}
+  }
+
+  document.querySelectorAll('input[name="azArgoMode"]').forEach(function (inp) {
+    inp.addEventListener('change', function () { syncModeCards(selectedMode()); });
+  });
+  $('azArgoToggleTokenBtn')?.addEventListener('click', function () {
+    var inp = $('azArgoToken'), btn = $('azArgoToggleTokenBtn');
+    if (!inp) return;
+    var show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    if (btn) btn.textContent = show ? tr('پنهان', 'Hide') : tr('نمایش', 'Show');
+  });
+  $('azArgoCopyUrlBtn')?.addEventListener('click', function () {
+    var url = ($('azArgoPublicUrl') && $('azArgoPublicUrl').textContent || '').trim();
+    if (!url || url === '—') return;
+    copyTextToClipboard(url, tr('آدرس تونل کپی شد', 'Tunnel URL copied'));
+  });
+  $('azArgoRefreshBtn')?.addEventListener('click', function () { load(false); });
+  $('azArgoLogRefresh')?.addEventListener('click', loadLogs);
+  $('azArgoLogClear')?.addEventListener('click', async function () {
+    try {
+      await bkFetchJson(API_ROOT + '/api/logs/clear', { method: 'POST', body: { engine: 'cloudflared' } });
+      showToast(tr('لاگ cloudflared پاک شد', 'cloudflared log cleared'), 'ok');
+      loadLogs();
+    } catch (err) { showToast(err.message || tr('پاک کردن لاگ ناموفق بود', 'Failed to clear log'), 'bad'); }
+  });
+  $('azArgoInstallBtn')?.addEventListener('click', function () {
+    var ub = $('azUpdatesBtn');
+    if (ub) ub.click();
+  });
+  $('azArgoSaveBtn')?.addEventListener('click', async function () {
+    var b = $('azArgoSaveBtn'); b.disabled = true; b.classList.add('is-loading');
+    try {
+      var d = await bkFetchJson(API_ROOT + '/api/argo/settings', { method: 'POST', body: collectPayload() });
+      if ($('azArgoToken')) $('azArgoToken').value = '';
+      if ($('azArgoClearToken')) $('azArgoClearToken').checked = false;
+      renderArgo(d);
+      if (d.warning) showToast(d.warning, 'warn');
+      else showToast(tr('تنظیمات Cloudflare Argo ذخیره شد', 'Cloudflare Argo settings saved'), 'ok');
+    } catch (err) { showToast(err.message || tr('ذخیره تنظیمات ناموفق بود', 'Failed to save settings'), 'bad'); }
+    b.disabled = false; b.classList.remove('is-loading');
+  });
+  $('azArgoStartBtn')?.addEventListener('click', async function () {
+    var b = $('azArgoStartBtn'); b.disabled = true; b.classList.add('is-loading');
+    try {
+      var payload = collectPayload();
+      var d = await bkFetchJson(API_ROOT + '/api/argo/start', { method: 'POST', body: payload });
+      if ($('azArgoToken')) $('azArgoToken').value = '';
+      if ($('azArgoClearToken')) $('azArgoClearToken').checked = false;
+      renderArgo(d);
+      showToast(tr('تونل Cloudflare Argo راه‌اندازی شد', 'Cloudflare Argo tunnel started'), 'ok');
+      if (window.__bkReloadGate) window.__bkReloadGate();
+    } catch (err) {
+      showToast(err.message || tr('راه‌اندازی تونل ناموفق بود', 'Failed to start tunnel'), 'bad');
+      load(true);
+    }
+    b.disabled = false; b.classList.remove('is-loading');
+  });
+  $('azArgoStopBtn')?.addEventListener('click', async function () {
+    var b = $('azArgoStopBtn'); b.disabled = true; b.classList.add('is-loading');
+    try {
+      var d = await bkFetchJson(API_ROOT + '/api/argo/stop', { method: 'POST', body: { disable: false } });
+      renderArgo(d);
+      showToast(tr('تونل Cloudflare Argo متوقف شد', 'Cloudflare Argo tunnel stopped'), 'info');
+      if (window.__bkReloadGate) window.__bkReloadGate();
+    } catch (err) { showToast(err.message || tr('توقف تونل ناموفق بود', 'Failed to stop tunnel'), 'bad'); }
+    b.disabled = false; b.classList.remove('is-loading');
+  });
+  $('azArgoRestartBtn')?.addEventListener('click', async function () {
+    var b = $('azArgoRestartBtn'); b.disabled = true; b.classList.add('is-loading');
+    try {
+      var d = await bkFetchJson(API_ROOT + '/api/argo/restart', { method: 'POST', body: {} });
+      renderArgo(d);
+      showToast(tr('تونل Cloudflare Argo مجدداً راه‌اندازی شد', 'Cloudflare Argo tunnel restarted'), 'ok');
+      if (window.__bkReloadGate) window.__bkReloadGate();
+    } catch (err) {
+      showToast(err.message || tr('راه‌اندازی مجدد ناموفق بود', 'Failed to restart tunnel'), 'bad');
+      load(true);
+    }
+    b.disabled = false; b.classList.remove('is-loading');
+  });
+
+  window.__bkLoadArgo = function () { load(true); };
+  window.addEventListener('az-lang-change', function () { if (current) renderArgo(current); });
 })();
 
 // --- Settings View (no preview, no in-page tabs; dark-only) ---
@@ -3461,7 +3675,10 @@ window.BkJalaliPicker = function (opts) {
     box.innerHTML = html;
   }
   function isBenignLogLine(text) {
-    return /is deprecated|Please migrate|transport\/internet\/splithttp:\s*failed to serve HTTP for XHTTP\s*>\s*http:\s*Server closed|inbound\/vless\[vless-reality-in(?:-\d+)?\]:\s*process connection from 127\.0\.0\.1:\d+:\s*(?:EOF|connection reset by peer|TLS handshake:\s*REALITY:\s*processed invalid connection)/i.test(String(text || ''));
+    var s = String(text || '');
+    if (!s) return false;
+    if (/FATAL|panic:|bind:|address already in use|permission denied|authentication failed|failed to listen|failed to start|no such file|invalid config|parse config/i.test(s)) return false;
+    return /is deprecated|Please migrate|transport\/internet\/splithttp:\s*failed to serve HTTP for XHTTP\s*>\s*http:\s*Server closed|inbound\/vless\[vless-reality-in(?:-\d+)?\]:\s*process connection from 127\.0\.0\.1:\d+:\s*(?:EOF|connection reset by peer|broken pipe|use of closed network connection|i\/o timeout|TLS handshake:\s*REALITY:\s*processed invalid connection)|inbound\/(?:vless|vmess|trojan)\[(?:vless-ws-in|vless-ws-tls-in|vmess-ws-in|trojan-ws-in|vless-grpc-in|vless-grpc-tls-in|trojan-grpc-tls-in)\]:\s*process connection from 127\.0\.0\.1:\d+:\s*(?:EOF|connection reset by peer|broken pipe|use of closed network connection|failed to read request|bad request|invalid request version|context canceled|i\/o timeout|http:\s*Server closed)|process connection from .+:\d+:\s*(?:EOF|connection reset by peer|broken pipe|use of closed network connection|context canceled|client disconnected|read:\s*connection reset by peer|write:\s*broken pipe|read tcp .*: connection reset by peer|write tcp .*: broken pipe|i\/o timeout|http:\s*Server closed)|rejected\s+proxy\/(?:vless|vmess|trojan).*(?:EOF|connection reset by peer|broken pipe|use of closed network connection|failed to read request|invalid request version)/i.test(s);
   }
   function renderEngineErrors(d) {
     var box = $('azhEngineErrors'); if (!box) return;
@@ -3477,10 +3694,16 @@ window.BkJalaliPicker = function (opts) {
         return '<div class="azh-err-line"><span class="azh-err-eng" data-eng="' + escapeHtml(it.eng) + '">' + escapeHtml(it.eng) + '</span><code dir="ltr">' + escapeHtml(String(it.text).slice(0, 260)) + '</code></div>';
       }).join('');
   }
-  function pill(ok, text) {
+  function pill(level, text) {
     var p = $('azhPill'); if (!p) return;
+    var tone = (level === 'ok' || level === 'warn' || level === 'bad') ? level : (level ? 'ok' : 'bad');
     var dot = p.querySelector('.az-dot');
-    if (dot) { dot.classList.toggle('ok', !!ok); dot.classList.toggle('bad', !ok); dot.classList.remove('idle'); }
+    if (dot) {
+      dot.classList.toggle('ok', tone === 'ok');
+      dot.classList.toggle('warn', tone === 'warn');
+      dot.classList.toggle('bad', tone === 'bad');
+      dot.classList.remove('idle');
+    }
     azSetText('azhPillText', text);
   }
   function renderRows(results) {
@@ -3512,18 +3735,23 @@ window.BkJalaliPicker = function (opts) {
     try { var s = await bkFetchJson(API_ROOT + '/api/system'); if (s && s.system) renderSystem(s.system); } catch (_) {}
   }
   var lastLogLines = [], logLevel = 'all';
+  function logFileName() {
+    if (state.logEngine === 'xray') return 'xray.log';
+    if (state.logEngine === 'cloudflared') return 'cloudflared.log';
+    return 'sing-box.log';
+  }
   function paintLogs() {
     var box = $('azLogBox'); if (!box) return;
-    azSetText('azLogTitle', state.logEngine === 'xray' ? 'xray.log' : 'sing-box.log');
+    azSetText('azLogTitle', logFileName());
     if (!lastLogLines.length) { box.textContent = 'فایل لاگ ' + state.logEngine + ' خالی است.'; return; }
     var filtered = lastLogLines.filter(function (line) {
-      if (logLevel === 'err') return /FATAL|ERROR|panic|failed/i.test(line) && !isBenignLogLine(line);
-      if (logLevel === 'warn') return /WARN|FATAL|ERROR|panic|failed/i.test(line) && !isBenignLogLine(line);
+      if (logLevel === 'err') return /FATAL|ERROR|panic|failed|\bERR\b/i.test(line) && !isBenignLogLine(line);
+      if (logLevel === 'warn') return /WARN|FATAL|ERROR|panic|failed|\bERR\b/i.test(line) && !isBenignLogLine(line);
       return true;
     });
     if (!filtered.length) { box.textContent = 'موردی با این فیلتر پیدا نشد.'; return; }
     box.innerHTML = filtered.map(function (line) {
-      var cls = (!isBenignLogLine(line) && /FATAL|ERROR|panic|failed/i.test(line)) ? 'err' : ((!isBenignLogLine(line) && /WARN/i.test(line)) ? 'warn' : (/INFO/i.test(line) ? 'info' : ''));
+      var cls = (!isBenignLogLine(line) && /FATAL|ERROR|panic|failed|\bERR\b/i.test(line)) ? 'err' : ((!isBenignLogLine(line) && /WARN/i.test(line)) ? 'warn' : (/INFO|\bINF\b|Registered tunnel/i.test(line) ? 'info' : ''));
       return cls ? '<span class="' + cls + '">' + escapeHtml(line) + '</span>' : escapeHtml(line);
     }).join('\n');
     box.scrollTop = box.scrollHeight;
@@ -3543,6 +3771,16 @@ window.BkJalaliPicker = function (opts) {
     document.querySelectorAll('#azLogLevel button').forEach(function (x) { x.classList.toggle('on', x === b); });
     paintLogs();
   });
+  $('azLogClear')?.addEventListener('click', async function () {
+    var btn = $('azLogClear'); if (btn) btn.disabled = true;
+    try {
+      await bkFetchJson(API_ROOT + '/api/logs/clear', { method: 'POST', body: { engine: state.logEngine } });
+      showToast('لاگ پاک شد', 'ok');
+      await loadLogs();
+      await load();
+    } catch (err) { showToast(err.message || 'پاک کردن لاگ ناموفق بود', 'bad'); }
+    if (btn) btn.disabled = false;
+  });
   $('azLogCopy')?.addEventListener('click', function () {
     if (!lastLogLines.length) { showToast('لاگی برای کپی نیست', 'warn'); return; }
     copyTextToClipboard(lastLogLines.join('\n'), 'لاگ کپی شد');
@@ -3552,7 +3790,7 @@ window.BkJalaliPicker = function (opts) {
     var blob = new Blob([lastLogLines.join('\n')], { type: 'text/plain;charset=utf-8' });
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = (state.logEngine === 'xray' ? 'xray' : 'sing-box') + '.log';
+    a.download = logFileName();
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
     showToast('فایل لاگ دانلود شد', 'ok');
@@ -3565,9 +3803,16 @@ window.BkJalaliPicker = function (opts) {
         state.results = d.results; state.at = d.probeAt || Date.now();
         renderRows(state.results); renderFoot();
       }
-      renderFacts(d); renderWarnings(d); renderEngineErrors(d); paintScore(scoreOf(d, state.results));
-      pill(!!d.ok, d.ok ? 'همه‌چیز سالم است' : 'نیازمند توجه');
-    } catch (_) { pill(false, 'اتصال به سرور برقرار نشد'); paintScore(0); }
+      var score = scoreOf(d, state.results);
+      renderFacts(d); renderWarnings(d); renderEngineErrors(d); paintScore(score);
+      var eng = (d.checks && d.checks.engines) || {};
+      var dnsOk = !(d.checks && d.checks.dns && d.checks.dns.system && d.checks.dns.system.ok === false);
+      var sev = (d.ok && score >= 80) ? 'ok' : ((eng.singbox && dnsOk && score >= 55) ? 'warn' : 'bad');
+      pill(sev, sev === 'ok' ? 'همه‌چیز سالم است' : 'نیازمند توجه');
+      if (window.__bkShell && typeof window.__bkShell.setHealth === 'function') {
+        window.__bkShell.setHealth(sev, sev === 'ok' ? 'سالم' : (sev === 'warn' ? 'نیازمند توجه' : 'بررسی لازم'));
+      }
+    } catch (_) { pill('bad', 'اتصال به سرور برقرار نشد'); paintScore(0); }
     loadSystem();
   }
   async function runTests() {
@@ -3706,6 +3951,7 @@ window.BkJalaliPicker = function (opts) {
 
   function renderCoreCard(c) {
     var hasUpd = !!c.updateAvailable;
+    var canInst = !c.exists && !!c.canInstall && !!c.latestStable;
     var badge = !c.exists
       ? '<span class="az-badge">' + tr('نصب نشده', 'Not installed') + '</span>'
       : (hasUpd
@@ -3714,6 +3960,10 @@ window.BkJalaliPicker = function (opts) {
     var instVer = c.installed ? ('v' + escapeHtml(c.installed)) : '—';
     var latVer = c.latestStable ? ('v' + escapeHtml(c.latestStable)) : '—';
     var dis = lastData && lastData.busy ? ' disabled' : '';
+    var actionBtn = '';
+    if ((hasUpd || canInst) && c.latestStable) {
+      actionBtn = '<button type="button" class="az-btn ' + (canInst ? 'az-btn--primary' : 'az-btn--secondary') + ' az-btn--sm" data-upd-core="' + escapeHtml(c.id) + '" data-upd-label="' + escapeHtml(c.label) + '" data-upd-from="' + escapeHtml(c.installed || '') + '" data-upd-ver="' + escapeHtml(c.latestStable) + '" data-upd-notes="' + escapeHtml(c.latestNotesUrl || '') + '"' + dis + '>' + (canInst ? tr('نصب ', 'Install ') + '<bdi dir="ltr">v' + escapeHtml(c.latestStable) + '</bdi>' : tr('بروزرسانی هسته', 'Update core')) + '</button>';
+    }
     return '<div class="az-upd-card">' +
       '<div class="az-upd-card-top">' +
         '<div class="az-upd-info"><b><bdi dir="ltr">' + escapeHtml(c.label) + '</bdi></b><small>' + escapeHtml(c.desc || '') + '</small></div>' +
@@ -3724,9 +3974,7 @@ window.BkJalaliPicker = function (opts) {
         '<span>' + tr('آخرین پایدار:', 'Latest stable:') + ' <code dir="ltr">' + latVer + '</code></span>' +
       '</div>' +
       '<div class="az-upd-actions">' +
-        (hasUpd && c.latestStable
-          ? '<button type="button" class="az-btn az-btn--secondary az-btn--sm" data-upd-core="' + escapeHtml(c.id) + '" data-upd-label="' + escapeHtml(c.label) + '" data-upd-from="' + escapeHtml(c.installed || '') + '" data-upd-ver="' + escapeHtml(c.latestStable) + '" data-upd-notes="' + escapeHtml(c.latestNotesUrl || '') + '"' + dis + '>' + tr('بروزرسانی هسته', 'Update core') + '</button>'
-          : '') +
+        actionBtn +
         (c.latestNotesUrl
           ? '<a class="az-btn az-btn--ghost az-btn--sm" href="' + escapeHtml(c.latestNotesUrl) + '" target="_blank" rel="noopener">' + tr('تغییرات در GitHub', 'Release notes') + '</a>'
           : '') +
@@ -4317,7 +4565,57 @@ window.__azI18n = (function () {
     'سبک طراحی (PasarGuard Presets)': 'Design style presets',
     'تنظیم همزمان تراکم، سایه کارت‌ها و انحنای گوشه‌ها.': 'Adjust density, card surface, and corner radius together.',
     'رنگ خنثی پس‌زمینه، کارت‌ها و نوار کناری.': 'Neutral palette for background, cards, and sidebar.',
-    'انتخاب حالت تیره، روشن یا همگام با تنظیمات سیستم‌عامل (ذخیره در مرورگر شما).': 'Choose dark, light, or system theme (saved locally).'
+    'انتخاب حالت تیره، روشن یا همگام با تنظیمات سیستم‌عامل (ذخیره در مرورگر شما).': 'Choose dark, light, or system theme (saved locally).',
+    'پاک کردن لاگ': 'Clear log',
+    'تونل Cloudflare Argo': 'Cloudflare Argo Tunnel',
+    'آدرس عمومی:': 'Public URL:',
+    'کپی لینک': 'Copy link',
+    'شروع تونل': 'Start tunnel',
+    'راه‌اندازی مجدد': 'Restart',
+    'توقف تونل': 'Stop tunnel',
+    'نصب cloudflared': 'Install cloudflared',
+    'تونل سریع (Quick Tunnel)': 'Quick Tunnel',
+    'تونل نام‌دار (Named Tunnel)': 'Named Tunnel',
+    'پروتکل اتصال تونل': 'Tunnel protocol',
+    'HTTP/2 (پیشنهادی برای شبکه‌های محدود)': 'HTTP/2 (recommended on restricted networks)',
+    'QUIC (UDP — سرعت بالاتر در شبکه آزاد)': 'QUIC (UDP — faster on open networks)',
+    'خودکار': 'Auto',
+    'اجرای خودکار هنگام بالا آمدن پنل': 'Auto-start on panel boot',
+    'در صورت خاموش بودن، تونل فقط به صورت دستی اجرا می‌شود': 'When off, tunnel starts manually only',
+    'دامنه اختصاصی تونل': 'Custom tunnel domain',
+    'نمایش': 'Show',
+    'پنهان': 'Hide',
+    'حذف توکن ذخیره‌شده': 'Clear saved token',
+    'ذخیره تنظیمات Argo': 'Save Argo settings',
+    'بروزرسانی وضعیت': 'Refresh status',
+    'مدیریت تونل Cloudflare Argo': 'Manage Cloudflare Argo Tunnel',
+    'هنوز لاگی از cloudflared ثبت نشده است.': 'No cloudflared logs recorded yet.',
+    'عبور امن ترافیک WebSocket از شبکه لبه Cloudflare روی پورت ۴۴۳ (بدون نیاز به باز کردن پورت ورودی روی سرور).': 'Route WebSocket traffic securely over Cloudflare edge on port 443 (no inbound port required).',
+    'بدون نیاز به دامنه و حساب کاربری؛ تولید خودکار دامنه تصادفی trycloudflare.com': 'No domain or account needed; automatically generates a random trycloudflare.com hostname.',
+    'دامنه ثابت و پایدار روی Cloudflare Zero Trust با توکن اختصاصی': 'Persistent custom domain on Cloudflare Zero Trust using a tunnel token.',
+    'اگر UDP در شبکه سرور محدود است، HTTP/2 پایدارترین انتخاب است.': 'If UDP is restricted on your server network, HTTP/2 is the most reliable choice.',
+    'سرویس Public Hostname تعریف‌شده در داشبورد Cloudflare Zero Trust را وارد کنید.': 'Enter the Public Hostname configured in your Cloudflare Zero Trust dashboard.',
+    'توکن به‌صورت امن در متغیر محیطی TUNNEL_TOKEN اجرا می‌شود و هرگز در خط فرمان یا API عمومی نمایش داده نمی‌شود.': 'Passed securely via TUNNEL_TOKEN env var; never exposed on CLI args or public APIs.',
+    'حالت تونل': 'Tunnel mode',
+    'نمایش یا پنهان کردن توکن': 'Show or hide token',
+    'توکن Cloudflare Tunnel': 'Cloudflare Tunnel Token',
+    'نصب نشده': 'Not installed',
+    'متصل': 'Connected',
+    'در حال اتصال…': 'Connecting…',
+    'پروتکل‌ها و قدرت کانفیگ': 'Protocols & Power',
+    'بازنشانی پیش‌فرض': 'Reset defaults',
+    'ذخیره و اعمال زنده': 'Save & apply live',
+    'پروتکل‌ها': 'Protocols',
+    'TLS و آی‌پی تمیز': 'TLS & Clean IPs',
+    'XHTTP و ضد فیلتر': 'XHTTP & Anti-DPI',
+    'مسیریابی و DNS': 'Routing & DNS',
+    'مسیرها': 'Paths',
+    'کانفیگ‌های دستی': 'Custom nodes',
+    'پروفایل‌های آماده': 'Quick presets',
+    'تنظیم سریع تعادل، سازگاری یا مقاومت بیشتر': 'Quickly tune for balance, compatibility, or anti-DPI',
+    'متعادل': 'Balanced',
+    'سازگاری': 'Compatible',
+    'ضد DPI': 'Anti-DPI'
   };
   var origText = new WeakMap();
   var origAttrs = new WeakMap();

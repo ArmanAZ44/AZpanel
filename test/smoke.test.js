@@ -577,3 +577,95 @@ test('XrayEngine.reload and SingBoxEngine.reload skip restart when config is unc
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('bkTailErrors scopes errors after last startup marker and expanded benign filter keeps real errors', () => {
+  const dir = tmpDataDir('az-tail-');
+  try {
+    const logPath = path.join(dir, 'sing-box.log');
+    fs.writeFileSync(logPath, [
+      'ERROR old-resolved-failure before restart',
+      'INFO inbound/vless[vless-ws-in]: tcp server started at 127.0.0.1:20001',
+      'ERROR inbound/vless[vless-ws-in]: process connection from 127.0.0.1:44444: connection reset by peer',
+      'ERROR real-post-start-problem: invalid config field'
+    ].join('\n'), 'utf8');
+
+    const errs = az.bkTailErrors(logPath, 5);
+    assert.deepEqual(errs, ['ERROR real-post-start-problem: invalid config field']);
+    assert.equal(az.bkIsBenignEngineLog('ERROR inbound/vless[vless-ws-in]: process connection from 127.0.0.1:44444: broken pipe'), true);
+    assert.equal(az.bkIsBenignEngineLog('ERROR inbound/vless[vless-ws-in]: no such file or directory'), false);
+    assert.equal(az.bkIsBenignEngineLog('FATAL[0000] permission denied binding :443'), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Cloudflare Argo settings mask token, export VLESS-Argo, and spawn named tunnel via TUNNEL_TOKEN env', async () => {
+  const { EventEmitter } = require('node:events');
+  const dir = tmpDataDir('az-argo-');
+  try {
+    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+    const binPath = path.join(dir, 'cloudflared');
+    const logPath = path.join(dir, 'cloudflared.log');
+    fs.writeFileSync(binPath, 'stub');
+    cfg.paths = { dataDir: dir, cloudflaredBin: binPath, cloudflaredLog: logPath };
+
+    az.BkSettings.init(dir, cfg);
+    az.BkSettings.updateArgo({
+      enabled: true,
+      mode: 'named',
+      domain: 'argo.example.com',
+      token: 'secret-cf-token-xyz',
+      protocol: 'http2'
+    });
+    az.BkSettings.applyToConfig(cfg);
+
+    const masked = az.BkSettings.getArgoMasked();
+    assert.equal(masked.enabled, true);
+    assert.equal(masked.mode, 'named');
+    assert.equal(masked.domain, 'argo.example.com');
+    assert.equal(masked.hasToken, true);
+    assert.equal(masked.token, '', 'Masked Argo settings must never expose raw token');
+
+    // Node encryption/ranking and live domain pickup
+    assert.equal(az.bkNodeEncrypted({ type: 'VLESS-Argo' }), true);
+    assert.ok(az.bkTransportRank({ type: 'VLESS-Argo' }) < az.bkTransportRank({ type: 'VLESS-gRPC-TLS' }));
+
+    cfg._liveArgoDomain = 'argo.example.com';
+    const lg = new az.LinkGenerator(cfg, { uuid: '11111111-2222-4333-8444-555555555555' }, 'example.org');
+    const nodes = lg.getAllNodes({ compat: 'v2ray', allowLocalHostLinks: true });
+    assert.ok(nodes.some((n) => n.type === 'VLESS-Argo' && n.uri.includes('argo.example.com:443')));
+
+    // Named tunnel spawns with TUNNEL_TOKEN env var and NOT on CLI argv
+    let seenArgs = null;
+    let seenEnvToken = null;
+    const fakeSpawn = (cmd, args, opts) => {
+      seenArgs = args.slice();
+      seenEnvToken = opts && opts.env ? opts.env.TUNNEL_TOKEN : '';
+      const proc = new EventEmitter();
+      proc.pid = 99999;
+      proc.killed = false;
+      proc.exitCode = null;
+      proc.stdout = new EventEmitter();
+      proc.stderr = new EventEmitter();
+      proc.kill = () => { proc.killed = true; proc.exitCode = 0; proc.emit('exit', 0, 'SIGTERM'); };
+      setTimeout(() => {
+        fs.appendFileSync(logPath, 'INF Registered tunnel connection connIndex=0\n', 'utf8');
+        proc.stderr.emit('data', Buffer.from('INF Registered tunnel connection connIndex=0\n'));
+      }, 30);
+      return proc;
+    };
+
+    const tunnel = new az.ArgoTunnel(cfg, 8080, { spawn: fakeSpawn });
+    const dom = await tunnel.start({ timeoutMs: 2000 });
+    assert.equal(dom, 'argo.example.com');
+    assert.equal(seenEnvToken, 'secret-cf-token-xyz');
+    assert.ok(seenArgs.includes('run'));
+    assert.ok(!seenArgs.some((a) => String(a).includes('secret-cf-token-xyz')), 'Token must never be passed on CLI argv');
+    assert.equal(tunnel.status().connected, true);
+    await tunnel.stop();
+    assert.equal(tunnel.running(), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+

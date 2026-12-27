@@ -30,7 +30,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="/az-assets/app.css?v=4.0.1">
+  <link rel="stylesheet" href="/az-assets/app.css?v=4.0.2">
 </head>
 <body>
   <a href="#azMainContent" class="az-skip">پرش به محتوای اصلی</a>
@@ -44,7 +44,7 @@
             <img src="/az-assets/logo.png" alt="AZ Panel">
           </span>
           <span class="az-side-brandtext">
-            <b><span id="azBrandName">AZ Panel</span><button type="button" class="pg-ver-badge" id="azSideVer" title="بررسی بروزرسانی‌ها" dir="ltr">v4.0.1</button></b>
+            <b><span id="azBrandName">AZ Panel</span><button type="button" class="pg-ver-badge" id="azSideVer" title="بررسی بروزرسانی‌ها" dir="ltr">v4.0.2</button></b>
             <small id="azBrandTagline">پنل اختصاصی</small>
           </span>
         </a>
@@ -266,7 +266,7 @@
             <div class="pg-engines-summary">
               <span class="pg-eng-chip"><span class="az-dot idle" id="pgDotSb"></span><span>sing-box</span></span>
               <span class="pg-eng-chip"><span class="az-dot idle" id="pgDotXr"></span><span>Xray-core</span></span>
-              <span class="pg-eng-chip"><span class="az-dot idle" id="pgDotArgo"></span><span>Cloudflare Argo</span></span>
+              <button type="button" class="pg-eng-chip pg-eng-chip--link" id="pgArgoChipBtn" title="مدیریت تونل Cloudflare Argo"><span class="az-dot idle" id="pgDotArgo"></span><span>Cloudflare Argo</span></button>
               <span class="pg-eng-chip" style="margin-inline-start:auto">امتیاز سلامت: <b id="pgEngScore" style="color:var(--text)">—</b></span>
             </div>
             <div class="pg-engines-detail" id="pgEngDetail">
@@ -539,6 +539,7 @@
               <button type="button" class="az-subtab" data-ptab="dpi" role="tab">XHTTP و ضد فیلتر</button>
               <button type="button" class="az-subtab" data-ptab="routing" role="tab">مسیریابی و DNS</button>
               <button type="button" class="az-subtab" data-ptab="paths" role="tab">مسیرها</button>
+              <button type="button" class="az-subtab" data-ptab="argo" role="tab">Cloudflare Argo</button>
               <button type="button" class="az-subtab" data-ptab="custom" role="tab">کانفیگ‌های دستی</button>
             </div>
 
@@ -838,6 +839,115 @@
               </div>
               <div class="az-inline-btns">
                 <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpPathResetBtn">خالی کردن مسیرها</button>
+              </div>
+            </div>
+
+            <div class="azp-pane" data-ppane="argo">
+              <div class="az-argo-wrap">
+                <div class="az-argo-hero">
+                  <div class="az-argo-hero-main">
+                    <div class="az-argo-title-row">
+                      <h3>تونل Cloudflare Argo</h3>
+                      <span class="az-badge" id="azArgoBadge"><span class="az-dot idle" id="azArgoDot" aria-hidden="true"></span><span id="azArgoStatusTxt">غیرفعال</span></span>
+                      <span class="az-tag az-tag--muted" id="azArgoVerBadge" dir="ltr">cloudflared —</span>
+                    </div>
+                    <div class="az-argo-url-row" id="azArgoUrlRow" hidden>
+                      <span>آدرس عمومی:</span>
+                      <code id="azArgoPublicUrl" dir="ltr">—</code>
+                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azArgoCopyUrlBtn">کپی لینک</button>
+                    </div>
+                    <div class="az-argo-meta" id="azArgoMeta">
+                      <span>عبور امن ترافیک WebSocket از شبکه لبه Cloudflare روی پورت ۴۴۳ (بدون نیاز به باز کردن پورت ورودی روی سرور).</span>
+                    </div>
+                  </div>
+                  <div class="az-argo-actions">
+                    <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azArgoStartBtn">شروع تونل</button>
+                    <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azArgoRestartBtn" hidden>راه‌اندازی مجدد</button>
+                    <button type="button" class="az-btn az-btn--danger az-btn--sm" id="azArgoStopBtn" hidden>توقف تونل</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azArgoInstallBtn" hidden>نصب cloudflared</button>
+                  </div>
+                </div>
+
+                <div class="az-argo-err" id="azArgoErrBox" role="alert" hidden></div>
+
+                <div class="az-argo-mode-grid" id="azArgoModeGrid" role="radiogroup" aria-label="حالت تونل">
+                  <label class="az-argo-mode-card is-on" data-argo-mode-card="quick">
+                    <input type="radio" name="azArgoMode" value="quick" checked>
+                    <span>
+                      <b>تونل سریع (Quick Tunnel)</b>
+                      <small>بدون نیاز به دامنه و حساب کاربری؛ تولید خودکار دامنه تصادفی trycloudflare.com</small>
+                    </span>
+                  </label>
+                  <label class="az-argo-mode-card" data-argo-mode-card="named">
+                    <input type="radio" name="azArgoMode" value="named">
+                    <span>
+                      <b>تونل نام‌دار (Named Tunnel)</b>
+                      <small>دامنه ثابت و پایدار روی Cloudflare Zero Trust با توکن اختصاصی</small>
+                    </span>
+                  </label>
+                </div>
+
+                <div class="az-form-grid">
+                  <div class="az-field">
+                    <label for="azArgoProtocol">پروتکل اتصال تونل</label>
+                    <select id="azArgoProtocol">
+                      <option value="http2">HTTP/2 (پیشنهادی برای شبکه‌های محدود)</option>
+                      <option value="quic">QUIC (UDP — سرعت بالاتر در شبکه آزاد)</option>
+                      <option value="auto">خودکار</option>
+                    </select>
+                    <span class="az-helper">اگر UDP در شبکه سرور محدود است، HTTP/2 پایدارترین انتخاب است.</span>
+                  </div>
+                  <div class="az-field" style="display:flex;align-items:flex-end">
+                    <label class="az-switch-card" style="width:100%">
+                      <span>
+                        <b>اجرای خودکار هنگام بالا آمدن پنل</b>
+                        <small>در صورت خاموش بودن، تونل فقط به صورت دستی اجرا می‌شود</small>
+                      </span>
+                      <input type="checkbox" id="azArgoAutoStart"><i></i>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="az-form-grid" id="azArgoNamedFields" hidden>
+                  <div class="az-field">
+                    <label for="azArgoDomain">دامنه اختصاصی تونل</label>
+                    <input type="text" id="azArgoDomain" dir="ltr" autocomplete="off">
+                    <span class="az-helper">سرویس Public Hostname تعریف‌شده در داشبورد Cloudflare Zero Trust را وارد کنید.</span>
+                  </div>
+                  <div class="az-field">
+                    <label for="azArgoToken">توکن Cloudflare Tunnel <span class="opt" id="azArgoTokenStatus"></span></label>
+                    <div class="az-argo-secret-row">
+                      <input type="password" id="azArgoToken" dir="ltr" autocomplete="new-password">
+                      <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azArgoToggleTokenBtn" aria-label="نمایش یا پنهان کردن توکن">نمایش</button>
+                    </div>
+                    <span class="az-helper" id="azArgoTokenHelper">توکن به‌صورت امن در متغیر محیطی TUNNEL_TOKEN اجرا می‌شود و هرگز در خط فرمان یا API عمومی نمایش داده نمی‌شود.</span>
+                    <label class="az-check" id="azArgoClearTokenWrap" style="margin-top:6px" hidden>
+                      <input type="checkbox" id="azArgoClearToken">
+                      <span>حذف توکن ذخیره‌شده</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="az-callout">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+                  <div>در حالت Named Tunnel، در پنل Cloudflare Zero Trust مسیر Public Hostname را به <bdi dir="ltr">http://127.0.0.1:&lt;PORT&gt;</bdi> (پورت عمومی پنل) متصل کنید. پس از اتصال تونل، کانفیگ <bdi dir="ltr">VLESS-Argo</bdi> به‌صورت خودکار در اشتراک همه کاربران قرار می‌گیرد.</div>
+                </div>
+
+                <div class="az-inline-btns">
+                  <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azArgoSaveBtn">ذخیره تنظیمات Argo</button>
+                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azArgoRefreshBtn">بروزرسانی وضعیت</button>
+                </div>
+
+                <div class="az-term">
+                  <div class="az-term-bar">
+                    <span class="az-term-title" dir="ltr">cloudflared.log</span>
+                    <div class="az-term-tools">
+                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azArgoLogRefresh">خواندن مجدد</button>
+                      <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azArgoLogClear">پاک کردن لاگ</button>
+                    </div>
+                  </div>
+                  <pre class="az-logs" id="azArgoLogBox" dir="ltr">هنوز لاگی از cloudflared ثبت نشده است.</pre>
+                </div>
               </div>
             </div>
 
@@ -1297,6 +1407,7 @@
                   <div class="az-seg" id="azLogEngine">
                     <button type="button" data-log="singbox" class="on">sing-box</button>
                     <button type="button" data-log="xray">xray</button>
+                    <button type="button" data-log="cloudflared">cloudflared</button>
                   </div>
                   <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azLogRefresh">خواندن مجدد</button>
                 </div>
@@ -1310,6 +1421,7 @@
                       <button type="button" data-lvl="warn">هشدار</button>
                       <button type="button" data-lvl="err">خطا</button>
                     </div>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogClear">پاک کردن لاگ</button>
                     <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogDownload">دانلود</button>
                     <button type="button" class="az-btn az-btn--ghost az-btn--xs" id="azLogCopy">کپی</button>
                   </div>
@@ -1337,7 +1449,7 @@
           <span class="az-foot-dot" aria-hidden="true"></span>
           <span id="azFootTagline">پنل اختصاصی</span>
           <span class="az-foot-dot" aria-hidden="true"></span>
-          <bdi dir="ltr" style="font-family:var(--font-mono);font-size:11px">v4.0.1</bdi>
+          <bdi dir="ltr" style="font-family:var(--font-mono);font-size:11px">v4.0.2</bdi>
         </div>
         <span id="azFootTheme">طراحی PasarGuard · فونت محلی</span>
       </footer>
@@ -1571,6 +1683,6 @@
 
   <div id="bkToast" class="cinema-toast" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="/az-assets/app.js?v=4.0.1"></script>
+  <script src="/az-assets/app.js?v=4.0.2"></script>
 </body>
 </html>

@@ -677,3 +677,81 @@ test('BkCoreUpdater tracks real download bytes, 7 stages to 100%, and rolls back
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('BkCoreUpdater and BkPanelUpdater fall back to zero-quota releases/latest redirect on GitHub 403 rate limit', async () => {
+  const dir = tmpDir('az-redir-fb-');
+  const binDir = path.join(dir, 'bin');
+  fs.mkdirSync(binDir, { recursive: true });
+  const cfName = fakeCloudflaredName();
+  const cfBin = path.join(binDir, os.platform() === 'win32' ? 'cloudflared.exe' : 'cloudflared');
+  const newPayload = Buffer.from('VERIFIED-CF-REDIRECT-PAYLOAD');
+  const newSha = sha256Hex(newPayload);
+
+  const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+  cfg.paths = { dataDir: dir, singboxBin: path.join(binDir, 'sb'), xrayBin: path.join(binDir, 'xr'), cloudflaredBin: cfBin };
+  const hooks = { getVersions: () => ({ singbox: '1.14.0', xray: '26.1.0', cloudflared: '' }), getCoreConfigPath: () => '', restartSingleCore: async () => ({ ok: true }) };
+
+  const fetcher = async (url) => {
+    const s = String(url);
+    if (s.includes('api.github.com')) {
+      const e = new Error('Request failed with status code 403');
+      e.response = { status: 403, headers: { 'x-ratelimit-remaining': '0' } };
+      throw e;
+    }
+    if (s === 'https://github.com/cloudflare/cloudflared/releases/latest') {
+      return { status: 302, data: '', headers: { location: 'https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2' } };
+    }
+    if (s === 'https://github.com/SagerNet/sing-box/releases/latest') {
+      return { status: 302, data: '', headers: { location: 'https://github.com/SagerNet/sing-box/releases/tag/v1.14.11' } };
+    }
+    if (s === 'https://github.com/patterniha/Xray-core/releases/latest') {
+      return { status: 302, data: '', headers: { location: 'https://github.com/patterniha/Xray-core/releases/tag/v26.12.27' } };
+    }
+    if (s.endsWith(cfName + '.sha256')) {
+      return { status: 200, data: `${newSha}  ${cfName}\n`, headers: {} };
+    }
+    if (s.endsWith(cfName)) {
+      return { status: 200, data: newPayload, headers: {} };
+    }
+    if (s === 'https://github.com/ArmanAZ44/AZpanel/releases/latest') {
+      return { status: 302, data: '', headers: { location: 'https://github.com/ArmanAZ44/AZpanel/releases/tag/v4.9.9' } };
+    }
+    throw new Error('404: ' + s);
+  };
+
+  try {
+    az.BkCoreUpdater.init(dir, cfg, hooks, { fetcher, runner: () => ({ status: 0, stdout: 'cloudflared version 2026.12.2' }) });
+    await az.BkCoreUpdater.checkAll();
+    const st = az.BkCoreUpdater.status(cfg, hooks);
+    assert.equal(st.lastCheckError, '');
+    const sb = st.cores.find((c) => c.id === 'sing-box');
+    const xr = st.cores.find((c) => c.id === 'xray');
+    const cf = st.cores.find((c) => c.id === 'cloudflared');
+    assert.equal(sb.latestStable, '1.14.11');
+    assert.equal(xr.latestStable, '26.12.27');
+    assert.equal(cf.latestStable, '2026.12.2');
+    assert.equal(cf.exists, false);
+    assert.equal(cf.canInstall, true, 'Missing cloudflared should expose canInstall=true');
+
+    // Sidecar checksum install succeeds even while api.github.com returns 403.
+    const inst = await az.BkCoreUpdater.install('cloudflared', '2026.12.2');
+    assert.equal(inst.ok, true);
+    assert.deepEqual(fs.readFileSync(cfBin), newPayload);
+
+    // Panel updater also falls back to releases/latest redirect cleanly.
+    const appDir = path.join(dir, 'app');
+    fs.mkdirSync(appDir, { recursive: true });
+    fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({ name: 'az-panel', version: '4.0.1', repository: 'https://github.com/ArmanAZ44/AZpanel.git' }));
+    az.BkPanelUpdater.init(dir, { appDir, fetcher });
+    const pSt = await az.BkPanelUpdater.check();
+    assert.equal(pSt.lastCheckError, '');
+    assert.equal(pSt.latest, '4.9.9');
+    assert.equal(pSt.updateAvailable, true);
+    assert.equal(pSt.hasAsset, true);
+  } finally {
+    az.BkCoreUpdater.stopScheduler();
+    az.BkPanelUpdater.stopScheduler();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
