@@ -705,3 +705,138 @@ test('Cloudflare Argo is completely removed and panel restart endpoint enforces 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Configs and subscription links follow accessed public IP/domain instead of stale saved domain', async () => {
+  const dir = tmpDataDir('az-host-');
+  const prevPw = process.env.PANEL_PASSWORD;
+  const prevDom = process.env.DOMAIN;
+  const prevSbDom = process.env.SB_DOMAIN;
+  const prevForce = process.env.FORCE_HOST;
+  process.env.PANEL_PASSWORD = 'UnitTestPassword123!';
+  delete process.env.DOMAIN;
+  delete process.env.SB_DOMAIN;
+  delete process.env.FORCE_HOST;
+  let server = null;
+  try {
+    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+    cfg.publicPort = 8080;
+    cfg.panelPath = 'az';
+    cfg.domain = '';
+    cfg.forceHost = '';
+    cfg.paths = {
+      dataDir: dir,
+      stateFile: path.join(dir, 'state.json'),
+      certDir: path.join(dir, 'cert'),
+      certPath: path.join(dir, 'cert', 'cert.pem'),
+      keyPath: path.join(dir, 'cert', 'key.pem'),
+      singboxLog: path.join(dir, 'sing-box.log'),
+      xrayLog: path.join(dir, 'xray.log')
+    };
+
+    az.BkTraffic.init(dir);
+    az.BkSettings.init(dir, cfg);
+    az.BkUsers.init(dir);
+    const ownerUuid = '11111111-2222-4333-8444-555555555555';
+    const owner = az.BkUsers.ensureOwner(ownerUuid);
+    let savedCount = 0;
+    const stateManager = {
+      paths: cfg.paths,
+      state: {
+        uuid: ownerUuid,
+        realityPublicKey: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ',
+        realityPrivateKey: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ',
+        realityShortIds: ['a1b2c3d4', 'b2c3d4e5', 'c3d4e5f6', 'd4e5f607'],
+        realityShortId: 'a1b2c3d4',
+        publicHost: 'expired.example.com'
+      },
+      save() { savedCount++; },
+      setLinks() {}
+    };
+
+    const panel = az.createHttpPanel(cfg, stateManager, () => ({ singbox: true, xray: true }), () => 'expired.example.com');
+    server = panel.server;
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = server.address().port;
+
+    // Unauthenticated subscriber hitting via public IP gets configs/sub with that IP, without overwriting state.publicHost
+    const subIp = await httpRequest(port, 'GET', `/sub/${owner.token}/raw`, { headers: { Host: '203.0.113.10:8080' } });
+    assert.equal(subIp.status, 200);
+    assert.ok(subIp.body.includes('203.0.113.10'), 'Raw sub should use accessed IP');
+    assert.equal(subIp.body.includes('expired.example.com'), false, 'Raw sub must not stick to expired domain');
+    assert.equal(subIp.headers['profile-web-page-url'], `http://203.0.113.10:8080/u/${owner.token}`);
+    assert.equal(stateManager.state.publicHost, 'expired.example.com', 'Unauthenticated sub fetch must not mutate saved publicHost');
+
+    // Admin login & access via public IP updates state.publicHost and all endpoints
+    const login = await httpRequest(port, 'POST', '/az/login', {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Host: '203.0.113.10:8080' },
+      body: 'password=' + encodeURIComponent('UnitTestPassword123!')
+    });
+    const cookie = (login.headers['set-cookie'] || [])[0].split(';')[0];
+
+    const hIp = JSON.parse((await httpRequest(port, 'GET', '/health', {
+      headers: { Cookie: cookie, Host: '203.0.113.10:8080' }
+    })).body);
+    assert.equal(hIp.host, '203.0.113.10');
+    assert.equal(hIp.domain, '');
+    assert.equal(stateManager.state.publicHost, '203.0.113.10');
+    assert.ok(savedCount >= 1);
+    assert.ok(hIp.nodes.length > 0);
+    assert.ok(hIp.nodes.every((n) => !String(n.uri).includes('expired.example.com')));
+    assert.ok(hIp.nodes.some((n) => String(n.uri).includes('203.0.113.10')));
+
+    const usersIp = JSON.parse((await httpRequest(port, 'GET', '/az/api/users', {
+      headers: { Cookie: cookie, Host: '203.0.113.10:8080' }
+    })).body);
+    assert.equal(usersIp.users[0].subUrl, `http://203.0.113.10:8080/sub/${owner.token}`);
+
+    // Switching to IPv6 preserves brackets and explicit port in subUrl
+    const usersV6 = JSON.parse((await httpRequest(port, 'GET', '/az/api/users', {
+      headers: { Cookie: cookie, Host: '[2001:db8::5]:9090' }
+    })).body);
+    assert.equal(usersV6.users[0].subUrl, `http://[2001:db8::5]:9090/sub/${owner.token}`);
+    assert.equal(stateManager.state.publicHost, '[2001:db8::5]');
+
+    // Switching to a new domain updates host and subUrl immediately
+    const hNew = JSON.parse((await httpRequest(port, 'GET', '/health', {
+      headers: { Cookie: cookie, Host: 'new-panel.example.org', 'X-Forwarded-Proto': 'https' }
+    })).body);
+    assert.equal(hNew.host, 'new-panel.example.org');
+    assert.equal(hNew.domain, 'new-panel.example.org');
+    assert.equal(stateManager.state.publicHost, 'new-panel.example.org');
+    const usersNew = JSON.parse((await httpRequest(port, 'GET', '/az/api/users', {
+      headers: { Cookie: cookie, Host: 'new-panel.example.org', 'X-Forwarded-Proto': 'https' }
+    })).body);
+    assert.equal(usersNew.users[0].subUrl, `https://new-panel.example.org/sub/${owner.token}`);
+
+    // Localhost requests still fall back to saved publicHost rather than breaking with 127.0.0.1
+    const hLocal = JSON.parse((await httpRequest(port, 'GET', '/health', {
+      headers: { Cookie: cookie, Host: '127.0.0.1:8080' }
+    })).body);
+    assert.equal(hLocal.host, 'new-panel.example.org');
+  } finally {
+    if (server) await new Promise((resolve) => server.close(resolve));
+    if (prevPw === undefined) delete process.env.PANEL_PASSWORD; else process.env.PANEL_PASSWORD = prevPw;
+    if (prevDom === undefined) delete process.env.DOMAIN; else process.env.DOMAIN = prevDom;
+    if (prevSbDom === undefined) delete process.env.SB_DOMAIN; else process.env.SB_DOMAIN = prevSbDom;
+    if (prevForce === undefined) delete process.env.FORCE_HOST; else process.env.FORCE_HOST = prevForce;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('i18n engine has no duplicate DICT keys and uses distinct Refresh label for #azhRefresh', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'assets', 'panel-index.html'), 'utf8');
+  const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'panel-app.js'), 'utf8');
+  assert.ok(html.includes('id="azhRefresh">تازه‌سازی</button>'));
+  assert.equal(html.includes('id="azhRefresh">بروزرسانی</button>'), false);
+  const dm = /var DICT = \{([\s\S]*?)\n  \};/.exec(js);
+  assert.ok(dm, 'DICT block must exist');
+  const seen = new Set();
+  const dups = [];
+  for (const m of dm[1].matchAll(/^\s*"([^"]+)"\s*:/gm)) {
+    if (seen.has(m[1])) dups.push(m[1]);
+    seen.add(m[1]);
+  }
+  assert.deepEqual(dups, [], `Duplicate DICT keys found: ${dups.join(', ')}`);
+  assert.ok(seen.has('تازه‌سازی'));
+  assert.ok(js.includes('function translateDuration('));
+});

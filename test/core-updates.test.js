@@ -695,7 +695,7 @@ test('BkCoreUpdater and BkPanelUpdater fall back to zero-quota releases/latest r
 
     const appDir = path.join(dir, 'app');
     fs.mkdirSync(appDir, { recursive: true });
-    fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({ name: 'az-panel', version: '4.0.5', repository: 'https://github.com/ArmanAZ44/AZpanel.git' }));
+    fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({ name: 'az-panel', version: '4.0.6', repository: 'https://github.com/ArmanAZ44/AZpanel.git' }));
     az.BkPanelUpdater.init(dir, { appDir, fetcher });
     const pSt = await az.BkPanelUpdater.check();
     assert.equal(pSt.lastCheckError, '');

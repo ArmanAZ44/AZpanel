@@ -499,7 +499,8 @@ function bkFlashCopied(btn) {
   btn.classList.add('is-copied');
   const sp = btn.querySelector('span');
   const orig = sp ? sp.textContent : btn.textContent;
-  if (sp) sp.textContent = 'کپی شد'; else btn.textContent = 'کپی شد';
+  const copiedLbl = window.__azT ? window.__azT('کپی شد', 'Copied') : 'کپی شد';
+  if (sp) sp.textContent = copiedLbl; else btn.textContent = copiedLbl;
   setTimeout(() => {
     btn.classList.remove('is-copied');
     if (sp) sp.textContent = orig; else btn.textContent = orig;
@@ -742,6 +743,7 @@ window.__azTheme = (function () {
     showToast(next === 'light' ? 'تم روشن فعال شد' : 'تم تیره فعال شد', 'info');
   }
 
+  window.addEventListener('az-lang-change', () => syncUI(resolveMode(cur.mode)));
   mountControls();
   apply(null, false);
 
@@ -2246,7 +2248,7 @@ window.BkJalaliPicker = function (opts) {
       '</div>' +
       '<div class="az-kv-grid">' +
         '<div class="az-kv"><span>باقی‌مانده</span><b>' + (unlim ? '<span class="inf-sym">∞</span> نامحدود' : fmt(u.remainingBytes)) + '</b></div>' +
-        '<div class="az-kv"><span>اعتبار</span><b>' + (u.expiresAt ? esc(u.expiresAtJalali) + ' (' + faNum(u.daysLeft) + ' روز)' : 'بدون انقضا') + '</b></div>' +
+        '<div class="az-kv"><span>اعتبار</span><b>' + (u.expiresAt ? ((window.__azLang && window.__azLang() === 'en') ? (esc(u.expiresAtIso || new Date(u.expiresAt).toISOString().slice(0, 10)) + ' (' + u.daysLeft + ' days)') : (esc(u.expiresAtJalali) + ' (' + faNum(u.daysLeft) + ' روز)')) : 'بدون انقضا') + '</b></div>' +
         '<div class="az-kv"><span>آخرین اتصال</span><b>' + (u.lastOnline ? esc(BkCal.longFa(u.lastOnline)) : '—') + '</b></div>' +
         '<div class="az-kv"><span>اتصال زنده</span><b>' + faNum(u.live || 0) + '</b></div>' +
         '<div class="az-kv"><span>UUID</span><bdi dir="ltr"><b style="font-family:var(--font-mono);font-size:12px">' + esc(u.uuid) + '</b></bdi></div>' +
@@ -2316,9 +2318,16 @@ window.BkJalaliPicker = function (opts) {
     if (ms) {
       var mu = users.find(function (x) { return x.id === ms.getAttribute('data-drawer-msg'); });
       if (mu) {
-        var qTxt = mu.quotaBytes > 0 ? fmt(mu.quotaBytes) : 'نامحدود';
-        var eTxt = mu.expiresAt ? (mu.expiresAtJalali || '—') : 'بدون انقضا';
-        var msg = [
+        var isEnMsg = !!(window.__azLang && window.__azLang() === 'en');
+        var qTxt = mu.quotaBytes > 0 ? fmt(mu.quotaBytes) : (isEnMsg ? 'Unlimited' : 'نامحدود');
+        var eTxt = mu.expiresAt ? (isEnMsg ? (mu.expiresAtIso || new Date(mu.expiresAt).toISOString().slice(0, 10)) : (mu.expiresAtJalali || '—')) : (isEnMsg ? 'No expiry' : 'بدون انقضا');
+        var msg = isEnMsg ? [
+          '✨ ' + (window.__bkBrandName || 'AZ') + ' Subscription — ' + mu.name,
+          '📦 Quota: ' + qTxt,
+          '⏳ Valid until: ' + eTxt,
+          '🔗 Subscription portal & easy setup:',
+          mu.pageUrl || mu.subUrl || ''
+        ].join('\n') : [
           '✨ اشتراک ' + (window.__bkBrandName || 'AZ') + ' — ' + mu.name,
           '📦 حجم: ' + qTxt,
           '⏳ اعتبار تا: ' + eTxt,
@@ -3244,34 +3253,41 @@ window.BkJalaliPicker = function (opts) {
     bolt: '<path d="M13 2 3 14h8l-1 8 10-12h-8z"/>'
   };
   function buildItems() {
+    var tr = function (fa, en) { return window.__azT ? window.__azT(fa, en) : fa; };
+    var gPages = tr('صفحه‌ها', 'Pages');
+    var gActions = tr('کارها', 'Actions');
+    var gTheme = tr('ظاهر و تم', 'Appearance');
     var items = [];
     document.querySelectorAll('.az-side a[data-page]').forEach(function (el) {
       var label = (el.textContent || '').trim().replace(/\d+|[۰-۹]+/g, '').trim();
       var href = el.getAttribute('href');
-      if (href && label) items.push({ group: 'صفحه‌ها', label: label, hint: 'رفتن به ' + label, icon: ICON.page, run: function () { location.hash = href; } });
+      if (href && label) items.push({ group: gPages, label: label, hint: tr('رفتن به ', 'Go to ') + label, icon: ICON.page, run: function () { location.hash = href; } });
     });
-    items.push({ group: 'کارها', label: 'کاربر جدید', hint: 'ساخت اشتراک جدید', icon: ICON.bolt, run: function () {
+    items.push({ group: gActions, label: tr('کاربر جدید', 'New user'), hint: tr('ساخت اشتراک جدید', 'Create a new subscription'), icon: ICON.bolt, run: function () {
       location.hash = '#/users'; setTimeout(function () { document.getElementById('azuNewBtn')?.click(); }, 90);
     }});
-    items.push({ group: 'کارها', label: 'ری‌استارت موتورها', hint: 'بارگذاری مجدد sing-box و xray', icon: ICON.refresh, run: async function () {
-      try { await bkFetchJson(API_ROOT + '/api/engines/restart', { method: 'POST', body: {} }); showToast('موتورها مجدداً بارگذاری شدند', 'ok'); }
-      catch (err) { showToast(err.message || 'خطا', 'bad'); }
+    items.push({ group: gActions, label: tr('ری‌استارت موتورها', 'Restart engines'), hint: tr('بارگذاری مجدد sing-box و xray', 'Reload sing-box and Xray'), icon: ICON.refresh, run: async function () {
+      try { await bkFetchJson(API_ROOT + '/api/engines/restart', { method: 'POST', body: {} }); showToast(tr('موتورها مجدداً بارگذاری شدند', 'Engines reloaded'), 'ok'); }
+      catch (err) { showToast(err.message || tr('خطا', 'Error'), 'bad'); }
     }});
-    items.push({ group: 'کارها', label: 'تست سریع همه کانفیگ‌ها', hint: 'رفتن به تنظیمات سلامت و اجرای تست', icon: ICON.bolt, run: function () {
+    items.push({ group: gActions, label: tr('ری‌استارت پنل', 'Restart panel'), hint: tr('راه‌اندازی مجدد پنل و موتورها', 'Restart panel and proxy engines'), icon: ICON.refresh, run: function () {
+      document.getElementById('azRestartPanelBtn')?.click();
+    }});
+    items.push({ group: gActions, label: tr('تست سریع همه کانفیگ‌ها', 'Quick test all configs'), hint: tr('رفتن به تنظیمات سلامت و اجرای تست', 'Open Health & Logs and run probes'), icon: ICON.bolt, run: function () {
       location.hash = '#/settings/health'; setTimeout(function () { document.getElementById('azhRun')?.click(); }, 180);
     }});
-    items.push({ group: 'کارها', label: 'بروزرسانی پنل و هسته‌ها', hint: 'باز کردن پنجره بررسی بروزرسانی', icon: ICON.refresh, run: function () {
+    items.push({ group: gActions, label: tr('بروزرسانی پنل و هسته‌ها', 'Panel & core updates'), hint: tr('باز کردن پنجره بررسی بروزرسانی', 'Open updates dialog'), icon: ICON.refresh, run: function () {
       document.getElementById('azUpdatesBtn')?.click();
     }});
-    items.push({ group: 'کارها', label: 'راهنمای کلیدهای میانبر', hint: 'نمایش لیست میانبرهای صفحه‌کلید (?)', icon: ICON.page, run: function () {
+    items.push({ group: gActions, label: tr('راهنمای کلیدهای میانبر', 'Keyboard shortcuts'), hint: tr('نمایش لیست میانبرهای صفحه‌کلید (?)', 'Show keyboard shortcuts (?)'), icon: ICON.page, run: function () {
       window.__azOpenShortcuts?.();
     }});
-    items.push({ group: 'ظاهر و تم', label: 'رنگ سبز نعنایی', hint: 'رنگ تاکیدی پیش‌فرض AZ Panel', icon: ICON.bolt, run: function () { window.__azTheme?.setAccent('default'); }});
-    items.push({ group: 'ظاهر و تم', label: 'رنگ آبی فولادی', hint: 'رنگ تاکیدی کلاسیک PasarGuard', icon: ICON.bolt, run: function () { window.__azTheme?.setAccent('steel'); }});
-    items.push({ group: 'ظاهر و تم', label: 'تم روشن', hint: 'تغییر حالت پنل به روشن', icon: ICON.bolt, run: function () { window.__azTheme?.setMode('light'); }});
-    items.push({ group: 'ظاهر و تم', label: 'تم تیره', hint: 'تغییر حالت پنل به تیره', icon: ICON.bolt, run: function () { window.__azTheme?.setMode('dark'); }});
-    items.push({ group: 'ظاهر و تم', label: 'همگام با سیستم', hint: 'انتخاب خودکار حالت بر اساس سیستم‌عامل', icon: ICON.bolt, run: function () { window.__azTheme?.setMode('system'); }});
-    items.push({ group: 'ظاهر و تم', label: 'تنظیمات ظاهر و تم', hint: 'پالت رنگ، رنگ تاکیدی، سبک و انحنای گوشه‌ها', icon: ICON.page, run: function () { location.hash = '#/settings/appearance'; }});
+    items.push({ group: gTheme, label: tr('رنگ سبز نعنایی', 'Mint green accent'), hint: tr('رنگ تاکیدی پیش‌فرض AZ Panel', 'Default AZ Panel accent'), icon: ICON.bolt, run: function () { window.__azTheme?.setAccent('default'); }});
+    items.push({ group: gTheme, label: tr('رنگ آبی فولادی', 'Steel blue accent'), hint: tr('رنگ تاکیدی کلاسیک PasarGuard', 'Classic PasarGuard accent'), icon: ICON.bolt, run: function () { window.__azTheme?.setAccent('steel'); }});
+    items.push({ group: gTheme, label: tr('تم روشن', 'Light mode'), hint: tr('تغییر حالت پنل به روشن', 'Switch panel to light mode'), icon: ICON.bolt, run: function () { window.__azTheme?.setMode('light'); }});
+    items.push({ group: gTheme, label: tr('تم تیره', 'Dark mode'), hint: tr('تغییر حالت پنل به تیره', 'Switch panel to dark mode'), icon: ICON.bolt, run: function () { window.__azTheme?.setMode('dark'); }});
+    items.push({ group: gTheme, label: tr('همگام با سیستم', 'System theme'), hint: tr('انتخاب خودکار حالت بر اساس سیستم‌عامل', 'Follow operating system theme'), icon: ICON.bolt, run: function () { window.__azTheme?.setMode('system'); }});
+    items.push({ group: gTheme, label: tr('تنظیمات ظاهر و تم', 'Appearance settings'), hint: tr('پالت رنگ، رنگ تاکیدی، سبک و انحنای گوشه‌ها', 'Palette, accent, style & radius'), icon: ICON.page, run: function () { location.hash = '#/settings/appearance'; }});
     return items;
   }
   var backdrop = document.getElementById('azCmdBackdrop'), input = document.getElementById('azCmdInput'), list = document.getElementById('azCmdList');
@@ -3467,7 +3483,7 @@ window.BkJalaliPicker = function (opts) {
   var $ = function (id) { return document.getElementById(id); };
   if (!$('viewHealth')) return;
   var API = API_ROOT + '/api/health';
-  var state = { data: null, results: null, busy: false, at: 0, logEngine: 'singbox' };
+  var state = { data: null, results: null, busy: false, at: 0, logEngine: 'singbox', lastSys: null };
 
   function scoreOf(d, results) {
     if (!d) return null;
@@ -3522,6 +3538,7 @@ window.BkJalaliPicker = function (opts) {
   }
   function renderSystem(sys) {
     var box = $('azhSystem'); if (!box || !sys) return;
+    state.lastSys = sys;
     var pct = sys.mem ? Math.min(100, Math.max(0, sys.mem.pct || 0)) : 0;
     var memTone = pct >= 85 ? 'bad' : (pct >= 70 ? 'warn' : 'ok');
     var loads = Array.isArray(sys.loadAvg) ? sys.loadAvg : (Array.isArray(sys.load) ? sys.load : []);
@@ -3538,7 +3555,7 @@ window.BkJalaliPicker = function (opts) {
       '</div>' +
       '<div class="az-sys-card">' +
         '<div class="az-sys-top"><span>محیط اجرا</span><bdi dir="ltr"><b>' + escapeHtml(sys.nodeVersion || '') + '</b></bdi></div>' +
-        '<small><bdi dir="ltr">' + escapeHtml((sys.platform || '') + ' / ' + (sys.arch || '')) + '</bdi> · آپ‌تایم: ' + bkFmtUptime(sys.uptimeSec) + '</small>' +
+        '<small><bdi dir="ltr">' + escapeHtml((sys.platform || '') + ' / ' + (sys.arch || '')) + '</bdi> · ' + (window.__azT ? window.__azT('آپ‌تایم: ', 'Uptime: ') : 'آپ‌تایم: ') + bkFmtUptime(sys.uptimeSec) + '</small>' +
       '</div>';
   }
   function renderWarnings(d) {
@@ -3602,10 +3619,14 @@ window.BkJalaliPicker = function (opts) {
   }
   function renderFoot() {
     var box = $('azhFoot'); if (!box) return;
+    var isEn = !!(window.__azLang && window.__azLang() === 'en');
     var bits = [];
-    if (state.at) bits.push('آخرین تست: ' + new Date(state.at).toLocaleTimeString('fa-IR'));
+    if (state.at) bits.push((isEn ? 'Last test: ' : 'آخرین تست: ') + new Date(state.at).toLocaleTimeString(isEn ? 'en-US' : 'fa-IR'));
     var tested = (state.results || []).filter(function (r) { return !r.skipped; });
-    if (tested.length) bits.push(faNum(tested.filter(function (r) { return r.ok; }).length) + ' از ' + faNum(tested.length) + ' کانفیگ متصل');
+    if (tested.length) {
+      var okCnt = tested.filter(function (r) { return r.ok; }).length;
+      bits.push(isEn ? (okCnt + ' of ' + tested.length + ' configs connected') : (faNum(okCnt) + ' از ' + faNum(tested.length) + ' کانفیگ متصل'));
+    }
     box.textContent = bits.join(' · ');
   }
   async function loadSystem() {
@@ -3729,7 +3750,7 @@ window.BkJalaliPicker = function (opts) {
   });
   $('azLogRefresh')?.addEventListener('click', loadLogs);
   window.addEventListener('hashchange', function () { if (/settings\/health|health|quality|status|logs/.test(window.location.hash)) { load(); loadLogs(); } });
-  window.addEventListener('az-lang-change', function () { if (state.data) { renderFacts(state.data); renderWarnings(state.data); renderRows(state.results); } loadSystem(); });
+  window.addEventListener('az-lang-change', function () { if (state.data) { renderFacts(state.data); renderWarnings(state.data); renderRows(state.results); } renderFoot(); paintLogs(); if (state.lastSys) renderSystem(state.lastSys); loadSystem(); });
   window.__bkLoadHealth = function () { load(); loadLogs(); };
   (function schedule() {
     setTimeout(async function () {
@@ -3778,7 +3799,7 @@ window.BkJalaliPicker = function (opts) {
   var WARN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5M12 17.5h.01"/></svg>';
 
   function isEn() { return window.__azLang && window.__azLang() === 'en'; }
-  function tr(fa, en) { return isEn() ? en : fa; }
+  function tr(fa, en) { if (!isEn()) return fa; if (en !== undefined) return en; return (window.__azI18n && window.__azI18n.t) ? window.__azI18n.t(fa) : fa; }
   function fmtBytesShort(b) {
     b = Number(b) || 0;
     if (b <= 0) return '0 B';
@@ -3846,7 +3867,7 @@ window.BkJalaliPicker = function (opts) {
     }
     return '<div class="az-upd-card">' +
       '<div class="az-upd-card-top">' +
-        '<div class="az-upd-info"><b><bdi dir="ltr">' + escapeHtml(c.label) + '</bdi></b><small>' + escapeHtml(c.desc || '') + '</small></div>' +
+        '<div class="az-upd-info"><b><bdi dir="ltr">' + escapeHtml(c.label) + '</bdi></b><small>' + escapeHtml(tr(c.desc || '')) + '</small></div>' +
         badge +
       '</div>' +
       '<div class="az-upd-vers">' +
@@ -3930,13 +3951,13 @@ window.BkJalaliPicker = function (opts) {
     if (isDone) {
       resultHtml = '<div class="az-upd-msg ok">' +
         tr('نسخه فعال جدید: ', 'New active version: ') + '<code dir="ltr">v' + escapeHtml(p.version || (pendingTarget && pendingTarget.toVer) || '') + '</code>' +
-        (p.message ? (' — ' + escapeHtml(p.message)) : '') +
+        (p.message ? (' — ' + escapeHtml(tr(p.message))) : '') +
       '</div>';
     } else if (isFail) {
-      resultHtml = '<div class="az-upd-msg bad">' + escapeHtml(p.error || p.message || tr('خطای ناشناخته', 'Unknown error')) + '</div>' +
+      resultHtml = '<div class="az-upd-msg bad">' + escapeHtml(tr(p.error || p.message || tr('خطای ناشناخته', 'Unknown error'))) + '</div>' +
         (p.rolledBack ? '<div class="az-upd-msg ok">' + tr('نسخه قبلی به‌صورت خودکار بازگردانده شد و سرویس فعال است.', 'Previous version was automatically restored.') + '</div>' : '');
     } else if (p.message) {
-      resultHtml = '<div class="az-upd-msg">' + escapeHtml(p.message) + '</div>';
+      resultHtml = '<div class="az-upd-msg">' + escapeHtml(tr(p.message)) + '</div>';
     }
     var footActs = '';
     if (isDone || isFail) {
@@ -3970,10 +3991,10 @@ window.BkJalaliPicker = function (opts) {
       : '<span class="az-badge"><span class="az-dot idle" aria-hidden="true"></span>' + tr('به‌روز', 'Up to date') + '</span>';
     var panelStatusHtml = '';
     if (p.lastResult && p.lastResult.message) {
-      panelStatusHtml = '<div class="az-upd-msg ' + (p.lastResult.ok ? 'ok' : 'bad') + '">' + escapeHtml(p.lastResult.message) + '</div>';
+      panelStatusHtml = '<div class="az-upd-msg ' + (p.lastResult.ok ? 'ok' : 'bad') + '">' + escapeHtml(tr(p.lastResult.message)) + '</div>';
     }
     if (d.lastCheckError) {
-      panelStatusHtml += '<div class="az-upd-msg bad">' + escapeHtml(d.lastCheckError) + '</div>';
+      panelStatusHtml += '<div class="az-upd-msg bad">' + escapeHtml(tr(d.lastCheckError)) + '</div>';
     }
     var canInstallPanel = !!(p.updateAvailable && p.hasAsset);
     var noAssetNote = (p.updateAvailable && !p.hasAsset)
@@ -4082,6 +4103,7 @@ window.BkJalaliPicker = function (opts) {
     }
     modal.classList.add('open');
     azSyncBodyLock();
+    if (lastData) render(lastData);
     syncModalChrome();
     loadStatus();
     setTimeout(function () {
@@ -4195,7 +4217,7 @@ window.BkJalaliPicker = function (opts) {
   });
 
   window.addEventListener('az-lang-change', function () {
-    if (lastData && modal.classList.contains('open')) render(lastData);
+    if (lastData) render(lastData);
   });
 
   loadStatus();
@@ -4937,7 +4959,33 @@ window.__azI18n = (function () {
     "پنل با موفقیت ری‌استارت شد": "Panel restarted successfully",
     "ری‌استارت پنل ناموفق بود": "Failed to restart panel",
     "پاسخ مجدد دریافت نشد؛ در صورت اجرای دستی پنل، آن را دوباره راه‌اندازی کنید.": "Panel has not come back yet; if running manually, start it again.",
-    "بروزرسانی": "Updates"
+    "تازه‌سازی": "Refresh",
+    "مورد نیازمند توجه": "need attention",
+    "دقیقه": "Minutes",
+    "ثانیه": "Seconds",
+    "رمز مشترک دارد و قابل قطع برای هر کاربر نیست.": "Uses a shared secret and cannot be revoked per user.",
+    "نیازمند پورت UDP اختصاصی است (در پلتفرم‌های تک‌پورت غیرفعال).": "Requires a dedicated UDP port (disabled on single-port deployments).",
+    "موتور sing-box اجرا نشده است؛ هیچ کانفیگ غیر-Realityی وصل نمی‌شود.": "sing-box is not running; non-Reality configs cannot connect.",
+    "هیچ کانفیگ Reality فعال نیست؛ مقاوم‌ترین گزینه روی اپراتورهای ایران خاموش است.": "No Reality configs are enabled; the most resilient transport is turned off.",
+    "محدودیت نرخ GitHub (Rate Limit). چند دقیقه دیگر دوباره تلاش کنید.": "GitHub rate limit reached. Please retry in a few minutes.",
+    "اتصال اینترنت سرور برقرار نیست. شبکه سرور را بررسی کنید.": "No internet connection from the server. Check server networking.",
+    "اتصال اینترنت سرور برقرار نیست.": "No internet connection from the server.",
+    "فضای دیسک سرور برای دانلود و نصب کافی نیست.": "Insufficient disk space to download and install.",
+    "فضای دیسک کافی نیست.": "Insufficient disk space.",
+    "منبع دانلود غیررسمی یا غیرامن است.": "Untrusted or insecure download source.",
+    "مخزن GitHub پروژه شناسایی نشد.": "Project GitHub repository could not be determined.",
+    "Checksum رسمی برای این نسخه در دسترس نیست؛ نصب لغو شد.": "Official checksum is unavailable for this release; install aborted.",
+    "عدم تطابق SHA-256 فایل دانلودشده (فایل خراب یا نامعتبر است).": "SHA-256 mismatch on downloaded file (corrupted or invalid).",
+    "عدم تطابق SHA-256 فایل دانلودشده.": "SHA-256 mismatch on downloaded file.",
+    "مسیر ناامن در آرشیو به‌روزرسانی شناسایی شد؛ نصب لغو شد.": "Unsafe path detected in update archive; install aborted.",
+    "در حال دریافت اطلاعات نسخه رسمی…": "Fetching official release metadata…",
+    "در حال دریافت امضای SHA-256 رسمی…": "Fetching official SHA-256 checksum…",
+    "در حال بررسی امضای SHA-256 فایل دانلودشده…": "Verifying SHA-256 checksum…",
+    "در حال استخراج فایل جدید…": "Extracting new binary…",
+    "در حال پشتیبان‌گیری از نسخه فعلی…": "Backing up current version…",
+    "در حال تست اجرای فایل جدید…": "Testing new binary execution…",
+    "در حال اعتبارسنجی کانفیگ فعلی با هسته جدید…": "Validating current config against new core…",
+    "در حال راه‌اندازی مجدد پنل…": "Restarting panel…"
   };
 
   var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
@@ -4945,8 +4993,18 @@ window.__azI18n = (function () {
     return String(s).replace(/[۰-۹]/g, function (c) { return String(FA_DIGITS.indexOf(c)); }).replace(/٪/g, '%');
   }
 
+  function translateDuration(s) {
+    return String(s || '')
+      .replace(/(\d+)\s*روز\s*و\s*(\d+)\s*س(?:اعت)?/g, '$1d $2h')
+      .replace(/(\d+)\s*ساعت\s*و\s*(\d+)\s*د(?:قیقه)?/g, '$1h $2m')
+      .replace(/(\d+)\s*روز/g, '$1d')
+      .replace(/(\d+)\s*ساعت/g, '$1h')
+      .replace(/(\d+)\s*دقیقه/g, '$1m')
+      .replace(/(\d+)\s*ثانیه/g, '$1s');
+  }
+
   function translateUnits(s) {
-    return s
+    return translateDuration(s)
       .replace(/بدون TLS/g, 'no TLS')
       .replace(/\bگیگابایت\b|گیگابایت/g, 'GB')
       .replace(/مگابایت/g, 'MB')
@@ -4999,7 +5057,7 @@ window.__azI18n = (function () {
     if ((m = /^آخرین تست:\s*(.+)$/.exec(s))) return 'Last test: ' + m[1];
     if ((m = /^آپلود:\s*(.+)$/.exec(s))) return 'Upload: ' + translateUnits(m[1]);
     if ((m = /^دانلود:\s*(.+)$/.exec(s))) return 'Download: ' + translateUnits(m[1]);
-    if ((m = /^([·•]\s*)?آپ‌تایم:\s*(.+)$/.exec(s))) return (m[1] ? '· ' : '') + 'Uptime: ' + m[2];
+    if ((m = /^([·•]\s*)?آپ‌تایم:\s*(.+)$/.exec(s))) return (m[1] ? '· ' : '') + 'Uptime: ' + translateDuration(m[2]);
     if ((m = /^همه\s*(\d+)\s*کانفیگ کپی شد$/.exec(s))) return 'Copied all ' + m[1] + ' configs';
     if ((m = /^(\d+)\s*از\s*(\d+)\s*کانفیگ متصل( شد)?$/.exec(s))) return m[1] + ' of ' + m[2] + ' configs connected';
     if ((m = /^محتوای\s+([A-Z0-9_-]+)\s+کپی شد$/.exec(s))) return m[1] + ' content copied';
@@ -5008,7 +5066,7 @@ window.__azI18n = (function () {
     if ((m = /^بیش از\s*(\d+)%\s*مصرف شده\s*—\s*(.+)\s*مانده\.?$/.exec(s))) return 'Over ' + m[1] + '% used — ' + translateUnits(m[2]) + ' left.';
     if ((m = /^(.+)\s+از\s+(.+)\s+این ماه$/.exec(s))) return translateUnits(m[1]) + ' of ' + translateUnits(m[2]) + ' this month';
     if ((m = /^(.+)\s+باقی مانده\.?$/.exec(s))) return translateUnits(m[1]) + ' remaining.';
-    if ((m = /^(.+)\s+از\s+(.+)$/.exec(s))) return translateUnits(m[1]) + ' of ' + translateUnits(m[2]);
+    if ((m = /^(\d+(?:\.\d+)?\s*(?:B|KB|MB|GB|TB|بایت|کیلوبایت|مگابایت|گیگابایت|ترابایت)?)\s+از\s+(\d+(?:\.\d+)?\s*(?:B|KB|MB|GB|TB|بایت|کیلوبایت|مگابایت|گیگابایت|ترابایت)?)$/.exec(s))) return translateUnits(m[1]) + ' of ' + translateUnits(m[2]);
     if ((m = /^صبر کنید\s*\((.+)\)$/.exec(s))) return 'Wait (' + m[1] + ')';
     if ((m = /^فایل لاگ\s+(\S+)\s+خالی است\.?$/.exec(s))) return m[1] + ' log file is empty.';
     if ((m = /^خطا در خواندن لاگ:\s*(.*)$/.exec(s))) return 'Failed to read log: ' + m[1];
@@ -5030,7 +5088,22 @@ window.__azI18n = (function () {
     if ((m = /^دسترسی\s*(\d+)\s*کاربر انتخاب‌شده مسدود شود؟$/.exec(s))) return 'Disable access for ' + m[1] + ' selected users?';
     if ((m = /^(\d+)\s*مورد انجام شد؛ خطا:\s*(.*)$/.exec(s))) return m[1] + ' completed; error: ' + m[2];
     if (/^\d+(?:\.\d+)?%?$/.test(s)) return s;
+    if ((m = /^نسخهٔ sing-box قدیمی است \(([^)]+)\)\..*$/.exec(s))) return 'sing-box version is outdated (' + m[1] + '). v1.14 or newer is recommended for Reality.';
+    if ((m = /^آدرس لینک‌ها محلی است \(([^)]+)\).*$/.exec(s))) return 'Link address is local (' + (m[1] === 'خالی' ? 'empty' : m[1]) + '); external clients cannot connect. Set DOMAIN or FORCE_HOST to your public host/IP.';
+    if ((m = /^سرور نمی‌تواند نام دامنه را resolve کند \(([^)]+)\).*$/.exec(s))) return 'Server DNS failed to resolve hostnames (' + m[1] + '); outbound connections will fail.';
+    if ((m = /^گواهی TLS تا (\d+) روز دیگر منقضی می‌شود.*$/.exec(s))) return 'TLS certificate expires in ' + m[1] + ' days; TLS clients may reject connections.';
+    if ((m = /^اتصال به پورت (\d+) روی آی‌پی عمومی از خود سرور برقرار نشد \(([^)]+)\).*$/.exec(s))) return 'Could not reach public port ' + m[1] + ' from the server itself (' + m[2] + '). Usually caused by Hairpin NAT; check your firewall if unreachable externally.';
+    if ((m = /^(\d+)\s*کانفیگ بدون رمزنگاری لایهٔ انتقال صادر می‌شود.*$/.exec(s))) return m[1] + ' config(s) are exported without transport encryption (EXPORT_PLAINTEXT / encryptedOnly disabled).';
+    if ((m = /^پورت عمومی (\d+) است؛.*$/.exec(s))) return 'Public port is ' + m[1] + '; port 443 (PORT=443) is recommended for best mobile compatibility.';
+    if ((m = /^پنل با موفقیت به نسخه\s*(v?[\w.-]+)\s*به‌روزرسانی و راه‌اندازی شد\.?$/.exec(s))) return 'Panel successfully updated to ' + m[1] + ' and restarted.';
+    if ((m = /^(.+?)\s*با موفقیت به نسخه\s*(v?[\w.-]+)\s*به‌روزرسانی شد\.?$/.exec(s))) return m[1] + ' successfully updated to ' + m[2] + '.';
+    if ((m = /^در حال دانلود\s+(.+?)…$/.exec(s))) return 'Downloading ' + m[1] + '…';
+    if ((m = /^در حال نصب\s+(.+?)…$/.exec(s))) return 'Installing ' + m[1] + '…';
+    if ((m = /^در حال راه‌اندازی مجدد\s+(.+?)…$/.exec(s))) return 'Restarting ' + m[1] + '…';
+    if ((m = /^در حال بررسی سلامت\s+(.+?)…$/.exec(s))) return 'Health checking ' + m[1] + '…';
+    if ((m = /^(.+?)\s*\((\d+)\s*روز\)$/.exec(s))) return m[1] + ' (' + m[2] + ' days)';
     if (/^\d+(?:\.\d+)?\s*(بایت|کیلوبایت|مگابایت|گیگابایت|ترابایت)$/.test(s)) return translateUnits(s);
+    if (/^\d+\s*(?:روز|ساعت|دقیقه|ثانیه)(?:\s*و\s*\d+\s*(?:س|ساعت|د|دقیقه))?$/.test(s)) return translateDuration(s);
 
     // Fallback for bare Persian numbers inside mixed counters/badges
     var rep = translateUnits(s);
@@ -5136,6 +5209,7 @@ window.__azI18n = (function () {
         });
       });
     } finally {
+      if (activeObserver) activeObserver.takeRecords();
       isApplying = false;
     }
   }
@@ -5152,8 +5226,8 @@ window.__azI18n = (function () {
   function setLang(next) {
     lang = next === 'en' ? 'en' : 'fa';
     try { localStorage.setItem(KEY, lang); } catch (_) {}
-    apply(document.body);
     try { window.dispatchEvent(new CustomEvent('az-lang-change', { detail: { lang: lang } })); } catch (_) {}
+    apply(document.body);
     setTimeout(function () { apply(document.body); }, 0);
     setTimeout(function () { apply(document.body); }, 150);
     if (window.__azTheme) {
@@ -5177,12 +5251,19 @@ window.__azI18n = (function () {
     setLang(lang === 'fa' ? 'en' : 'fa');
   });
 
+  var activeObserver = null;
   function startObserver() {
     if (!window.MutationObserver || !document.body) return;
-    var obs = new MutationObserver(function () {
+    activeObserver = new MutationObserver(function () {
       if (!isApplying && lang === 'en') scheduleApply();
     });
-    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    activeObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ['placeholder', 'title', 'aria-label']
+    });
   }
 
   if (document.readyState === 'loading') {

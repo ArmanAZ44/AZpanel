@@ -2,6 +2,16 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [4.0.6] — 2026-12-27
+
+### Bug Fixes — Dynamic Host / IP for Configs & Subscriptions
+- **Stopped expired saved domain from sticking** — `getRequestHost()` previously excluded all IP addresses (`!isIpLiteral(reqHost)`) and let a previously saved `state.publicHost` override the domain or IP used to access the panel. Visiting the panel via a public IPv4/IPv6 or a new domain now immediately builds configs and subscription links with that host, updates `state.publicHost` on authenticated admin visits (without letting unauthenticated requests overwrite it), and refreshes cached links in `state.json` (while continuing to honor explicit `DOMAIN` / `FORCE_HOST` / `subBaseUrl` overrides).
+- **Fixed `bkOrigin()` for `FORCE_HOST` and IPv6 ports** — `bkOrigin()` now uses the request's usable public host/IP (not overridden by a CDN `FORCE_HOST` IP), properly parses explicit ports on IPv6 `Host` headers (`[2001:db8::1]:8080`), and `/health` no longer leaks a stale `config.domain` when accessed by IP.
+
+### Bug Fixes — Complete English (`EN`) Localization
+- **Fixed untranslated durations & Health/Logs strings** — added `translateDuration()` in `window.__azI18n` so `Uptime` (`1 ساعت`, `2 روز و 3 س`, `15 دقیقه`, `42 ثانیه`) translates everywhere immediately; changed `#azhRefresh` from `بروزرسانی` (collided with `Updates`) to `تازه‌سازی` (`Refresh`); localized `renderFoot()` timestamps (`en-US` vs `fa-IR`), `renderSystem()` live re-rendering, backend health warnings/advisories, `lockedProtocols` reasons, and Updates modal backend status/error messages.
+- **Full EN parity across drawers, Command Palette, theme labels, and dynamic attributes** — localized User Details Drawer expiry & welcome copy message, Command Palette items and search hints, `bkFlashCopied`, theme customizer live labels (`pgThemeCurrentLbl` / `pgPreviewMeta`), Subscriber Portal format QR modal titles, removed the duplicate `DICT` key, added missing dictionary entries, and enabled `MutationObserver` attribute translation for `placeholder`, `title`, and `aria-label` (guarded with `takeRecords()` to prevent recursion).
+
 ## [4.0.5] — 2026-12-27
 
 ### Removed — Cloudflare Argo Tunnel
