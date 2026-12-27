@@ -434,7 +434,7 @@ test('HTTP panel auth, owner protections, Jalali API validation, and security gu
       setLinks() {}
     };
 
-    const panel = az.createHttpPanel(cfg, stateManager, () => ({ singbox: true, xray: true, argo: false }), () => '127.0.0.1');
+    const panel = az.createHttpPanel(cfg, stateManager, () => ({ singbox: true, xray: true }), () => '127.0.0.1');
     server = panel.server;
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const port = server.address().port;
@@ -599,140 +599,109 @@ test('bkTailErrors scopes errors after last startup marker and expanded benign f
   }
 });
 
-test('Cloudflare Argo settings mask token, export VLESS-Argo, and spawn named tunnel via TUNNEL_TOKEN env', async () => {
-  const { EventEmitter } = require('node:events');
-  const dir = tmpDataDir('az-argo-');
+test('Cloudflare Argo is completely removed and panel restart endpoint enforces auth, CSRF, and update mutex', async () => {
+  const dir = tmpDataDir('az-noargo-');
+  const prevPw = process.env.PANEL_PASSWORD;
+  process.env.PANEL_PASSWORD = 'UnitTestPassword123!';
+  let server = null;
   try {
-    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
-    const binPath = path.join(dir, 'cloudflared');
-    const logPath = path.join(dir, 'cloudflared.log');
-    fs.writeFileSync(binPath, 'stub');
-    cfg.paths = { dataDir: dir, cloudflaredBin: binPath, cloudflaredLog: logPath };
+    assert.equal('argo' in az.BK_CONFIG.enable, false);
+    assert.equal('argo' in az.BK_CONFIG, false);
+    assert.equal(az.ArgoTunnel, undefined);
 
+    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
+    cfg.publicPort = 0;
+    cfg.panelPath = 'az';
+    cfg.allowLocalHostLinks = true;
+    cfg.paths = {
+      dataDir: dir,
+      stateFile: path.join(dir, 'state.json'),
+      certDir: path.join(dir, 'cert'),
+      certPath: path.join(dir, 'cert', 'cert.pem'),
+      keyPath: path.join(dir, 'cert', 'key.pem'),
+      singboxLog: path.join(dir, 'sing-box.log'),
+      xrayLog: path.join(dir, 'xray.log')
+    };
+
+    az.BkTraffic.init(dir);
     az.BkSettings.init(dir, cfg);
-    az.BkSettings.updateArgo({
-      enabled: true,
-      mode: 'named',
-      domain: 'argo.example.com',
-      token: 'secret-cf-token-xyz',
-      protocol: 'http2'
+    az.BkUsers.init(dir);
+    assert.equal('argo' in az.BkSettings.get(), false);
+    assert.equal('argo' in az.BkSettings.defaults(cfg), false);
+    const ownerUuid = '11111111-2222-4333-8444-555555555555';
+    az.BkUsers.ensureOwner(ownerUuid);
+    const stateManager = {
+      paths: cfg.paths,
+      state: { uuid: ownerUuid, publicHost: '127.0.0.1' },
+      save() {},
+      setLinks() {}
+    };
+
+    let restartCalled = 0;
+    const panel = az.createHttpPanel(
+      cfg,
+      stateManager,
+      () => ({ singbox: true, xray: true }),
+      () => '127.0.0.1',
+      undefined,
+      { restartPanel() { restartCalled++; } }
+    );
+    server = panel.server;
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const port = server.address().port;
+
+    // Unauthenticated restart must be rejected
+    const unauth = await httpRequest(port, 'POST', '/az/api/panel/restart', {
+      headers: { 'X-BK-Req': '1' }
     });
-    az.BkSettings.applyToConfig(cfg);
+    assert.equal(unauth.status, 401);
 
-    const masked = az.BkSettings.getArgoMasked();
-    assert.equal(masked.enabled, true);
-    assert.equal(masked.mode, 'named');
-    assert.equal(masked.domain, 'argo.example.com');
-    assert.equal(masked.hasToken, true);
-    assert.equal(masked.token, '', 'Masked Argo settings must never expose raw token');
+    const login = await httpRequest(port, 'POST', '/az/login', {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'password=' + encodeURIComponent('UnitTestPassword123!')
+    });
+    const cookie = (login.headers['set-cookie'] || [])[0].split(';')[0];
 
-    // Node encryption/ranking and live domain pickup
-    assert.equal(az.bkNodeEncrypted({ type: 'VLESS-Argo' }), true);
-    assert.ok(az.bkTransportRank({ type: 'VLESS-Argo' }) < az.bkTransportRank({ type: 'VLESS-gRPC-TLS' }));
+    // Argo API and cloudflared logs are gone
+    assert.equal((await httpRequest(port, 'GET', '/az/api/argo', { headers: { Cookie: cookie } })).status, 404);
+    assert.equal((await httpRequest(port, 'POST', '/az/api/argo/start', { headers: { Cookie: cookie, 'X-BK-Req': '1' } })).status, 404);
+    const logs = JSON.parse((await httpRequest(port, 'GET', '/az/api/logs', { headers: { Cookie: cookie } })).body);
+    assert.equal('cloudflared' in logs, false);
+    const settingsRes = JSON.parse((await httpRequest(port, 'GET', '/az/api/settings', { headers: { Cookie: cookie } })).body);
+    assert.equal('argo' in settingsRes.settings, false);
 
-    cfg._liveArgoDomain = 'argo.example.com';
-    const lg = new az.LinkGenerator(cfg, { uuid: '11111111-2222-4333-8444-555555555555' }, 'example.org');
-    const nodes = lg.getAllNodes({ compat: 'v2ray', allowLocalHostLinks: true });
-    assert.ok(nodes.some((n) => n.type === 'VLESS-Argo' && n.uri.includes('argo.example.com:443')));
+    // Resetting argo section is now invalid
+    const badReset = await httpRequest(port, 'POST', '/az/api/settings/reset', {
+      headers: { Cookie: cookie, 'X-BK-Req': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ section: 'argo' })
+    });
+    assert.equal(badReset.status, 400);
 
-    // Named tunnel spawns with TUNNEL_TOKEN env var and NOT on CLI argv
-    let seenArgs = null;
-    let seenEnvToken = null;
-    const fakeSpawn = (cmd, args, opts) => {
-      seenArgs = args.slice();
-      seenEnvToken = opts && opts.env ? opts.env.TUNNEL_TOKEN : '';
-      const proc = new EventEmitter();
-      proc.pid = 99999;
-      proc.killed = false;
-      proc.exitCode = null;
-      proc.stdout = new EventEmitter();
-      proc.stderr = new EventEmitter();
-      proc.kill = () => { proc.killed = true; proc.exitCode = 0; proc.emit('exit', 0, 'SIGTERM'); };
-      setTimeout(() => {
-        fs.appendFileSync(logPath, 'INF Registered tunnel connection connIndex=0\n', 'utf8');
-        proc.stderr.emit('data', Buffer.from('INF Registered tunnel connection connIndex=0\n'));
-      }, 30);
-      return proc;
-    };
+    // Authenticated restart without CSRF header is blocked
+    const noCsrf = await httpRequest(port, 'POST', '/az/api/panel/restart', { headers: { Cookie: cookie } });
+    assert.equal(noCsrf.status, 403);
 
-    const tunnel = new az.ArgoTunnel(cfg, 8080, { spawn: fakeSpawn });
-    const dom = await tunnel.start({ timeoutMs: 2000 });
-    assert.equal(dom, 'argo.example.com');
-    assert.equal(seenEnvToken, 'secret-cf-token-xyz');
-    assert.ok(seenArgs.includes('run'));
-    assert.ok(!seenArgs.some((a) => String(a).includes('secret-cf-token-xyz')), 'Token must never be passed on CLI argv');
-    assert.equal(tunnel.status().connected, true);
-    await tunnel.stop();
-    assert.equal(tunnel.running(), false);
+    // Valid restart triggers panelHooks.restartPanel after flushing response
+    const okRes = await httpRequest(port, 'POST', '/az/api/panel/restart', {
+      headers: { Cookie: cookie, 'X-BK-Req': '1', 'Content-Type': 'application/json' },
+      body: '{}'
+    });
+    assert.equal(okRes.status, 200);
+    assert.deepEqual(JSON.parse(okRes.body), { ok: true, restarting: true });
+    await new Promise((r) => setTimeout(r, 450));
+    assert.equal(restartCalled, 1);
+
+    // Top-bar restart button is present beside theme button and Argo UI markup is gone
+    const html = (await httpRequest(port, 'GET', '/az/', { headers: { Cookie: cookie } })).body;
+    assert.ok(html.includes('id="azRestartPanelBtn"'));
+    assert.ok(html.includes('id="azThemeBtn"'));
+    assert.equal(html.includes('data-ptab="argo"'), false);
+    assert.equal(html.includes('pgArgoChipBtn'), false);
+    assert.equal(html.includes('data-log="cloudflared"'), false);
   } finally {
+    if (server) await new Promise((resolve) => server.close(resolve));
+    if (prevPw === undefined) delete process.env.PANEL_PASSWORD;
+    else process.env.PANEL_PASSWORD = prevPw;
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
-
-test('ArgoTunnel pauses auto-retries and enforces cooldown on Quick Tunnel HTTP 429, clears on Named switch', async () => {
-  const { EventEmitter } = require('node:events');
-  const dir = tmpDataDir('az-argo-429-');
-  try {
-    const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
-    const binPath = path.join(dir, 'cloudflared');
-    const logPath = path.join(dir, 'cloudflared.log');
-    fs.writeFileSync(binPath, 'stub');
-    cfg.enable.argo = true;
-    cfg.argo = { mode: 'quick', protocol: 'http2', domain: '', auth: '' };
-    cfg.paths = { dataDir: dir, cloudflaredBin: binPath, cloudflaredLog: logPath };
-
-    let spawns = 0;
-    const fakeSpawn = (cmd, args) => {
-      spawns++;
-      const proc = new EventEmitter();
-      proc.pid = 50000 + spawns;
-      proc.killed = false;
-      proc.exitCode = null;
-      proc.stdout = new EventEmitter();
-      proc.stderr = new EventEmitter();
-      proc.kill = () => { proc.killed = true; proc.exitCode = 0; proc.emit('exit', 0, 'SIGTERM'); };
-      if (args.includes('run')) {
-        setTimeout(() => {
-          fs.appendFileSync(logPath, 'INF Registered tunnel connection connIndex=0\n', 'utf8');
-          proc.stderr.emit('data', Buffer.from('INF Registered tunnel connection connIndex=0\n'));
-        }, 25);
-      } else {
-        setTimeout(() => {
-          const msg = 'quick tunnel provisioning failed with status 429\n';
-          fs.appendFileSync(logPath, msg, 'utf8');
-          proc.stderr.emit('data', Buffer.from(msg));
-          proc.exitCode = 1;
-          proc.emit('exit', 1, null);
-        }, 20);
-      }
-      return proc;
-    };
-
-    const tunnel = new az.ArgoTunnel(cfg, 8080, { spawn: fakeSpawn, rateLimitCooldownMs: 60000 });
-    const d1 = await tunnel.start({ force: true, timeoutMs: 2000 });
-    assert.equal(d1, null);
-    assert.equal(spawns, 1);
-    const st = tunnel.status();
-    assert.equal(st.rateLimited, true);
-    assert.ok(st.retryAfterSec > 0 && st.retryAfterSec <= 60);
-    assert.match(st.lastError, /429/);
-    assert.equal(tunnel._restartTimer, null, 'No retry timer should be scheduled after HTTP 429');
-
-    // Second manual attempt during cooldown in Quick mode must NOT spawn cloudflared again.
-    const d2 = await tunnel.start({ force: true, timeoutMs: 1000 });
-    assert.equal(d2, null);
-    assert.equal(spawns, 1, 'Quick Tunnel must not hammer Cloudflare during 429 cooldown');
-
-    // Switching to Named Tunnel clears the Quick Tunnel cooldown immediately.
-    cfg.argo = { mode: 'named', protocol: 'http2', domain: 'fixed.example.com', auth: 'tok-named-123' };
-    const d3 = await tunnel.start({ force: true, timeoutMs: 2000 });
-    assert.equal(d3, 'fixed.example.com');
-    assert.equal(spawns, 2);
-    assert.equal(tunnel.status().rateLimited, false);
-    await tunnel.stop();
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-

@@ -2,6 +2,14 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [4.0.5] — 2026-12-27
+
+### Removed — Cloudflare Argo Tunnel
+- **Completely removed Cloudflare Argo / `cloudflared` support** across backend, UI, updater, logs, health checks, settings, docs, and tests (`ArgoTunnel`, `BinaryManager.ensureCloudflared()`, `LinkGenerator.generateArgo()`, `/api/argo*` routes, `ENABLE_ARGO`/`ARGO_*` env vars, `cloudflared` core updater spec, Protocols **Cloudflare Argo** tab, Home status chip/row, `cloudflared.log` selector, and Argo CSS/i18n entries). `sing-box` and `Xray-core` remain active and unchanged.
+
+### Added — Top-Bar Panel Restart Button
+- **Quick Restart button next to theme toggle** — added `#azRestartPanelBtn` in the top header directly beside the sun/moon icon (`#azThemeBtn`), paired with the new admin + CSRF-protected `POST /api/panel/restart` endpoint (blocks restart with HTTP `409` while an update is running, triggers graceful shutdown after flushing the HTTP response, and polls `/api/system` until the restarted panel comes back online).
+
 ## [4.0.4] — 2026-12-27
 
 ### Design & Typography

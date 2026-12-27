@@ -747,6 +747,64 @@ window.__azTheme = (function () {
 
   document.getElementById('azThemeBtn')?.addEventListener('click', toggleMode);
   document.getElementById('azSideThemeBtn')?.addEventListener('click', toggleMode);
+  (function () {
+    const rBtn = document.getElementById('azRestartPanelBtn');
+    if (!rBtn) return;
+    let restarting = false;
+    const tr = (fa, en) => (window.__azT ? window.__azT(fa, en) : fa);
+    async function waitForRestart(prevUptime) {
+      let sawDown = false;
+      const started = Date.now();
+      const maxWait = 35000;
+      await new Promise((r) => setTimeout(r, 1400));
+      while (Date.now() - started < maxWait) {
+        try {
+          const d = await bkFetchJson(API_ROOT + '/api/system');
+          const curUp = d && d.system && typeof d.system.uptimeSec === 'number' ? d.system.uptimeSec : null;
+          if (sawDown || (prevUptime != null && curUp != null && curUp < prevUptime)) {
+            showToast(tr('پنل با موفقیت ری‌استارت شد', 'Panel restarted successfully'), 'ok');
+            setTimeout(() => { location.reload(); }, 600);
+            return;
+          }
+        } catch (_) {
+          sawDown = true;
+        }
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      restarting = false;
+      rBtn.disabled = false;
+      rBtn.classList.remove('is-restarting');
+      showToast(tr('پاسخ مجدد دریافت نشد؛ در صورت اجرای دستی پنل، آن را دوباره راه‌اندازی کنید.', 'Panel has not come back yet; if running manually, start it again.'), 'warn');
+    }
+    rBtn.addEventListener('click', async () => {
+      if (restarting) return;
+      const ok = await azConfirm({
+        title: 'ری‌استارت پنل',
+        message: 'کل پنل و موتورها مجدداً راه‌اندازی شوند؟ اتصال برای چند ثانیه قطع و سپس خودکار وصل می‌شود.',
+        okText: 'ری‌استارت پنل',
+        danger: false
+      });
+      if (!ok) return;
+      restarting = true;
+      rBtn.disabled = true;
+      rBtn.classList.add('is-restarting');
+      let prevUptime = null;
+      try {
+        const s = await bkFetchJson(API_ROOT + '/api/system');
+        if (s && s.system && typeof s.system.uptimeSec === 'number') prevUptime = s.system.uptimeSec;
+      } catch (_) {}
+      try {
+        await bkFetchJson(API_ROOT + '/api/panel/restart', { method: 'POST', body: {} });
+        showToast(tr('در حال ری‌استارت پنل…', 'Restarting panel…'), 'info');
+        await waitForRestart(prevUptime);
+      } catch (err) {
+        restarting = false;
+        rBtn.disabled = false;
+        rBtn.classList.remove('is-restarting');
+        showToast(err.message || tr('ری‌استارت پنل ناموفق بود', 'Failed to restart panel'), 'bad');
+      }
+    });
+  })();
   document.getElementById('azSideVer')?.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -1178,7 +1236,6 @@ window.__bkShell = {
     };
     setDot('pgDotSb', !!e.singbox, 'pgEngSbText', 'در حال اجرا');
     setDot('pgDotXr', !!e.xray, 'pgEngXrText', 'در حال اجرا');
-    setDot('pgDotArgo', !!e.argo, 'pgEngArgoText', 'متصل');
   },
   setNodes(n) {
     azSetText('homeNodeCount', faNum(n));
@@ -1456,7 +1513,6 @@ async function loadGateData() {
     const engines = [];
     if (data.engines?.singbox) engines.push('sing-box');
     if (data.engines?.xray) engines.push('xray');
-    if (data.engines?.argo) engines.push('argo');
     const engText = engines.length ? engines.join(' + ') : 'در حال راه‌اندازی';
     azSetText('statEngines', engText);
     azSetText('homeEngines', engText);
@@ -2480,15 +2536,11 @@ window.BkJalaliPicker = function (opts) {
   function setActiveTab(tab) {
     document.querySelectorAll('#azpTabs .az-subtab').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-ptab') === tab); });
     document.querySelectorAll('#viewProtocols .azp-pane').forEach(function (p) { p.classList.toggle('on', p.getAttribute('data-ppane') === tab); });
-    if (tab === 'argo' && typeof window.__bkLoadArgo === 'function') window.__bkLoadArgo();
   }
   window.__bkOpenProtocolsTab = function (tab) {
     if (window.location.hash !== '#/protocols') window.location.hash = '#/protocols';
     setTimeout(function () { setActiveTab(tab || 'enable'); }, 40);
   };
-  document.getElementById('pgArgoChipBtn')?.addEventListener('click', function () {
-    window.__bkOpenProtocolsTab('argo');
-  });
   $('azpTabs')?.addEventListener('click', function (e) {
     var b = e.target.closest('button[data-ptab]');
     if (b) setActiveTab(b.getAttribute('data-ptab'));
@@ -2812,8 +2864,8 @@ window.BkJalaliPicker = function (opts) {
       return '<div class="az-proto-snap ' + (it[1] ? 'on' : 'off') + '"><span>' + escapeHtml(it[0]) + '</span><b><span class="az-dot ' + (it[1] ? 'ok' : 'idle') + '"></span>' + (it[1] ? 'فعال' : 'خاموش') + '</b></div>';
     }).join('');
   }
-  document.getElementById('viewProtocols')?.addEventListener('input', function (e) { if (e.target && e.target.closest && e.target.closest('[data-ppane="argo"]')) return; if (window.__bkDirty) window.__bkDirty.set('protocols', true); });
-  document.getElementById('viewProtocols')?.addEventListener('change', function (e) { if (e.target && e.target.closest && e.target.closest('[data-ppane="argo"]')) return; if (window.__bkDirty) window.__bkDirty.set('protocols', true); });
+  document.getElementById('viewProtocols')?.addEventListener('input', function () { if (window.__bkDirty) window.__bkDirty.set('protocols', true); });
+  document.getElementById('viewProtocols')?.addEventListener('change', function () { if (window.__bkDirty) window.__bkDirty.set('protocols', true); });
   window.__bkReloadProtocols = load;
 
   $('azpSaveBtn')?.addEventListener('click', async function () {
@@ -2885,273 +2937,6 @@ window.BkJalaliPicker = function (opts) {
 
   window.addEventListener('hashchange', function () { if (/protocol|config|tuning/.test(window.location.hash)) load(); });
   load();
-})();
-
-// --- Cloudflare Argo Tunnel Controller ---
-(function () {
-  var $ = function (id) { return document.getElementById(id); };
-  if (!$('azArgoBadge')) return;
-  var tr = function (fa, en) { return window.__azT ? window.__azT(fa, en) : fa; };
-  var current = null;
-  var pollTimer = null;
-  var cooldownTimer = null;
-  var cooldownUntil = 0;
-
-  function selectedMode() {
-    var r = document.querySelector('input[name="azArgoMode"]:checked');
-    return r && r.value === 'named' ? 'named' : 'quick';
-  }
-  function fmtCountdown(sec) {
-    var m = Math.floor(sec / 60);
-    var s = sec % 60;
-    return m + ':' + String(s).padStart(2, '0');
-  }
-  function syncStartBtnState() {
-    var startBtn = $('azArgoStartBtn');
-    if (!startBtn) return;
-    var mode = selectedMode();
-    var running = !!(current && current.status && current.status.running);
-    if (running) {
-      startBtn.hidden = true;
-      startBtn.disabled = false;
-      return;
-    }
-    startBtn.hidden = false;
-    var rem = (mode === 'quick' && cooldownUntil > Date.now())
-      ? Math.ceil((cooldownUntil - Date.now()) / 1000)
-      : 0;
-    if (rem > 0) {
-      startBtn.disabled = true;
-      startBtn.textContent = tr('صبر کنید ', 'Wait ') + '(' + fmtCountdown(rem) + ')';
-    } else {
-      startBtn.disabled = false;
-      startBtn.textContent = tr('شروع تونل', 'Start tunnel');
-    }
-  }
-  function stopCooldownTimer() {
-    if (cooldownTimer) { clearInterval(cooldownTimer); cooldownTimer = null; }
-  }
-  function startCooldownTimer(untilTs) {
-    stopCooldownTimer();
-    cooldownUntil = Number(untilTs) || 0;
-    syncStartBtnState();
-    if (cooldownUntil <= Date.now()) { cooldownUntil = 0; return; }
-    cooldownTimer = setInterval(function () {
-      if (Date.now() >= cooldownUntil) {
-        cooldownUntil = 0;
-        stopCooldownTimer();
-        syncStartBtnState();
-        load(true);
-        return;
-      }
-      syncStartBtnState();
-    }, 1000);
-  }
-  function syncModeCards(mode) {
-    document.querySelectorAll('[data-argo-mode-card]').forEach(function (card) {
-      var m = card.getAttribute('data-argo-mode-card');
-      card.classList.toggle('is-on', m === mode);
-      var inp = card.querySelector('input[type="radio"]');
-      if (inp) inp.checked = m === mode;
-    });
-    var nf = $('azArgoNamedFields');
-    if (nf) nf.hidden = mode !== 'named';
-    syncStartBtnState();
-  }
-  function renderLogs(logs) {
-    var box = $('azArgoLogBox'); if (!box) return;
-    var lines = (logs && logs.exists && Array.isArray(logs.lines)) ? logs.lines : [];
-    if (!lines.length) {
-      box.textContent = tr('هنوز لاگی از cloudflared ثبت نشده است.', 'No cloudflared logs recorded yet.');
-      return;
-    }
-    box.innerHTML = lines.map(function (line) {
-      var cls = /\b(ERR|FTL|error|failed|unauthorized|status 429|429 too many requests)\b/i.test(line) ? 'err' : (/\bWARN\b/i.test(line) ? 'warn' : (/Registered tunnel connection|INF/i.test(line) ? 'info' : ''));
-      return cls ? '<span class="' + cls + '">' + escapeHtml(line) + '</span>' : escapeHtml(line);
-    }).join('\n');
-    box.scrollTop = box.scrollHeight;
-  }
-  function renderArgo(d) {
-    if (!d) return;
-    current = d;
-    var st = d.status || {};
-    var cfg = d.settings || {};
-    var badge = $('azArgoBadge'), dot = $('azArgoDot');
-    var running = !!st.running;
-    var connected = !!st.connected && !!st.domain;
-    var installed = !!d.binaryInstalled;
-    var isRl = !!st.rateLimited && Number(st.cooldownUntil) > Date.now();
-    var tone = connected ? 'ok' : (running ? 'warn' : ((st.lastError || isRl) ? 'bad' : 'idle'));
-    var statusLabel = !installed
-      ? tr('نصب نشده', 'Not installed')
-      : (connected ? tr('متصل', 'Connected') : (running ? tr('در حال اتصال…', 'Connecting…') : (isRl ? tr('محدودیت نرخ (429)', 'Rate limited (429)') : tr('غیرفعال', 'Inactive'))));
-    if (badge) badge.className = 'az-badge ' + (tone === 'idle' ? '' : tone);
-    if (dot) dot.className = 'az-dot ' + tone;
-    azSetText('azArgoStatusTxt', statusLabel);
-    azSetText('azArgoVerBadge', 'cloudflared ' + (d.version ? ('v' + d.version) : (installed ? tr('نصب‌شده', 'installed') : '—')));
-
-    var urlRow = $('azArgoUrlRow');
-    var pubUrl = st.publicUrl || (st.domain ? ('https://' + st.domain) : '');
-    if (urlRow) urlRow.hidden = !pubUrl;
-    if (pubUrl) azSetText('azArgoPublicUrl', pubUrl);
-
-    var errBox = $('azArgoErrBox');
-    var errTxt = $('azArgoErrText');
-    var swBtn = $('azArgoSwitchNamedBtn');
-    if (errBox) {
-      errBox.hidden = !st.lastError;
-      if (errTxt) errTxt.textContent = st.lastError || '';
-      else errBox.textContent = st.lastError || '';
-      if (swBtn) swBtn.hidden = !isRl;
-    }
-
-    var stopBtn = $('azArgoStopBtn'), restartBtn = $('azArgoRestartBtn'), installBtn = $('azArgoInstallBtn');
-    if (stopBtn) stopBtn.hidden = !running;
-    if (restartBtn) restartBtn.hidden = !running;
-    if (installBtn) installBtn.hidden = installed;
-
-    if ($('azArgoProtocol')) $('azArgoProtocol').value = cfg.protocol || 'http2';
-    if ($('azArgoAutoStart')) $('azArgoAutoStart').checked = !!cfg.enabled;
-    if ($('azArgoDomain') && document.activeElement !== $('azArgoDomain')) $('azArgoDomain').value = cfg.domain || '';
-    if ($('azArgoTokenStatus')) {
-      $('azArgoTokenStatus').textContent = cfg.hasToken ? tr('(ذخیره شده)', '(saved)') : tr('(تنظیم نشده)', '(not set)');
-    }
-    if ($('azArgoClearTokenWrap')) $('azArgoClearTokenWrap').hidden = !cfg.hasToken;
-    syncModeCards(cfg.mode === 'named' ? 'named' : 'quick');
-    if (isRl) startCooldownTimer(st.cooldownUntil);
-    else { cooldownUntil = 0; stopCooldownTimer(); syncStartBtnState(); }
-    renderLogs(d.logs);
-    if (window.__bkShell && typeof window.__bkShell.setEngines === 'function') {
-      var dotHome = $('pgDotArgo');
-      if (dotHome) dotHome.className = 'az-dot ' + (connected ? 'ok' : (running ? 'warn' : (isRl ? 'bad' : 'idle')));
-      azSetText('pgEngArgoText', connected ? st.domain : (running ? tr('در حال اتصال…', 'Connecting…') : (isRl ? tr('محدودیت نرخ (429)', 'Rate limited (429)') : tr('غیرفعال', 'Inactive'))));
-    }
-    if (running && !pollTimer) {
-      pollTimer = setInterval(function () {
-        var pane = document.querySelector('#viewProtocols .azp-pane[data-ppane="argo"]');
-        if (pane && pane.classList.contains('on') && document.visibilityState === 'visible') load(true);
-      }, 5000);
-    } else if (!running && pollTimer) {
-      clearInterval(pollTimer); pollTimer = null;
-    }
-  }
-  function collectPayload() {
-    var tokInp = $('azArgoToken');
-    var clearCb = $('azArgoClearToken');
-    var payload = {
-      enabled: !!($('azArgoAutoStart') && $('azArgoAutoStart').checked),
-      mode: selectedMode(),
-      protocol: ($('azArgoProtocol') && $('azArgoProtocol').value) || 'http2',
-      domain: ($('azArgoDomain') && $('azArgoDomain').value || '').trim()
-    };
-    if (clearCb && clearCb.checked) payload.clearToken = true;
-    else if (tokInp && tokInp.value.trim()) payload.token = tokInp.value.trim();
-    return payload;
-  }
-  async function load(silent) {
-    try {
-      var d = await bkFetchJson(API_ROOT + '/api/argo');
-      if (d && d.ok) renderArgo(d);
-    } catch (err) {
-      if (!silent) showToast(err.message || tr('خطا در دریافت وضعیت Argo', 'Failed to load Argo status'), 'bad');
-    }
-  }
-  async function loadLogs() {
-    try {
-      var d = await bkFetchJson(API_ROOT + '/api/argo/logs?lines=120');
-      if (d && d.ok) renderLogs(d.logs);
-    } catch (_) {}
-  }
-
-  document.querySelectorAll('input[name="azArgoMode"]').forEach(function (inp) {
-    inp.addEventListener('change', function () { syncModeCards(selectedMode()); });
-  });
-  $('azArgoSwitchNamedBtn')?.addEventListener('click', function () {
-    syncModeCards('named');
-    setTimeout(function () { $('azArgoDomain')?.focus(); }, 20);
-  });
-  $('azArgoToggleTokenBtn')?.addEventListener('click', function () {
-    var inp = $('azArgoToken'), btn = $('azArgoToggleTokenBtn');
-    if (!inp) return;
-    var show = inp.type === 'password';
-    inp.type = show ? 'text' : 'password';
-    if (btn) btn.textContent = show ? tr('پنهان', 'Hide') : tr('نمایش', 'Show');
-  });
-  $('azArgoCopyUrlBtn')?.addEventListener('click', function () {
-    var url = ($('azArgoPublicUrl') && $('azArgoPublicUrl').textContent || '').trim();
-    if (!url || url === '—') return;
-    copyTextToClipboard(url, tr('آدرس تونل کپی شد', 'Tunnel URL copied'));
-  });
-  $('azArgoRefreshBtn')?.addEventListener('click', function () { load(false); });
-  $('azArgoLogRefresh')?.addEventListener('click', loadLogs);
-  $('azArgoLogClear')?.addEventListener('click', async function () {
-    try {
-      await bkFetchJson(API_ROOT + '/api/logs/clear', { method: 'POST', body: { engine: 'cloudflared' } });
-      showToast(tr('لاگ cloudflared پاک شد', 'cloudflared log cleared'), 'ok');
-      loadLogs();
-    } catch (err) { showToast(err.message || tr('پاک کردن لاگ ناموفق بود', 'Failed to clear log'), 'bad'); }
-  });
-  $('azArgoInstallBtn')?.addEventListener('click', function () {
-    var ub = $('azUpdatesBtn');
-    if (ub) ub.click();
-  });
-  $('azArgoSaveBtn')?.addEventListener('click', async function () {
-    var b = $('azArgoSaveBtn'); b.disabled = true; b.classList.add('is-loading');
-    try {
-      var d = await bkFetchJson(API_ROOT + '/api/argo/settings', { method: 'POST', body: collectPayload() });
-      if ($('azArgoToken')) $('azArgoToken').value = '';
-      if ($('azArgoClearToken')) $('azArgoClearToken').checked = false;
-      renderArgo(d);
-      if (d.warning) showToast(d.warning, 'warn');
-      else showToast(tr('تنظیمات Cloudflare Argo ذخیره شد', 'Cloudflare Argo settings saved'), 'ok');
-    } catch (err) { showToast(err.message || tr('ذخیره تنظیمات ناموفق بود', 'Failed to save settings'), 'bad'); }
-    b.disabled = false; b.classList.remove('is-loading');
-  });
-  $('azArgoStartBtn')?.addEventListener('click', async function () {
-    var b = $('azArgoStartBtn');
-    if (b.disabled) return;
-    b.disabled = true; b.classList.add('is-loading');
-    try {
-      var payload = collectPayload();
-      var d = await bkFetchJson(API_ROOT + '/api/argo/start', { method: 'POST', body: payload });
-      if ($('azArgoToken')) $('azArgoToken').value = '';
-      if ($('azArgoClearToken')) $('azArgoClearToken').checked = false;
-      renderArgo(d);
-      showToast(tr('تونل Cloudflare Argo راه‌اندازی شد', 'Cloudflare Argo tunnel started'), 'ok');
-      if (window.__bkReloadGate) window.__bkReloadGate();
-    } catch (err) {
-      showToast(err.message || tr('راه‌اندازی تونل ناموفق بود', 'Failed to start tunnel'), 'bad');
-      await load(true);
-    }
-    b.classList.remove('is-loading');
-    syncStartBtnState();
-  });
-  $('azArgoStopBtn')?.addEventListener('click', async function () {
-    var b = $('azArgoStopBtn'); b.disabled = true; b.classList.add('is-loading');
-    try {
-      var d = await bkFetchJson(API_ROOT + '/api/argo/stop', { method: 'POST', body: { disable: false } });
-      renderArgo(d);
-      showToast(tr('تونل Cloudflare Argo متوقف شد', 'Cloudflare Argo tunnel stopped'), 'info');
-      if (window.__bkReloadGate) window.__bkReloadGate();
-    } catch (err) { showToast(err.message || tr('توقف تونل ناموفق بود', 'Failed to stop tunnel'), 'bad'); }
-    b.disabled = false; b.classList.remove('is-loading');
-  });
-  $('azArgoRestartBtn')?.addEventListener('click', async function () {
-    var b = $('azArgoRestartBtn'); b.disabled = true; b.classList.add('is-loading');
-    try {
-      var d = await bkFetchJson(API_ROOT + '/api/argo/restart', { method: 'POST', body: {} });
-      renderArgo(d);
-      showToast(tr('تونل Cloudflare Argo مجدداً راه‌اندازی شد', 'Cloudflare Argo tunnel restarted'), 'ok');
-      if (window.__bkReloadGate) window.__bkReloadGate();
-    } catch (err) {
-      showToast(err.message || tr('راه‌اندازی مجدد ناموفق بود', 'Failed to restart tunnel'), 'bad');
-      await load(true);
-    }
-    b.disabled = false; b.classList.remove('is-loading');
-  });
-
-  window.__bkLoadArgo = function () { load(true); };
-  window.addEventListener('az-lang-change', function () { if (current) renderArgo(current); });
 })();
 
 // --- Settings View (no preview, no in-page tabs; dark-only) ---
@@ -3829,7 +3614,6 @@ window.BkJalaliPicker = function (opts) {
   var lastLogLines = [], logLevel = 'all';
   function logFileName() {
     if (state.logEngine === 'xray') return 'xray.log';
-    if (state.logEngine === 'cloudflared') return 'cloudflared.log';
     return 'sing-box.log';
   }
   function paintLogs() {
@@ -3844,7 +3628,7 @@ window.BkJalaliPicker = function (opts) {
     });
     if (!filtered.length) { box.textContent = tr('موردی با این فیلتر پیدا نشد.', 'No log entries match this filter.'); return; }
     box.innerHTML = filtered.map(function (line) {
-      var cls = (!isBenignLogLine(line) && /FATAL|ERROR|panic|failed|\bERR\b/i.test(line)) ? 'err' : ((!isBenignLogLine(line) && /WARN/i.test(line)) ? 'warn' : (/INFO|\bINF\b|Registered tunnel/i.test(line) ? 'info' : ''));
+      var cls = (!isBenignLogLine(line) && /FATAL|ERROR|panic|failed|\bERR\b/i.test(line)) ? 'err' : ((!isBenignLogLine(line) && /WARN/i.test(line)) ? 'warn' : (/INFO|\bINF\b/i.test(line) ? 'info' : ''));
       return cls ? '<span class="' + cls + '">' + escapeHtml(line) + '</span>' : escapeHtml(line);
     }).join('\n');
     box.scrollTop = box.scrollHeight;
@@ -4662,38 +4446,13 @@ window.__azI18n = (function () {
     "رنگ خنثی پس‌زمینه، کارت‌ها و نوار کناری.": "Neutral palette for background, cards, and sidebar.",
     "انتخاب حالت تیره، روشن یا همگام با تنظیمات سیستم‌عامل (ذخیره در مرورگر شما).": "Choose dark, light, or system theme (saved locally).",
     "پاک کردن لاگ": "Clear log",
-    "تونل Cloudflare Argo": "Cloudflare Argo Tunnel",
     "آدرس عمومی:": "Public URL:",
     "کپی لینک": "Copy link",
-    "شروع تونل": "Start tunnel",
     "راه‌اندازی مجدد": "Restart",
-    "توقف تونل": "Stop tunnel",
-    "نصب cloudflared": "Install cloudflared",
-    "تونل سریع (Quick Tunnel)": "Quick Tunnel",
-    "تونل نام‌دار (Named Tunnel)": "Named Tunnel",
-    "پروتکل اتصال تونل": "Tunnel protocol",
-    "HTTP/2 (پیشنهادی برای شبکه‌های محدود)": "HTTP/2 (recommended on restricted networks)",
-    "QUIC (UDP — سرعت بالاتر در شبکه آزاد)": "QUIC (UDP — faster on open networks)",
     "خودکار": "Auto",
-    "اجرای خودکار هنگام بالا آمدن پنل": "Auto-start on panel boot",
-    "در صورت خاموش بودن، تونل فقط به صورت دستی اجرا می‌شود": "When off, tunnel starts manually only",
-    "دامنه اختصاصی تونل": "Custom tunnel domain",
     "نمایش": "Show",
     "پنهان": "Hide",
-    "حذف توکن ذخیره‌شده": "Clear saved token",
-    "ذخیره تنظیمات Argo": "Save Argo settings",
     "بروزرسانی وضعیت": "Refresh status",
-    "مدیریت تونل Cloudflare Argo": "Manage Cloudflare Argo Tunnel",
-    "هنوز لاگی از cloudflared ثبت نشده است.": "No cloudflared logs recorded yet.",
-    "عبور امن ترافیک WebSocket از شبکه لبه Cloudflare روی پورت ۴۴۳ (بدون نیاز به باز کردن پورت ورودی روی سرور).": "Route WebSocket traffic securely over Cloudflare edge on port 443 (no inbound port required).",
-    "بدون نیاز به دامنه و حساب کاربری؛ تولید خودکار دامنه تصادفی trycloudflare.com": "No domain or account needed; automatically generates a random trycloudflare.com hostname.",
-    "دامنه ثابت و پایدار روی Cloudflare Zero Trust با توکن اختصاصی": "Persistent custom domain on Cloudflare Zero Trust using a tunnel token.",
-    "اگر UDP در شبکه سرور محدود است، HTTP/2 پایدارترین انتخاب است.": "If UDP is restricted on your server network, HTTP/2 is the most reliable choice.",
-    "سرویس Public Hostname تعریف‌شده در داشبورد Cloudflare Zero Trust را وارد کنید.": "Enter the Public Hostname configured in your Cloudflare Zero Trust dashboard.",
-    "توکن به‌صورت امن در متغیر محیطی TUNNEL_TOKEN اجرا می‌شود و هرگز در خط فرمان یا API عمومی نمایش داده نمی‌شود.": "Passed securely via TUNNEL_TOKEN env var; never exposed on CLI args or public APIs.",
-    "حالت تونل": "Tunnel mode",
-    "نمایش یا پنهان کردن توکن": "Show or hide token",
-    "توکن Cloudflare Tunnel": "Cloudflare Tunnel Token",
     "نصب نشده": "Not installed",
     "در حال اتصال…": "Connecting…",
     "پروتکل‌ها و قدرت کانفیگ": "Protocols & Power",
@@ -4710,8 +4469,6 @@ window.__azI18n = (function () {
     "متعادل": "Balanced",
     "سازگاری": "Compatible",
     "ضد DPI": "Anti-DPI",
-    "استفاده از تونل نام‌دار": "Use Named Tunnel",
-    "محدودیت نرخ (429)": "Rate limited (429)",
     "AZ | پنل مدیریت": "AZ | Admin Panel",
     "۰": "0",
     "۰ B/s": "0 B/s",
@@ -4828,9 +4585,6 @@ window.__azI18n = (function () {
     "مسیر VLESS XHTTP": "VLESS XHTTP path",
     "نام سرویس gRPC": "gRPC service name",
     "خالی کردن مسیرها": "Clear paths",
-    "در حالت Named Tunnel، در پنل Cloudflare Zero Trust مسیر Public Hostname را به": "In Named Tunnel mode, point your Cloudflare Zero Trust Public Hostname to",
-    "(پورت عمومی پنل) متصل کنید. پس از اتصال تونل، کانفیگ": "(the panel public port). Once connected, the",
-    "به‌صورت خودکار در اشتراک همه کاربران قرار می‌گیرد.": "config is automatically included in every user subscription.",
     "افزودن کانفیگ دستی": "Add custom config",
     "نام نمایشی": "Display name",
     "لینک کانفیگ (URI)": "Config link (URI)",
@@ -5172,22 +4926,17 @@ window.__azI18n = (function () {
     "نصب‌شده": "installed",
     "(ذخیره شده)": "(saved)",
     "(تنظیم نشده)": "(not set)",
-    "خطا در دریافت وضعیت Argo": "Failed to load Argo status",
-    "آدرس تونل کپی شد": "Tunnel URL copied",
-    "لاگ cloudflared پاک شد": "cloudflared log cleared",
     "پاک کردن لاگ ناموفق بود": "Failed to clear log",
-    "تنظیمات Cloudflare Argo ذخیره شد": "Cloudflare Argo settings saved",
     "ذخیره تنظیمات ناموفق بود": "Failed to save settings",
-    "تونل Cloudflare Argo راه‌اندازی شد": "Cloudflare Argo tunnel started",
-    "راه‌اندازی تونل ناموفق بود": "Failed to start tunnel",
-    "تونل Cloudflare Argo متوقف شد": "Cloudflare Argo tunnel stopped",
-    "توقف تونل ناموفق بود": "Failed to stop tunnel",
-    "تونل Cloudflare Argo مجدداً راه‌اندازی شد": "Cloudflare Argo tunnel restarted",
-    "راه‌اندازی مجدد ناموفق بود": "Failed to restart tunnel",
     "(بدون TLS)": "(no TLS)",
     "هسته اصلی Reality، WebSocket و gRPC": "Primary core for Reality, WebSocket & gRPC",
     "هسته VLESS-XHTTP-TLS و شمارش gRPC (منبع: patterniha/Xray-core)": "VLESS-XHTTP-TLS & gRPC core (source: patterniha/Xray-core)",
-    "عامل اختیاری تونل Cloudflare Argo": "Optional Cloudflare Argo tunnel daemon",
+    "ری‌استارت پنل": "Restart panel",
+    "کل پنل و موتورها مجدداً راه‌اندازی شوند؟ اتصال برای چند ثانیه قطع و سپس خودکار وصل می‌شود.": "Restart the entire panel and proxy engines? The connection will briefly drop and reconnect automatically.",
+    "در حال ری‌استارت پنل…": "Restarting panel…",
+    "پنل با موفقیت ری‌استارت شد": "Panel restarted successfully",
+    "ری‌استارت پنل ناموفق بود": "Failed to restart panel",
+    "پاسخ مجدد دریافت نشد؛ در صورت اجرای دستی پنل، آن را دوباره راه‌اندازی کنید.": "Panel has not come back yet; if running manually, start it again.",
     "بروزرسانی": "Updates"
   };
 
@@ -5310,7 +5059,7 @@ window.__azI18n = (function () {
     var tag = parent.tagName;
     if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'PRE' || tag === 'CODE' || tag === 'TEXTAREA') return true;
     if (parent.id === 'azLangBtn') return true;
-    if (parent.closest && parent.closest('#azLogBox, #azArgoLog, #azNdCode, #azBrandName, .azu-name-txt, .azu-note, .node-name, code, pre, script, style')) return true;
+    if (parent.closest && parent.closest('#azLogBox, #azNdCode, #azBrandName, .azu-name-txt, .azu-note, .node-name, code, pre, script, style')) return true;
     return false;
   }
 
@@ -5332,12 +5081,6 @@ window.__azI18n = (function () {
       document.documentElement.setAttribute('lang', isEn ? 'en' : 'fa');
       document.documentElement.setAttribute('dir', isEn ? 'ltr' : 'rtl');
       syncTitle(isEn);
-      var argoEmpty = document.getElementById('azArgoLogBox');
-      if (argoEmpty) {
-        var at = (argoEmpty.textContent || '').trim();
-        if (isEn && at === 'هنوز لاگی از cloudflared ثبت نشده است.') argoEmpty.textContent = 'No cloudflared logs recorded yet.';
-        else if (!isEn && at === 'No cloudflared logs recorded yet.') argoEmpty.textContent = 'هنوز لاگی از cloudflared ثبت نشده است.';
-      }
       var langBtn = document.getElementById('azLangBtn');
       if (langBtn) {
         langBtn.textContent = isEn ? 'FA' : 'EN';

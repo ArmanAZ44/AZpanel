@@ -6,9 +6,9 @@
 
 **یک پورت، چندین مسیر امن — مالتی‌پلکسر پروکسی چندپروتکله و پنل دو‌زبانه (`FA / EN`) بر پایه `sing-box` 1.14 و `Xray-core` 26**
 
-*One port. Many paths. Zero compromise. AZ Panel v4.0.4 — Dark + Mint bilingual FA/EN proxy multiplexer with zero-quota SHA-256 self-updater, hardened Cloudflare Argo Tunnel (429 cooldown & Named Tunnel), and zero external database.*
+*One port. Many paths. Zero compromise. AZ Panel v4.0.5 — Dark + Mint bilingual FA/EN proxy multiplexer with architectural lattice background, Plus Jakarta Sans font, zero-quota SHA-256 self-updater, top-bar panel restart button, and zero external database.*
 
-[![Version](https://img.shields.io/badge/release-v4.0.4-3DF5A7?style=flat-square&logo=github&logoColor=08110D)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
+[![Version](https://img.shields.io/badge/release-v4.0.5-3DF5A7?style=flat-square&logo=github&logoColor=08110D)](https://github.com/ArmanAZ44/AZpanel/releases/latest)
 [![CI](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/ArmanAZ44/AZpanel/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%E2%89%A518-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Express](https://img.shields.io/badge/express-5.x-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com)
@@ -127,7 +127,7 @@ flowchart LR
 - [🖥️ اجرای مستقیم با Node.js](#fa-node)
 - [🚂 استقرار در Railway](#fa-railway)
 - [☁️ استقرار در Replit](#fa-replit)
-- [🧪 تاریخچه تغییرات (v4.0.4)](./CHANGELOG.md)
+- [🧪 تاریخچه تغییرات (v4.0.5)](./CHANGELOG.md)
 - [🛡️ سیاست امنیتی](./SECURITY.md)
 - [💬 کانال تلگرام ArmanAZPC](https://t.me/ArmanAZPC)
 
@@ -142,13 +142,13 @@ flowchart LR
 | :--- | :--- |
 | **مالتی‌پلکسر تک‌پورت هوشمند** | مسیریابی Reality، WebSocket، gRPC، XHTTP و پنل وب روی **یک پورت عمومی** با تحلیل بسته‌های TLS ClientHello (`SNI` و `ALPN`). |
 | **Reality Mesh ×4** | اجرای هم‌زمان تا ۶ مقصد مستقل TLS 1.3 + HTTP/2 با `shortId` و uTLS اختصاصی (پیش‌فرض: Microsoft، Samsung، Apple، Google). |
-| **تونل Cloudflare Argo (v4.0.2)** | راه‌اندازی کامل **Quick Tunnel** و **Named Tunnel** (`TUNNEL_TOKEN` امن در env) از تب اختصاصی **Cloudflare Argo** درون «پروتکل‌ها و قدرت»، انتخاب پروتکل (`HTTP/2`/`QUIC`/`Auto`)، نصب `cloudflared`، نمایش لاگ زنده و تزریق خودکار کانفیگ `VLESS-Argo` به اشتراک کاربران. |
 | **نام‌گذاری زنده و هوشمند (v4.0.1)** | قالب پیش‌فرض `{BRAND} {USERNAME}👤 ({DATA}🔋)({TIME}📆)({STATUS})` (مثلاً `AZ Ali👤 (12.5GB🔋)(20D📆)(✅)`، نامحدود: `AZ Ali👤 (∞🔋)(∞📆)(✅)`، غیرفعال: `AZ Ali👤 (0GB🔋)(0D📆)(❌)`) با ارقام لاتین و مهاجرت خودکار قالب‌های قبلی بدون دست‌زدن به قالب‌های سفارشی. |
 | **مدیریت کامل و یکپارچه کاربران** | جستجو، فیلترهای کامل، مرتب‌سازی (شامل کمترین باقی‌مانده)، اکشن‌های سریع مستقیم (کپی لینک، QR، تمدید سریع، ویرایش، فعال/مسدود، حذف)، پریست‌های حجم و انقضای شمسی، کشوی جزئیات با پیام خوشامدگویی آماده و کارت‌های موبایل بدون اسکرول افقی. |
 | **پورتال اختصاصی کاربر (`/u/:token`)** | طراحی الهام‌گرفته از `PasarGuard/subscription-template` با تم پیش‌فرض تاریک + سبز نعنایی (`#3DF5A7`)، دکمه دو‌زبانه `FA / EN`، تست پینگ زنده سرور، اشتراک‌گذاری، نمودار سهم مصرف (دانلود سبز / آپلود بنفش / برآورد روزانه) و فونت محلی بدون CDN. |
 | **رابط دو‌زبانه `FA / EN` و ۱۵ تم رنگی** | سوییچ کامل فارسی/انگلیسی (`RTL ↔ LTR`) با کلید `FA`/`EN` در سایدبار، تم پیش‌فرض تیره + سبز نعنایی (`#3DF5A7`) با امکان انتخاب ۱۴ رنگ مکمل دیگر از جمله آبی فولادی (`#527FC0`)، حالت روشن/تیره/سیستم و ۴ سبک طراحی (`Vega`/`Nova`/`Maia`/`Lyra`). |
-| **به‌روزرسانی امن ۷ مرحله‌ای بدون محدودیت Rate Limit** | پنجره یکپارچه با تأیید درونی، نوار پیشرفت واقعی `0–100%`، پشتیبانی از `GITHUB_TOKEN` و **مسیر پشتیبان بدون سهمیه** (`github.com/.../releases/latest` redirect)، نصب یک‌کلیک هسته‌های غایب از جمله `cloudflared`، بازگشت اتمی بدون خطای `ETXTBSY` و انتظار واقعی تا پایداری هسته جدید. |
-| **سلامت دقیق و پاک‌سازی لاگ (v4.0.2)** | تفکیک خطای Hairpin NAT به‌عنوان توصیه (نه قرمز)، نادیده‌گرفتن خطاهای قدیمی قبل از آخرین ری‌استارت، محافظت از پراب اینباندهای غیرفعال (`ss-ws-in`)، دکمه **«پاک کردن لاگ»** و نمایش وضعیت `cloudflared.log` در `#/settings/health`. |
+| **به‌روزرسانی امن ۷ مرحله‌ای بدون محدودیت Rate Limit** | پنجره یکپارچه با تأیید درونی، نوار پیشرفت واقعی `0–100%`، پشتیبانی از `GITHUB_TOKEN` و **مسیر پشتیبان بدون سهمیه** (`github.com/.../releases/latest` redirect)، نصب یک‌کلیک هسته‌های غایب، بازگشت اتمی بدون خطای `ETXTBSY` و انتظار واقعی تا پایداری هسته جدید. |
+| **سلامت دقیق و پاک‌سازی لاگ (v4.0.2)** | تفکیک خطای Hairpin NAT به‌عنوان توصیه (نه قرمز)، نادیده‌گرفتن خطاهای قدیمی قبل از آخرین ری‌استارت، محافظت از پراب اینباندهای غیرفعال (`ss-ws-in`)، و دکمه **«پاک کردن لاگ»** در `#/settings/health`. |
+| **دکمه ری‌استارت پنل (v4.0.5)** | دکمه ری‌استارت سریع در نوار بالا (کنار دکمه تغییر تم) با پنجره تأیید و انتظار خودکار تا بالا آمدن دوباره پنل. |
 | **تنظیمات زنده (Zero-Restart)** | مدیریت پروتکل‌ها، مسیرها، TLS Fragment، DNS، Routing، Clean IPها، برندینگ و نودهای دستی بدون نیاز به ری‌استارت کامل. |
 | **ری‌لود هوشمند و لاگ‌های تمیز** | مقایسه کانفیگ قبل از ری‌لود برای جلوگیری از ری‌استارت‌های بی‌دلیل Xray/sing-box؛ فیلترکردن پیام‌های عادی خاموشی/پروب محلی در شمارنده خطاها (همراه با نگه‌داشتن لاگ خام در فیلتر «همه»). |
 | **تست واقعی End-to-End** | اجرای کلاینت واقعی `sing-box` و `Xray` علیه پورت عمومی سرور برای گزارش پینگ واقعی HTTP 204 هر کانفیگ. |
@@ -350,13 +350,13 @@ AZpanel/
 
 - **Single-port TCP/TLS/H2 multiplexer** — packet-reassembled ClientHello SNI & ALPN inspection on one public port.
 - **Reality Mesh (×4 verified defaults)** — `www.microsoft.com`, `www.samsung.com`, `www.apple.com`, and `dl.google.com` (up to 6 custom targets via `REALITY_TARGETS`).
-- **Cloudflare Argo Tunnel (v4.0.2)** — full **Quick Tunnel** and **Named Tunnel** (`TUNNEL_TOKEN` via env var, never CLI args) management inside **Protocols & Power → Cloudflare Argo**, protocol selector (`HTTP/2`, `QUIC`, `Auto`), one-click `cloudflared` install, live `cloudflared.log`, and automatic `VLESS-Argo` subscription export.
 - **Strictly per-user revocable protocols** — instant socket termination and engine reload when quota runs out, expiry passes, or an account is disabled.
 - **Live remark template (v4.0.1)** — default format `{BRAND} {USERNAME}👤 ({DATA}🔋)({TIME}📆)({STATUS})` (e.g. `AZ Ali👤 (12.5GB🔋)(20D📆)(✅)`, unlimited `AZ Ali👤 (∞🔋)(∞📆)(✅)`, inactive `AZ Ali👤 (0GB🔋)(0D📆)(❌)`) using Latin digits with automatic migration of legacy default templates while preserving custom admin templates.
 - **Full Bilingual (`FA / EN`) Panel & Theme System** — complete `RTL ↔ LTR` language toggle (`FA`/`EN` in the sidebar bottom row), custom AZ logo & favicon (`assets/logo.png`, `assets/favicon.png`), default **Dark Mode + Mint Green (`#3DF5A7`)** with Light/Dark/System modes, 15 accent palettes (incl. Steel Blue `#527FC0`), 4 style presets (`Vega`/`Nova`/`Maia`/`Lyra`), and self-hosted `Vazirmatn` & `Inter` fonts (zero external CDNs).
-- **Zero-Quota 7-Stage Safe Self-Updater & Core Updater (v4.0.2)** — optional `GITHUB_TOKEN`/`GH_TOKEN` (scoped to `api.github.com`) + zero-quota `github.com/<repo>/releases/latest` redirect fallback to eliminate HTTP 403 rate limits on shared IPs, prerelease-flood protection, one-click install for missing cores (`cloudflared`), atomic rollback preventing `ETXTBSY`, and async restart readiness checks.
-- **Accurate Health Diagnostics & Log Cleanup (v4.0.2)** — treats hairpin NAT `publicReach` failures as advisories instead of red errors, scopes `bkTailErrors()` after the last startup marker, guards disabled Xray inbound probes (`ss-ws-in`), adds `POST /api/logs/clear` + **Clear log** button + `cloudflared.log` viewer in `#/settings/health`, and uses amber `warn` severity for minor warnings.
+- **Zero-Quota 7-Stage Safe Self-Updater & Core Updater (v4.0.2)** — optional `GITHUB_TOKEN`/`GH_TOKEN` (scoped to `api.github.com`) + zero-quota `github.com/<repo>/releases/latest` redirect fallback to eliminate HTTP 403 rate limits on shared IPs, prerelease-flood protection, one-click install for missing cores, atomic rollback preventing `ETXTBSY`, and async restart readiness checks.
+- **Accurate Health Diagnostics & Log Cleanup (v4.0.2)** — treats hairpin NAT `publicReach` failures as advisories instead of red errors, scopes `bkTailErrors()` after the last startup marker, guards disabled Xray inbound probes (`ss-ws-in`), adds `POST /api/logs/clear` + **Clear log** button in `#/settings/health`, and uses amber `warn` severity for minor warnings.
 - **Subscriber Portal (`/u/:token`)** — inspired by `PasarGuard/subscription-template` with Dark + Mint default, live RTT ping test, Web Share button, real Daily Pace estimator, Violet Upload / Emerald Download breakdown, and offline SVG QR.
+- **One-Click Panel Restart (v4.0.5)** — top-bar restart button next to the theme toggle with confirmation dialog, update-busy guard, and automatic reconnect polling.
 - **Live Zero-Restart Configuration** — toggle protocols, tune TLS fragmentation, DNS, routing, clean CDN hosts, custom nodes, branding, and custom transport paths without restarting the server.
 - **Smart Reloads & Clean Telemetry** — skips restarting engines when rendered configs are unchanged and filters benign shutdown/probe log lines from error counters (while keeping raw logs under **All**).
 - **Real End-to-End Self-Test** — launches real `sing-box` / `Xray` clients against your public port and measures HTTP 204 latency per config.
@@ -370,7 +370,6 @@ AZpanel/
 | **VLESS-REALITY** | `sing-box` | TCP + Vision + TLS 1.3 | 4 SNIs | Active |
 | **VLESS-XHTTP-TLS** | `Xray-core` | SplitHTTP (`packet-up` / `xmux`) | 1 | Active |
 | **VLESS-WS-TLS / VMess-WS-TLS / Trojan-WS-TLS** | `sing-box` | WebSocket + TLS (CDN-ready) | 3 | Active |
-| **VLESS-Argo** | `cloudflared` + `sing-box` | Cloudflare Argo WS TLS (`443`) | 1 (when started) | Optional |
 | **VLESS-gRPC-TLS** | `sing-box` | gRPC (ALPN `h2`) | 1 | Active |
 | Shadowsocks / ShadowTLS / UDP Tunnels | — | Shared secret / UDP port required | — | Disabled by policy |
 

@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
 const az = require('../index.js');
 
 function tmpDir(prefix = 'az-core-') {
@@ -14,36 +15,71 @@ function sha256Hex(buf) {
   return crypto.createHash('sha256').update(buf).digest('hex');
 }
 
-function fakeCloudflaredName() {
+function xrayAssetName() {
   const isWin = os.platform() === 'win32';
-  const arch = os.arch() === 'arm64' ? 'arm64' : 'amd64';
-  return isWin ? `cloudflared-windows-${arch}.exe` : `cloudflared-linux-${arch}`;
+  const a = os.arch();
+  const osType = isWin ? 'windows' : 'linux';
+  const arch = a === 'arm64' ? 'arm64-v8a' : (a === 'arm' ? 'arm32-v7a' : '64');
+  return `Xray-${osType}-${arch}.zip`;
 }
 
-// Minimal valid script binary/stub: on Windows we use node.exe copy? Wait — even cleaner:
-// copy process.execPath? Too big. Use current executable only for real spawn check OR on Windows test with real sing-box/node?
-// Even simpler: copy `process.execPath`? No, 80MB. On Linux use #!/bin/sh; on Windows compile nothing — just test real cloudflared-compatible binary?
-// Actually, we can test sing-box/xray check OR copy tiny `.cmd`? Wait: spawnSync won't execute `.cmd` without shell:true.
-// Better: copy the tiny local `.debug-data/bin`? Not present in CI.
-// Wait! We can test using `process.execPath` only when needed? No, 80MB is fine in memory? No, slow.
-// Instead, test:
-//  - checkAll + caching + prerelease flag
-//  - missing checksum aborts safely
-//  - SHA-256 mismatch aborts safely & keeps original binary intact
-//  - invalid core / invalid version / disallowed non-official URL rejected
-//  - config incompatibility & automatic rollback on restart failure (using process.execPath hardlink/copy OR symlink!)
-// Wait: fs.linkSync(process.execPath, tmpStub) creates an instant 0-byte hardlink executable on BOTH Windows and Linux! Genius!
+function singBoxAssetName(ver) {
+  const isWin = os.platform() === 'win32';
+  const a = os.arch();
+  const osType = isWin ? 'windows' : 'linux';
+  const arch = a === 'arm64' ? 'arm64' : (a === 'arm' ? 'armv7' : 'amd64');
+  return `sing-box-${ver}-${osType}-${arch}.${isWin ? 'zip' : 'tar.gz'}`;
+}
 
-function makeRunnableStub(destPath) {
-  fs.mkdirSync(path.dirname(destPath), { recursive: true });
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (const b of buf) {
+    c ^= b;
+    for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function makeSingleFileZip(entryName, data) {
+  const nameBuf = Buffer.from(entryName);
+  const c = crc32(data);
+  const lfh = Buffer.alloc(30);
+  lfh.writeUInt32LE(0x04034b50, 0); lfh.writeUInt16LE(20, 4); lfh.writeUInt32LE(c, 14);
+  lfh.writeUInt32LE(data.length, 18); lfh.writeUInt32LE(data.length, 22); lfh.writeUInt16LE(nameBuf.length, 26);
+  const cd = Buffer.alloc(46);
+  cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(20, 4); cd.writeUInt16LE(20, 6); cd.writeUInt32LE(c, 16);
+  cd.writeUInt32LE(data.length, 20); cd.writeUInt32LE(data.length, 24); cd.writeUInt16LE(nameBuf.length, 28);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0); eocd.writeUInt16LE(1, 8); eocd.writeUInt16LE(1, 10);
+  eocd.writeUInt32LE(cd.length + nameBuf.length, 12); eocd.writeUInt32LE(lfh.length + nameBuf.length + data.length, 16);
+  return Buffer.concat([lfh, nameBuf, data, cd, nameBuf, eocd]);
+}
+
+function makeXrayZip(payloadBuf) {
+  const exeName = os.platform() === 'win32' ? 'xray.exe' : 'xray';
+  return makeSingleFileZip(exeName, payloadBuf);
+}
+
+function makeSingBoxArchive(ver, payloadBuf) {
+  if (os.platform() === 'win32') return makeSingleFileZip('sing-box.exe', payloadBuf);
+  const root = tmpDir('az-sb-tar-');
   try {
-    fs.linkSync(process.execPath, destPath);
-  } catch (_) {
-    fs.copyFileSync(process.execPath, destPath);
+    const dirName = `sing-box-${ver}-linux-amd64`;
+    const sub = path.join(root, dirName);
+    fs.mkdirSync(sub, { recursive: true });
+    fs.writeFileSync(path.join(sub, 'sing-box'), payloadBuf);
+    const out = path.join(root, 'sb.tar.gz');
+    const r = spawnSync('tar', ['-czf', out, '-C', root, dirName], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr || 'tar failed');
+    return fs.readFileSync(out);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
   }
 }
 
-test('BkCoreUpdater rejects non-official or non-HTTPS download URLs', () => {
+test('BkCoreUpdater rejects non-official or non-HTTPS download URLs and drops cloudflared', () => {
+  assert.equal('cloudflared' in az.BkCoreUpdater.CORES, false);
+  assert.equal(az.BkCoreUpdater.isValidCore('cloudflared'), false);
   assert.throws(() => az.BkCoreUpdater.assertOfficialHttps('http://github.com/patterniha/Xray-core/releases', false));
   assert.throws(() => az.BkCoreUpdater.assertOfficialHttps('https://evil.example.com/xray.zip', false));
   assert.doesNotThrow(() => az.BkCoreUpdater.assertOfficialHttps('https://api.github.com/repos/patterniha/Xray-core/releases', false));
@@ -57,11 +93,10 @@ test('BkCoreUpdater uses patterniha/Xray-core and invalidates stale cached Xray 
   cfg.paths = {
     dataDir: dir,
     singboxBin: path.join(dir, 'sing-box'),
-    xrayBin: path.join(dir, 'xray'),
-    cloudflaredBin: path.join(dir, 'cloudflared')
+    xrayBin: path.join(dir, 'xray')
   };
   const hooks = {
-    getVersions: () => ({ singbox: '1.14.4', xray: '26.12.22', cloudflared: '' }),
+    getVersions: () => ({ singbox: '1.14.4', xray: '26.12.22' }),
     getCoreConfigPath: () => '',
     restartSingleCore: async () => ({ ok: true })
   };
@@ -93,8 +128,7 @@ test('BkCoreUpdater uses patterniha/Xray-core and invalidates stale cached Xray 
     history: [],
     autoUpdate: {
       'sing-box': { enabled: false, windowStart: '03:00', windowEnd: '05:00' },
-      'xray': { enabled: true, windowStart: '02:00', windowEnd: '04:00' },
-      'cloudflared': { enabled: false, windowStart: '03:00', windowEnd: '05:00' }
+      'xray': { enabled: true, windowStart: '02:00', windowEnd: '04:00' }
     }
   };
   fs.writeFileSync(path.join(dir, 'core-updates.json'), JSON.stringify(seeded));
@@ -123,6 +157,7 @@ test('BkCoreUpdater uses patterniha/Xray-core and invalidates stale cached Xray 
     const stBefore = az.BkCoreUpdater.status(cfg, hooks);
     assert.equal(stBefore.lastCheckAt, 0);
     assert.equal(stBefore.lastCheckError, '');
+    assert.deepEqual(stBefore.cores.map((c) => c.id).sort(), ['sing-box', 'xray']);
     const xrBefore = stBefore.cores.find((c) => c.id === 'xray');
     const sbBefore = stBefore.cores.find((c) => c.id === 'sing-box');
     assert.equal(xrBefore.repo, 'patterniha/Xray-core');
@@ -147,37 +182,29 @@ test('BkCoreUpdater handles check, success, bad checksum, incompatible config, a
   const dir = tmpDir();
   const binDir = path.join(dir, 'bin');
   fs.mkdirSync(binDir, { recursive: true });
-  const cfName = fakeCloudflaredName();
-  const cfBin = path.join(binDir, os.platform() === 'win32' ? 'cloudflared.exe' : 'cloudflared');
+  const xrName = xrayAssetName();
+  const xrBin = path.join(binDir, os.platform() === 'win32' ? 'xray.exe' : 'xray');
+  const sbBin = path.join(binDir, os.platform() === 'win32' ? 'sing-box.exe' : 'sing-box');
 
-  // Seed a runnable original binary using a hardlink to Node itself (passes `version` flag? `node version` exits 1;
-  // check using `sing-box` config or node? For `node`, `node version` fails, so let's verify checksum/swap using
-  // a stub that responds to `--version` vs `version` OR test `cloudflared` with `Buffer` payload where version check fails!).
-  const origBytes = Buffer.from('ORIGINAL-BIN-V1');
-  fs.writeFileSync(cfBin, origBytes);
+  const origBytes = Buffer.from('ORIGINAL-XRAY-V1');
+  fs.writeFileSync(xrBin, origBytes);
 
   const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
-  cfg.paths = {
-    dataDir: dir,
-    singboxBin: path.join(binDir, os.platform() === 'win32' ? 'sing-box.exe' : 'sing-box'),
-    xrayBin: path.join(binDir, os.platform() === 'win32' ? 'xray.exe' : 'xray'),
-    cloudflaredBin: cfBin
-  };
+  cfg.paths = { dataDir: dir, singboxBin: sbBin, xrayBin: xrBin };
 
   let restartBehavior = 'ok';
-  let restartedCores = [];
   const hooks = {
-    getVersions: () => ({ singbox: '1.14.0', xray: '26.1.0', cloudflared: '2025.1.0' }),
+    getVersions: () => ({ singbox: '1.14.0', xray: '26.1.0' }),
     getCoreConfigPath: () => '',
-    async restartSingleCore(coreId) {
-      restartedCores.push(coreId);
+    async restartSingleCore() {
       if (restartBehavior === 'fail') return { ok: false, error: 'شبیه‌سازی خطای راه‌اندازی' };
       return { ok: true, running: true };
     }
   };
 
   const goodPayload = Buffer.from('FAKE-PAYLOAD-NOT-EXECUTABLE');
-  const goodSha = sha256Hex(goodPayload);
+  const goodZip = makeXrayZip(goodPayload);
+  const goodSha = sha256Hex(goodZip);
   let mode = 'good';
 
   const fakeFetch = async (url) => {
@@ -187,42 +214,39 @@ test('BkCoreUpdater handles check, success, bad checksum, incompatible config, a
         status: 200,
         data: JSON.stringify([
           {
-            tag_name: 'v2026.9.0-rc1',
+            tag_name: 'v27.0.0-rc1',
             prerelease: true,
             draft: false,
             published_at: '2026-12-01T00:00:00Z',
-            html_url: 'https://github.com/cloudflare/cloudflared/releases/tag/v2026.9.0-rc1',
-            assets: [{ name: cfName, browser_download_url: `https://github.com/cloudflare/cloudflared/releases/download/v2026.9.0-rc1/${cfName}`, digest: `sha256:${goodSha}` }]
+            html_url: 'https://github.com/patterniha/Xray-core/releases/tag/v27.0.0-rc1',
+            assets: [{ name: xrName, browser_download_url: `https://github.com/patterniha/Xray-core/releases/download/v27.0.0-rc1/${xrName}`, digest: `sha256:${goodSha}` }]
           },
           {
-            tag_name: 'v2026.8.0',
+            tag_name: 'v26.8.0',
             prerelease: false,
             draft: false,
             published_at: '2026-11-15T00:00:00Z',
-            html_url: 'https://github.com/cloudflare/cloudflared/releases/tag/v2026.8.0',
-            assets: [{ name: cfName, browser_download_url: `https://github.com/cloudflare/cloudflared/releases/download/v2026.8.0/${cfName}`, digest: `sha256:${goodSha}` }]
+            html_url: 'https://github.com/patterniha/Xray-core/releases/tag/v26.8.0',
+            assets: [{ name: xrName, browser_download_url: `https://github.com/patterniha/Xray-core/releases/download/v26.8.0/${xrName}`, digest: `sha256:${goodSha}` }]
           }
         ])
       };
     }
-    if (s.includes('/releases/tags/v2026.8.0')) {
+    if (s.includes('/releases/tags/v26.8.0')) {
       return {
         status: 200,
         data: JSON.stringify({
-          tag_name: 'v2026.8.0',
+          tag_name: 'v26.8.0',
           assets: [{
-            name: cfName,
-            browser_download_url: `https://github.com/cloudflare/cloudflared/releases/download/v2026.8.0/${cfName}`,
+            name: xrName,
+            browser_download_url: `https://github.com/patterniha/Xray-core/releases/download/v26.8.0/${xrName}`,
             digest: mode === 'no-checksum' ? undefined : `sha256:${goodSha}`
           }]
         })
       };
     }
-    if (s.endsWith(cfName)) {
-      return {
-        status: 200,
-        data: mode === 'bad-sha' ? Buffer.from('CORRUPTED-BYTES') : goodPayload
-      };
+    if (s.endsWith(xrName)) {
+      return { status: 200, data: mode === 'bad-sha' ? Buffer.from('CORRUPTED-BYTES') : goodZip };
     }
     throw new Error('unexpected url: ' + s);
   };
@@ -233,130 +257,117 @@ test('BkCoreUpdater handles check, success, bad checksum, incompatible config, a
     // 1. Check releases: stable latest ignores pre-release
     await az.BkCoreUpdater.checkAll();
     const st = az.BkCoreUpdater.status(cfg, hooks);
-    const cf = st.cores.find((c) => c.id === 'cloudflared');
-    assert.equal(cf.latestStable, '2026.8.0');
-    assert.equal(cf.updateAvailable, true);
-    assert.equal(cf.releases[0].prerelease, true);
-    assert.equal(cf.autoUpdate.enabled, false);
+    const xr = st.cores.find((c) => c.id === 'xray');
+    assert.equal(xr.latestStable, '26.8.0');
+    assert.equal(xr.updateAvailable, true);
+    assert.equal(xr.releases[0].prerelease, true);
+    assert.equal(xr.autoUpdate.enabled, false);
 
     // 2. Missing checksum aborts safely
     mode = 'no-checksum';
-    const rNoSha = await az.BkCoreUpdater.install('cloudflared', '2026.8.0');
+    const rNoSha = await az.BkCoreUpdater.install('xray', '26.8.0');
     assert.equal(rNoSha.ok, false);
     assert.match(rNoSha.error, /Checksum/);
-    assert.deepEqual(fs.readFileSync(cfBin), origBytes);
+    assert.deepEqual(fs.readFileSync(xrBin), origBytes);
 
     // 3. Bad download / SHA-256 mismatch aborts safely
     mode = 'bad-sha';
-    const rBadSha = await az.BkCoreUpdater.install('cloudflared', '2026.8.0');
+    const rBadSha = await az.BkCoreUpdater.install('xray', '26.8.0');
     assert.equal(rBadSha.ok, false);
     assert.match(rBadSha.error, /SHA-256/);
-    assert.deepEqual(fs.readFileSync(cfBin), origBytes);
+    assert.deepEqual(fs.readFileSync(xrBin), origBytes);
 
     // 4. Non-runnable binary fails smoke check before swap
     mode = 'good';
-    const rBadBin = await az.BkCoreUpdater.install('cloudflared', '2026.8.0');
+    const rBadBin = await az.BkCoreUpdater.install('xray', '26.8.0');
     assert.equal(rBadBin.ok, false);
-    assert.deepEqual(fs.readFileSync(cfBin), origBytes);
+    assert.deepEqual(fs.readFileSync(xrBin), origBytes);
 
     // 5. Auto-update settings validate HH:MM
-    assert.equal(az.BkCoreUpdater.updateAutoSettings('cloudflared', { enabled: true, windowStart: '99:00', windowEnd: '05:00' }).ok, false);
-    assert.equal(az.BkCoreUpdater.updateAutoSettings('cloudflared', { enabled: true, windowStart: '02:30', windowEnd: '04:30' }).ok, true);
+    assert.equal(az.BkCoreUpdater.updateAutoSettings('xray', { enabled: true, windowStart: '99:00', windowEnd: '05:00' }).ok, false);
+    assert.equal(az.BkCoreUpdater.updateAutoSettings('xray', { enabled: true, windowStart: '02:30', windowEnd: '04:30' }).ok, true);
 
-    // 6. Success, incompatible config, and automatic rollback (cross-platform via injected runner)
-    const sbCfgPath = path.join(dir, 'sb-test.json');
-    fs.writeFileSync(sbCfgPath, '{"inbounds":[]}');
-    const stubBin = Buffer.from('VERIFIED-CORE-BIN-V2');
-    const stubSha = sha256Hex(stubBin);
-    let failConfigTest = false;
+    // 6. Rollback, success swap, concurrency mutex, and incompatible config check
+    const stubBin = Buffer.from('VERIFIED-XRAY-BIN-V2');
+    const stubZip = makeXrayZip(stubBin);
+    const stubSha = sha256Hex(stubZip);
     let delayMs = 0;
 
     const fullHooks = {
-      getVersions: () => ({ singbox: '1.14.0', xray: '26.1.0', cloudflared: '2025.1.0' }),
-      getCoreConfigPath: (id) => (id === 'cloudflared' ? sbCfgPath : ''),
-      async restartSingleCore(coreId) {
-        restartedCores.push(coreId);
+      getVersions: () => ({ singbox: '1.14.0', xray: '26.1.0' }),
+      getCoreConfigPath: () => '',
+      async restartSingleCore() {
         if (restartBehavior === 'fail') return { ok: false, error: 'شبیه‌سازی خطای راه‌اندازی' };
         return { ok: true, running: true };
       }
     };
     const stubRunner = (cmd, args) => {
-      if (args.includes('check')) return failConfigTest ? { status: 1, stderr: 'unknown field x' } : { status: 0, stdout: '' };
-      return { status: 0, stdout: 'cloudflared version 2026.8.0' };
+      if (args.includes('check') || args.includes('-test')) return { status: 1, stderr: 'unknown field x' };
+      return { status: 0, stdout: 'Xray 26.8.0' };
     };
     const stubFetch = async (u) => {
       if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
-      if (String(u).includes('/tags/')) return { status: 200, data: JSON.stringify({ tag_name: 'v2026.8.0', assets: [{ name: cfName, browser_download_url: `https://github.com/cloudflare/cloudflared/releases/download/v2026.8.0/${cfName}`, digest: `sha256:${stubSha}` }] }) };
-      return { status: 200, data: stubBin };
+      if (String(u).includes('/tags/')) {
+        return {
+          status: 200,
+          data: JSON.stringify({
+            tag_name: 'v26.8.0',
+            assets: [{ name: xrName, browser_download_url: `https://github.com/patterniha/Xray-core/releases/download/v26.8.0/${xrName}`, digest: `sha256:${stubSha}` }]
+          })
+        };
+      }
+      return { status: 200, data: stubZip };
     };
 
-    // 6a. Rollback on restart failure
     az.BkCoreUpdater.init(dir, cfg, fullHooks, { fetcher: stubFetch, runner: stubRunner });
     restartBehavior = 'fail';
-    const rRb = await az.BkCoreUpdater.install('cloudflared', '2026.8.0');
+    const rRb = await az.BkCoreUpdater.install('xray', '26.8.0');
     assert.equal(rRb.ok, false);
     assert.equal(rRb.rolledBack, true);
-    assert.deepEqual(fs.readFileSync(cfBin), origBytes);
+    assert.deepEqual(fs.readFileSync(xrBin), origBytes);
 
-    // 6b. Success install swaps binary cleanly
     restartBehavior = 'ok';
-    const rOk = await az.BkCoreUpdater.install('cloudflared', '2026.8.0');
+    const rOk = await az.BkCoreUpdater.install('xray', '26.8.0');
     assert.equal(rOk.ok, true);
-    assert.deepEqual(fs.readFileSync(cfBin), stubBin);
+    assert.deepEqual(fs.readFileSync(xrBin), stubBin);
 
-    // 6c. Concurrency mutex rejects simultaneous install
     delayMs = 80;
-    const p1 = az.BkCoreUpdater.install('cloudflared', '2026.8.0');
-    await assert.rejects(() => az.BkCoreUpdater.install('cloudflared', '2026.8.0'), /در حال اجرا/);
+    const p1 = az.BkCoreUpdater.install('xray', '26.8.0');
+    await assert.rejects(() => az.BkCoreUpdater.install('xray', '26.8.0'), /در حال اجرا/);
     await p1;
     delayMs = 0;
 
-    // 6d. Incompatible config test (using sing-box spec with config path)
-    const sbBin = cfg.paths.singboxBin;
+    // Incompatible config test on sing-box archive
+    const sbCfgPath = path.join(dir, 'sb-test.json');
+    fs.writeFileSync(sbCfgPath, '{"inbounds":[]}');
     const sbOrig = Buffer.from('OLD-SB-V1');
     fs.writeFileSync(sbBin, sbOrig);
-    const crc = (buf) => {
-      let c = 0xffffffff;
-      for (const b of buf) { c ^= b; for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); }
-      return (c ^ 0xffffffff) >>> 0;
-    };
-    const makeSingleFileZip = (entryName, data) => {
-      const nameBuf = Buffer.from(entryName);
-      const c = crc(data);
-      const lfh = Buffer.alloc(30);
-      lfh.writeUInt32LE(0x04034b50, 0); lfh.writeUInt16LE(20, 4); lfh.writeUInt32LE(c, 14);
-      lfh.writeUInt32LE(data.length, 18); lfh.writeUInt32LE(data.length, 22); lfh.writeUInt16LE(nameBuf.length, 26);
-      const cd = Buffer.alloc(46);
-      cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(20, 4); cd.writeUInt16LE(20, 6); cd.writeUInt32LE(c, 16);
-      cd.writeUInt32LE(data.length, 20); cd.writeUInt32LE(data.length, 24); cd.writeUInt16LE(nameBuf.length, 28);
-      const eocd = Buffer.alloc(22);
-      eocd.writeUInt32LE(0x06054b50, 0); eocd.writeUInt16LE(1, 8); eocd.writeUInt16LE(1, 10);
-      eocd.writeUInt32LE(cd.length + nameBuf.length, 12); eocd.writeUInt32LE(lfh.length + nameBuf.length + data.length, 16);
-      return Buffer.concat([lfh, nameBuf, data, cd, nameBuf, eocd]);
-    };
-    const isWin = os.platform() === 'win32';
-    const sbArch = os.arch() === 'arm64' ? 'arm64' : 'amd64';
-    if (isWin) {
-      const zipBuf = makeSingleFileZip('sing-box.exe', Buffer.from('NEW-SB-V2'));
-      const zipSha = sha256Hex(zipBuf);
-      const sbAsset = `sing-box-1.14.5-windows-${sbArch}.zip`;
-      failConfigTest = true;
-      az.BkCoreUpdater.init(dir, cfg, {
-        getVersions: () => ({ singbox: '1.14.4' }),
-        getCoreConfigPath: () => sbCfgPath,
-        restartSingleCore: async () => ({ ok: true })
-      }, {
-        runner: stubRunner,
-        fetcher: async (u) => {
-          if (String(u).includes('/tags/')) return { status: 200, data: JSON.stringify({ tag_name: 'v1.14.5', assets: [{ name: sbAsset, browser_download_url: `https://github.com/SagerNet/sing-box/releases/download/v1.14.5/${sbAsset}`, digest: `sha256:${zipSha}` }] }) };
-          return { status: 200, data: zipBuf };
+    const sbAsset = singBoxAssetName('1.14.5');
+    const sbArchive = makeSingBoxArchive('1.14.5', Buffer.from('NEW-SB-V2'));
+    const sbSha = sha256Hex(sbArchive);
+    az.BkCoreUpdater.init(dir, cfg, {
+      getVersions: () => ({ singbox: '1.14.4', xray: '26.8.0' }),
+      getCoreConfigPath: (id) => (id === 'sing-box' ? sbCfgPath : ''),
+      restartSingleCore: async () => ({ ok: true, running: true })
+    }, {
+      runner: stubRunner,
+      fetcher: async (u) => {
+        if (String(u).includes('/tags/')) {
+          return {
+            status: 200,
+            data: JSON.stringify({
+              tag_name: 'v1.14.5',
+              assets: [{ name: sbAsset, browser_download_url: `https://github.com/SagerNet/sing-box/releases/download/v1.14.5/${sbAsset}`, digest: `sha256:${sbSha}` }]
+            })
+          };
         }
-      });
-      const rIncompat = await az.BkCoreUpdater.install('sing-box', '1.14.5');
-      assert.equal(rIncompat.ok, false);
-      assert.match(rIncompat.error, /سازگار نیست/);
-      assert.deepEqual(fs.readFileSync(sbBin), sbOrig);
-    }
+        return { status: 200, data: sbArchive };
+      }
+    });
+    const rIncompat = await az.BkCoreUpdater.install('sing-box', '1.14.5');
+    assert.equal(rIncompat.ok, false);
+    assert.match(rIncompat.error, /سازگار نیست/);
+    assert.deepEqual(fs.readFileSync(sbBin), sbOrig);
 
     const hist = az.BkCoreUpdater.status(cfg, hooks).history;
     assert.ok(hist.length >= 5);
@@ -366,64 +377,29 @@ test('BkCoreUpdater handles check, success, bad checksum, incompatible config, a
   }
 });
 
-test('BkCoreUpdater handles tag without v prefix (cloudflared) and friendly network/rate-limit errors', async () => {
-  const dir = tmpDir('az-cf-nov-');
-  const binDir = path.join(dir, 'bin');
-  fs.mkdirSync(binDir, { recursive: true });
-  const cfName = fakeCloudflaredName();
-  const cfBin = path.join(binDir, os.platform() === 'win32' ? 'cloudflared.exe' : 'cloudflared');
-  fs.writeFileSync(cfBin, Buffer.from('OLD-CF'));
-  const newBin = Buffer.from('NEW-CF-2026-12-2');
-  const newSha = sha256Hex(newBin);
+test('BkCoreUpdater maps friendly rate-limit and offline errors', async () => {
+  const dir = tmpDir('az-neterr-');
   const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
-  cfg.paths = { dataDir: dir, singboxBin: path.join(binDir, 'sb'), xrayBin: path.join(binDir, 'xr'), cloudflaredBin: cfBin };
-  let requestedUrls = [];
-  let mode = 'ok';
-  const hooks = {
-    getVersions: () => ({ cloudflared: '2025.11.0' }),
-    getCoreConfigPath: () => '',
-    restartSingleCore: async () => ({ ok: true })
-  };
-  const fetcher = async (u) => {
-    const s = String(u);
-    requestedUrls.push(s);
+  cfg.paths = { dataDir: dir, singboxBin: path.join(dir, 'sb'), xrayBin: path.join(dir, 'xr') };
+  const hooks = { getVersions: () => ({ singbox: '1.14.0', xray: '26.1.0' }), getCoreConfigPath: () => '', restartSingleCore: async () => ({ ok: true }) };
+  let mode = 'ratelimit';
+  const fetcher = async () => {
     if (mode === 'ratelimit') {
       const e = new Error('Request failed with status code 403');
       e.response = { status: 403, headers: { 'x-ratelimit-remaining': '0' } };
       throw e;
     }
-    if (mode === 'offline') {
-      const e = new Error('getaddrinfo ENOTFOUND api.github.com');
-      e.code = 'ENOTFOUND';
-      throw e;
-    }
-    if (s.includes('/releases?per_page=15')) {
-      return { status: 200, data: JSON.stringify([{ tag_name: '2026.12.2', prerelease: false, draft: false, html_url: 'https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2', assets: [{ name: cfName, browser_download_url: `https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/${cfName}`, digest: `sha256:${newSha}` }] }]) };
-    }
-    if (s.includes('/releases/tags/2026.12.2')) {
-      return { status: 200, data: JSON.stringify({ tag_name: '2026.12.2', assets: [{ name: cfName, browser_download_url: `https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/${cfName}`, digest: `sha256:${newSha}` }] }) };
-    }
-    if (s.endsWith(cfName)) return { status: 200, data: newBin };
-    throw new Error('404 for unexpected url: ' + s);
+    const e = new Error('getaddrinfo ENOTFOUND api.github.com');
+    e.code = 'ENOTFOUND';
+    throw e;
   };
   try {
-    az.BkCoreUpdater.init(dir, cfg, hooks, { fetcher, runner: () => ({ status: 0, stdout: 'cloudflared version 2026.12.2' }) });
+    az.BkCoreUpdater.init(dir, cfg, hooks, { fetcher });
     await az.BkCoreUpdater.checkAll();
-    const res = await az.BkCoreUpdater.install('cloudflared', '2026.12.2');
-    assert.equal(res.ok, true);
-    assert.ok(requestedUrls.some((u) => u.includes('/releases/tags/2026.12.2')));
-    assert.ok(!requestedUrls.some((u) => u.includes('/releases/tags/v2026.12.2')));
-    assert.deepEqual(fs.readFileSync(cfBin), newBin);
-
-    mode = 'ratelimit';
-    await az.BkCoreUpdater.checkAll();
-    const stRl = az.BkCoreUpdater.status(cfg, hooks);
-    assert.match(stRl.lastCheckError, /Rate Limit|محدودیت/);
-
+    assert.match(az.BkCoreUpdater.status(cfg, hooks).lastCheckError, /Rate Limit|محدودیت/);
     mode = 'offline';
     await az.BkCoreUpdater.checkAll();
-    const stOff = az.BkCoreUpdater.status(cfg, hooks);
-    assert.match(stOff.lastCheckError, /اینترنت/);
+    assert.match(az.BkCoreUpdater.status(cfg, hooks).lastCheckError, /اینترنت/);
   } finally {
     az.BkCoreUpdater.stopScheduler();
     fs.rmSync(dir, { recursive: true, force: true });
@@ -431,14 +407,11 @@ test('BkCoreUpdater handles tag without v prefix (cloudflared) and friendly netw
 });
 
 test('BkPanelUpdater handles check, success preserving dataDir, bad checksum, failed download, and rollback', async () => {
-  const { spawnSync } = require('node:child_process');
   const root = tmpDir('az-panel-upd-');
   const appDir = path.join(root, 'app');
   const dataDir = path.join(root, 'data');
-  const stageSrc = path.join(root, 'pkg-src');
   fs.mkdirSync(path.join(appDir, 'assets'), { recursive: true });
   fs.mkdirSync(dataDir, { recursive: true });
-  fs.mkdirSync(path.join(stageSrc, 'assets'), { recursive: true });
 
   const oldIndex = 'module.exports = { v: "1.0.0" };\n';
   const newIndex = 'module.exports = { v: "1.2.0" };\n';
@@ -446,7 +419,6 @@ test('BkPanelUpdater handles check, success preserving dataDir, bad checksum, fa
   fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({ name: 'az-panel', version: '1.0.0', repository: 'https://github.com/ArmanAZ44/AZpanel.git' }));
   fs.writeFileSync(path.join(appDir, 'index.js'), oldIndex);
   fs.writeFileSync(path.join(appDir, 'assets', 'keep.txt'), 'old-asset');
-  // Sensitive /data files MUST never be overwritten
   const sentinelUsers = JSON.stringify({ users: [{ id: 'u1', name: 'Ali' }] });
   fs.writeFileSync(path.join(dataDir, 'users.json'), sentinelUsers);
   fs.writeFileSync(path.join(dataDir, 'settings.json'), '{"secret":"keep-me"}');
@@ -505,37 +477,30 @@ test('BkPanelUpdater handles check, success preserving dataDir, bad checksum, fa
   };
 
   try {
-    // 1. Offline & rate limit error mapping
     az.BkPanelUpdater.init(dataDir, { appDir, fetcher: fakeFetch, restartFn: async (v) => { restartedTo = v; } });
     mode = 'offline';
-    const stOff = await az.BkPanelUpdater.check();
-    assert.match(stOff.lastCheckError, /اینترنت/);
+    assert.match((await az.BkPanelUpdater.check()).lastCheckError, /اینترنت/);
     mode = 'ratelimit';
-    const stRl = await az.BkPanelUpdater.check();
-    assert.match(stRl.lastCheckError, /Rate Limit|محدودیت/);
+    assert.match((await az.BkPanelUpdater.check()).lastCheckError, /Rate Limit|محدودیت/);
 
-    // 2. Stable semver ignores pre-release
     mode = 'good';
     const st = await az.BkPanelUpdater.check();
     assert.equal(st.installed, '1.0.0');
     assert.equal(st.latest, '1.2.0');
     assert.equal(st.updateAvailable, true);
 
-    // 3. Bad checksum aborts without touching app files
     mode = 'badsha';
     const rBad = await az.BkPanelUpdater.install();
     assert.equal(rBad.ok, false);
     assert.match(rBad.error, /SHA-256/);
     assert.equal(fs.readFileSync(path.join(appDir, 'index.js'), 'utf8'), oldIndex);
 
-    // 4. Failed download aborts safely
     mode = 'dlfail';
     const rDl = await az.BkPanelUpdater.install();
     assert.equal(rDl.ok, false);
     assert.match(rDl.error, /اینترنت/);
     assert.equal(fs.readFileSync(path.join(appDir, 'index.js'), 'utf8'), oldIndex);
 
-    // 5. Invalid syntax in archive rejected before replace
     mode = 'badsyntax';
     await az.BkPanelUpdater.check();
     const rSyn = await az.BkPanelUpdater.install();
@@ -543,7 +508,6 @@ test('BkPanelUpdater handles check, success preserving dataDir, bad checksum, fa
     assert.match(rSyn.error, /نحو/);
     assert.equal(fs.readFileSync(path.join(appDir, 'index.js'), 'utf8'), oldIndex);
 
-    // 6. Success replaces app files, triggers restart, preserves /data, and confirms health on re-init
     mode = 'good';
     await az.BkPanelUpdater.check();
     const rOk = await az.BkPanelUpdater.install();
@@ -555,20 +519,17 @@ test('BkPanelUpdater handles check, success preserving dataDir, bad checksum, fa
     assert.equal(fs.readFileSync(path.join(dataDir, 'users.json'), 'utf8'), sentinelUsers);
     assert.equal(fs.readFileSync(path.join(dataDir, 'settings.json'), 'utf8'), '{"secret":"keep-me"}');
 
-    // Simulate post-restart boot confirming pendingHealth
     az.BkPanelUpdater.init(dataDir, { appDir, fetcher: fakeFetch });
     const afterBoot = az.BkPanelUpdater.status();
     assert.equal(afterBoot.installed, '1.2.0');
     assert.equal(afterBoot.lastResult && afterBoot.lastResult.ok, true);
     assert.match(afterBoot.lastResult.message, /1\.2\.0/);
 
-    // 7. Auto-update preference persists across re-init
     const autoOn = az.BkPanelUpdater.setAutoUpdate(true);
     assert.equal(autoOn.autoUpdate, true);
     az.BkPanelUpdater.init(dataDir, { appDir, fetcher: fakeFetch });
     assert.equal(az.BkPanelUpdater.status().autoUpdate, true);
 
-    // 8. Reject path traversal entry inside tarball
     const travTarPath = path.join(root, 'trav.tar.gz');
     const evilFile = path.join(root, 'evil.js');
     fs.writeFileSync(evilFile, 'evil');
@@ -599,20 +560,21 @@ test('BkCoreUpdater tracks real download bytes, 7 stages to 100%, and rolls back
   const dir = tmpDir('az-prog-');
   const binDir = path.join(dir, 'bin');
   fs.mkdirSync(binDir, { recursive: true });
-  const cfName = fakeCloudflaredName();
-  const cfBin = path.join(binDir, os.platform() === 'win32' ? 'cloudflared.exe' : 'cloudflared');
-  const origBytes = Buffer.from('ORIG-CORE-V1');
-  fs.writeFileSync(cfBin, origBytes);
-  const newBytes = Buffer.from('NEW-CORE-V2-PAYLOAD-BYTES-0123456789');
-  const newSha = sha256Hex(newBytes);
+  const xrName = xrayAssetName();
+  const xrBin = path.join(binDir, os.platform() === 'win32' ? 'xray.exe' : 'xray');
+  const origBytes = Buffer.from('ORIG-XRAY-V1');
+  fs.writeFileSync(xrBin, origBytes);
+  const newBytes = Buffer.from('NEW-XRAY-V2-PAYLOAD-BYTES-0123456789');
+  const newZip = makeXrayZip(newBytes);
+  const newSha = sha256Hex(newZip);
 
   const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
-  cfg.paths = { dataDir: dir, singboxBin: path.join(binDir, 'sb'), xrayBin: path.join(binDir, 'xr'), cloudflaredBin: cfBin };
+  cfg.paths = { dataDir: dir, singboxBin: path.join(binDir, 'sb'), xrayBin: xrBin };
 
   const observed = [];
   let healthOk = true;
   const hooks = {
-    getVersions: () => ({ cloudflared: '2025.1.0' }),
+    getVersions: () => ({ xray: '26.1.0' }),
     getCoreConfigPath: () => '',
     async restartSingleCore() { return { ok: true, running: true }; },
     async healthCheckCore() {
@@ -627,42 +589,40 @@ test('BkCoreUpdater tracks real download bytes, 7 stages to 100%, and rolls back
       return {
         status: 200,
         data: JSON.stringify({
-          tag_name: '2026.12.2',
-          assets: [{ name: cfName, size: newBytes.length, browser_download_url: `https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/${cfName}`, digest: `sha256:${newSha}` }]
+          tag_name: 'v26.12.2',
+          assets: [{ name: xrName, size: newZip.length, browser_download_url: `https://github.com/patterniha/Xray-core/releases/download/v26.12.2/${xrName}`, digest: `sha256:${newSha}` }]
         })
       };
     }
     if (typeof opts.onDownloadProgress === 'function') {
-      opts.onDownloadProgress({ loaded: Math.floor(newBytes.length / 2), total: newBytes.length });
+      opts.onDownloadProgress({ loaded: Math.floor(newZip.length / 2), total: newZip.length });
       const mid = az.BkCoreUpdater.status(cfg, hooks).progress;
       observed.push({ stage: mid.stage, pct: mid.percent, loaded: mid.bytesReceived, total: mid.bytesTotal });
-      opts.onDownloadProgress({ loaded: newBytes.length, total: newBytes.length });
+      opts.onDownloadProgress({ loaded: newZip.length, total: newZip.length });
     }
-    return { status: 200, data: newBytes };
+    return { status: 200, data: newZip };
   };
 
   try {
-    // 1. Success reaches 100% only after health_check succeeds
-    az.BkCoreUpdater.init(dir, cfg, hooks, { fetcher, runner: () => ({ status: 0, stdout: 'cloudflared version 2026.12.2' }) });
-    const okRes = await az.BkCoreUpdater.install('cloudflared', '2026.12.2');
+    az.BkCoreUpdater.init(dir, cfg, hooks, { fetcher, runner: () => ({ status: 0, stdout: 'Xray 26.12.2' }) });
+    const okRes = await az.BkCoreUpdater.install('xray', '26.12.2');
     assert.equal(okRes.ok, true);
     const doneProg = az.BkCoreUpdater.status(cfg, hooks).progress;
     assert.equal(doneProg.stage, 'done');
     assert.equal(doneProg.percent, 100);
-    assert.equal(doneProg.bytesReceived, newBytes.length);
+    assert.equal(doneProg.bytesReceived, newZip.length);
     for (const k of ['download', 'verify', 'backup', 'test', 'install', 'restart', 'health_check']) {
       assert.equal(doneProg.stages[k], 'done', `Expected stage ${k} to be done`);
     }
     const dlObs = observed.find((o) => o.stage === 'download');
-    assert.ok(dlObs && dlObs.pct > 0 && dlObs.pct < 55 && dlObs.loaded > 0 && dlObs.total === newBytes.length);
+    assert.ok(dlObs && dlObs.pct > 0 && dlObs.pct < 55 && dlObs.loaded > 0 && dlObs.total === newZip.length);
     const hcObs = observed.find((o) => o.stage === 'health_check');
     assert.ok(hcObs && hcObs.pct >= 94 && hcObs.pct < 100);
-    assert.deepEqual(fs.readFileSync(cfBin), newBytes);
+    assert.deepEqual(fs.readFileSync(xrBin), newBytes);
 
-    // 2. Rollback automatically restores previous binary when health_check fails
-    fs.writeFileSync(cfBin, origBytes);
+    fs.writeFileSync(xrBin, origBytes);
     healthOk = false;
-    const failRes = await az.BkCoreUpdater.install('cloudflared', '2026.12.2');
+    const failRes = await az.BkCoreUpdater.install('xray', '26.12.2');
     assert.equal(failRes.ok, false);
     assert.equal(failRes.rolledBack, true);
     assert.equal(failRes.failedStage, 'health_check');
@@ -671,7 +631,7 @@ test('BkCoreUpdater tracks real download bytes, 7 stages to 100%, and rolls back
     assert.equal(failProg.rolledBack, true);
     assert.ok(failProg.percent < 100);
     assert.equal(failProg.stages.health_check, 'failed');
-    assert.deepEqual(fs.readFileSync(cfBin), origBytes);
+    assert.deepEqual(fs.readFileSync(xrBin), origBytes);
   } finally {
     az.BkCoreUpdater.stopScheduler();
     fs.rmSync(dir, { recursive: true, force: true });
@@ -682,14 +642,15 @@ test('BkCoreUpdater and BkPanelUpdater fall back to zero-quota releases/latest r
   const dir = tmpDir('az-redir-fb-');
   const binDir = path.join(dir, 'bin');
   fs.mkdirSync(binDir, { recursive: true });
-  const cfName = fakeCloudflaredName();
-  const cfBin = path.join(binDir, os.platform() === 'win32' ? 'cloudflared.exe' : 'cloudflared');
-  const newPayload = Buffer.from('VERIFIED-CF-REDIRECT-PAYLOAD');
-  const newSha = sha256Hex(newPayload);
+  const xrName = xrayAssetName();
+  const xrBin = path.join(binDir, os.platform() === 'win32' ? 'xray.exe' : 'xray');
+  const newPayload = Buffer.from('VERIFIED-XRAY-REDIRECT-PAYLOAD');
+  const newZip = makeXrayZip(newPayload);
+  const newSha = sha256Hex(newZip);
 
   const cfg = JSON.parse(JSON.stringify(az.BK_CONFIG));
-  cfg.paths = { dataDir: dir, singboxBin: path.join(binDir, 'sb'), xrayBin: path.join(binDir, 'xr'), cloudflaredBin: cfBin };
-  const hooks = { getVersions: () => ({ singbox: '1.14.0', xray: '26.1.0', cloudflared: '' }), getCoreConfigPath: () => '', restartSingleCore: async () => ({ ok: true }) };
+  cfg.paths = { dataDir: dir, singboxBin: path.join(binDir, 'sb'), xrayBin: xrBin };
+  const hooks = { getVersions: () => ({ singbox: '1.14.0', xray: '' }), getCoreConfigPath: () => '', restartSingleCore: async () => ({ ok: true }) };
 
   const fetcher = async (url) => {
     const s = String(url);
@@ -698,20 +659,17 @@ test('BkCoreUpdater and BkPanelUpdater fall back to zero-quota releases/latest r
       e.response = { status: 403, headers: { 'x-ratelimit-remaining': '0' } };
       throw e;
     }
-    if (s === 'https://github.com/cloudflare/cloudflared/releases/latest') {
-      return { status: 302, data: '', headers: { location: 'https://github.com/cloudflare/cloudflared/releases/tag/2026.12.2' } };
-    }
     if (s === 'https://github.com/SagerNet/sing-box/releases/latest') {
       return { status: 302, data: '', headers: { location: 'https://github.com/SagerNet/sing-box/releases/tag/v1.14.11' } };
     }
     if (s === 'https://github.com/patterniha/Xray-core/releases/latest') {
       return { status: 302, data: '', headers: { location: 'https://github.com/patterniha/Xray-core/releases/tag/v26.12.27' } };
     }
-    if (s.endsWith(cfName + '.sha256')) {
-      return { status: 200, data: `${newSha}  ${cfName}\n`, headers: {} };
+    if (s.endsWith(xrName + '.dgst')) {
+      return { status: 200, data: `SHA2-256=${newSha}\n`, headers: {} };
     }
-    if (s.endsWith(cfName)) {
-      return { status: 200, data: newPayload, headers: {} };
+    if (s.endsWith(xrName)) {
+      return { status: 200, data: newZip, headers: {} };
     }
     if (s === 'https://github.com/ArmanAZ44/AZpanel/releases/latest') {
       return { status: 302, data: '', headers: { location: 'https://github.com/ArmanAZ44/AZpanel/releases/tag/v4.9.9' } };
@@ -720,28 +678,24 @@ test('BkCoreUpdater and BkPanelUpdater fall back to zero-quota releases/latest r
   };
 
   try {
-    az.BkCoreUpdater.init(dir, cfg, hooks, { fetcher, runner: () => ({ status: 0, stdout: 'cloudflared version 2026.12.2' }) });
+    az.BkCoreUpdater.init(dir, cfg, hooks, { fetcher, runner: () => ({ status: 0, stdout: 'Xray 26.12.27' }) });
     await az.BkCoreUpdater.checkAll();
     const st = az.BkCoreUpdater.status(cfg, hooks);
     assert.equal(st.lastCheckError, '');
     const sb = st.cores.find((c) => c.id === 'sing-box');
     const xr = st.cores.find((c) => c.id === 'xray');
-    const cf = st.cores.find((c) => c.id === 'cloudflared');
     assert.equal(sb.latestStable, '1.14.11');
     assert.equal(xr.latestStable, '26.12.27');
-    assert.equal(cf.latestStable, '2026.12.2');
-    assert.equal(cf.exists, false);
-    assert.equal(cf.canInstall, true, 'Missing cloudflared should expose canInstall=true');
+    assert.equal(xr.exists, false);
+    assert.equal(xr.canInstall, true, 'Missing xray should expose canInstall=true');
 
-    // Sidecar checksum install succeeds even while api.github.com returns 403.
-    const inst = await az.BkCoreUpdater.install('cloudflared', '2026.12.2');
+    const inst = await az.BkCoreUpdater.install('xray', '26.12.27');
     assert.equal(inst.ok, true);
-    assert.deepEqual(fs.readFileSync(cfBin), newPayload);
+    assert.deepEqual(fs.readFileSync(xrBin), newPayload);
 
-    // Panel updater also falls back to releases/latest redirect cleanly.
     const appDir = path.join(dir, 'app');
     fs.mkdirSync(appDir, { recursive: true });
-    fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({ name: 'az-panel', version: '4.0.1', repository: 'https://github.com/ArmanAZ44/AZpanel.git' }));
+    fs.writeFileSync(path.join(appDir, 'package.json'), JSON.stringify({ name: 'az-panel', version: '4.0.5', repository: 'https://github.com/ArmanAZ44/AZpanel.git' }));
     az.BkPanelUpdater.init(dir, { appDir, fetcher });
     const pSt = await az.BkPanelUpdater.check();
     assert.equal(pSt.lastCheckError, '');
@@ -754,4 +708,3 @@ test('BkCoreUpdater and BkPanelUpdater fall back to zero-quota releases/latest r
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
-
