@@ -1,7 +1,7 @@
 {
   "name": "az-panel",
-  "version": "4.0.7",
-  "description": "AZ Panel — single-port multi-protocol proxy multiplexer (sing-box 1.14 + Xray-core 26) with a PasarGuard-inspired bilingual FA/EN panel (Maia elevated default, large radius, smooth transitions, accurate gRPC StatsService traffic metering, zero-quota SHA-256 self-updater, multi-user quota & Jalali expiry).",
+  "version": "4.0.8",
+  "description": "AZ Panel — single-port multi-protocol proxy multiplexer (sing-box 1.14 + Xray-core 26) with HTTPS panel/sub support, graphical browser subscription page, standard Subscription-Userinfo headers, Maia elevated default, gRPC StatsService traffic metering, and zero-quota SHA-256 self-updater.",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

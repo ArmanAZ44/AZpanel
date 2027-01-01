@@ -2,6 +2,20 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [4.0.8] — 2027-01-01
+
+### HTTPS Panel, Unified Graphical Subscription & Client Traffic Headers
+- **HTTPS panel by default** — injected `x-forwarded-proto: https` inside `TcpRouter`'s internal TLS HTTP/1.1 terminator (`h1Server`) so HTTPS visits issue `; Secure` cookies and `https://` links, tracked `config.internalHttpsActive`, updated startup `Web Panel` URL logging to `https://`, added SAN (`subjectAltName`) entries for IP/hostname in self-signed OpenSSL certificates (with fallback), and added safe HTTP→HTTPS redirect middleware for browser panel/portal/sub visits (skipping loopback, health probes, edge proxies, non-HTML VPN client fetches, and explicit `FORCE_HTTPS=false`).
+- **Graphical subscription page on `/sub/:token` for browsers** — visiting the base `/sub/:token` URL in a browser now renders the full graphical subscriber portal (`bkUserPage`) instead of raw Base64 (even for expired/blocked users so status banners are visible), while VPN apps continue receiving the config payload on the exact same link.
+- **Accurate traffic/quota/expiry display inside VPN apps** — normalized `Subscription-Userinfo` header integers (`total=0; expire=0` for unlimited/no-expiry per standard client spec), exposed `Subscription-Userinfo` and related profile headers in CORS, flushed live `BkEngineStats` counters briefly (`<= 400ms`) before serving subscriptions, and included `Subscription-Userinfo` inside ETag hashes so apps never stick on stale `304 Not Modified` traffic totals.
+- **Removed `D`/`d` suffix from config names** — remaining days in `{TIME}` and `{days}` remark/title placeholders now display digits only (e.g. `20` instead of `20D`, `0` instead of `0D`, keeping `∞` for no expiry), updated live branding preview samples in `panel-app.js` and smoke tests accordingly.
+
+### User Management UI Polish
+- **Online/Offline badge without numbers** — row connectivity pill now shows strictly **`آنلاین` / `Online`** or **`آفلاین` / `Offline`** (no live connection count digit).
+- **Removed avatars** — dropped `.azu-avatar` from user table rows and the User Details drawer for cleaner density and alignment.
+- **Thicker quota progress bar** — bumped `.az-progress` height to `9px` globally and `11px` inside User Management rows with crisp rounded pill styling.
+- **Uniform, neat capsule rows** — converted desktop `.azu-row` rows into evenly spaced rounded capsule cards with consistent `76px` height, `vertical-align: middle`, non-wrapping `.azu-id-top` badges, aligned `.azu-exp-stack` expiry cells, and uniform baseline-free vertical alignment so text no longer jumps up or down across rows.
+
 ## [4.0.7] — 2027-01-01
 
 ### Bug Fixes — Accurate Per-User Traffic Metering

@@ -1825,22 +1825,23 @@ body.az-folded .az-nav-sub-title {
 /* Progress Bar */
 .az-progress {
   width: 100%;
-  height: 6px;
+  height: 9px;
   border-radius: var(--r-pill);
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 82%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--border) 92%, transparent);
   overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
 }
 .az-progress > i {
   display: block;
   height: 100%;
   border-radius: var(--r-pill);
-  background: var(--ok);
+  background: linear-gradient(90deg, var(--ok), color-mix(in srgb, var(--ok) 82%, #ffffff));
   transition: width var(--dur-slow) var(--ease);
 }
-.az-progress.warn > i { background: var(--warn); }
+.az-progress.warn > i { background: linear-gradient(90deg, var(--warn), color-mix(in srgb, var(--warn) 82%, #ffffff)); }
 .az-progress.bad > i,
-.az-progress.over > i { background: var(--danger); }
+.az-progress.over > i { background: linear-gradient(90deg, var(--danger), color-mix(in srgb, var(--danger) 82%, #ffffff)); }
 
 .az-mini-bar {
   width: 100%;
@@ -3216,18 +3217,20 @@ body.az-modal-open {
   flex-wrap: wrap;
 }
 
-/* Full-width Users Table */
+/* Full-width Users Table (neat uniform capsule rows on desktop) */
 .azu-table-wrap {
   width: 100%;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: var(--r-card);
-  background: var(--surface-1);
+  background: transparent;
   overflow-x: auto;
+  padding: 2px 2px 6px;
 }
 
 .azu-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0 8px;
   text-align: start;
 }
 
@@ -3235,14 +3238,26 @@ body.az-modal-open {
   position: sticky;
   top: 0;
   z-index: 5;
-  padding: var(--sp-3) 10px;
-  background: var(--surface-2);
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--surface-2) 86%, transparent);
+  border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   font-size: var(--fs-12);
   font-weight: var(--fw-500);
   color: var(--text-muted);
   white-space: nowrap;
+  vertical-align: middle;
   user-select: none;
+}
+.azu-table thead th:first-child {
+  border-inline-start: 1px solid var(--border);
+  border-start-start-radius: var(--r-ctrl);
+  border-end-start-radius: var(--r-ctrl);
+}
+.azu-table thead th:last-child {
+  border-inline-end: 1px solid var(--border);
+  border-start-end-radius: var(--r-ctrl);
+  border-end-end-radius: var(--r-ctrl);
 }
 
 .azu-sort-btn {
@@ -3263,27 +3278,41 @@ body.az-modal-open {
 }
 
 .azu-row {
-  height: 72px;
-  border-bottom: 1px solid var(--border);
+  height: 76px;
   background: var(--surface-1);
-  transition: background var(--dur) var(--ease);
+  transition: background var(--dur) var(--ease), transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
-.azu-row:last-child {
-  border-bottom: 0;
-}
-.azu-row:hover {
+.azu-row:hover td {
   background: var(--surface-hover);
+  border-color: var(--border-strong);
 }
-.azu-row.is-selected {
+.azu-row.is-selected td {
   background: var(--accent-2-soft);
+  border-color: color-mix(in srgb, var(--accent-2) 38%, var(--border));
 }
-.azu-row.is-blocked {
-  background: color-mix(in srgb, var(--danger) 4%, var(--surface-1));
+.azu-row.is-blocked td {
+  background: color-mix(in srgb, var(--danger) 5%, var(--surface-1));
+  border-color: color-mix(in srgb, var(--danger) 24%, var(--border));
 }
 .azu-row td {
-  padding: var(--sp-3) var(--sp-4);
+  padding: 12px 14px;
   vertical-align: middle;
   font-size: var(--fs-14);
+  background: var(--surface-1);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.azu-row td:first-child {
+  border-inline-start: 1px solid var(--border);
+  border-start-start-radius: calc(var(--radius, 0.75rem) + 2px);
+  border-end-start-radius: calc(var(--radius, 0.75rem) + 2px);
+}
+.azu-row td:last-child {
+  border-inline-end: 1px solid var(--border);
+  border-start-end-radius: calc(var(--radius, 0.75rem) + 2px);
+  border-end-end-radius: calc(var(--radius, 0.75rem) + 2px);
 }
 
 .azu-cell-check {
@@ -3294,34 +3323,37 @@ body.az-modal-open {
 .azu-identity {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  min-width: 210px;
+  gap: 0;
+  min-width: 225px;
   cursor: pointer;
-}
-.azu-avatar {
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
-  border-radius: var(--r-pill);
-  display: grid;
-  place-items: center;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--text);
-  font-size: var(--fs-14);
-  font-weight: var(--fw-700);
 }
 .azu-id-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  justify-content: center;
+  gap: 3px;
   min-width: 0;
+  width: 100%;
 }
 .azu-id-top {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  flex-wrap: wrap;
+  gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  min-height: 24px;
+}
+.azu-id-top .az-badge,
+.azu-conn-badge {
+  flex: 0 0 auto;
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
 }
 .azu-name-txt {
   font-size: var(--fs-14);
@@ -3330,36 +3362,47 @@ body.az-modal-open {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 200px;
+  max-width: 155px;
+  line-height: 1.3;
 }
 .azu-owner-lbl {
-  font-size: var(--fs-12);
+  font-size: 11px;
   color: var(--accent-2);
-  font-weight: var(--fw-400);
+  font-weight: var(--fw-500);
+  white-space: nowrap;
+  flex: 0 0 auto;
+  line-height: 1;
 }
 .azu-note-line {
-  font-size: var(--fs-12);
+  font-size: 11.5px;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 260px;
+  max-width: 240px;
+  line-height: 1.3;
 }
 
 .azu-usage-cell {
-  min-width: 190px;
+  min-width: 200px;
 }
 .azu-usage-wrap {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  justify-content: center;
+  gap: 5px;
+}
+.azu-usage-wrap .az-progress {
+  height: 11px;
+  border-radius: 999px;
 }
 .azu-usage-top {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--sp-2);
   font-size: var(--fs-12);
+  line-height: 1.25;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -3367,8 +3410,9 @@ body.az-modal-open {
 .azu-usage-sub {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  font-size: var(--fs-12);
+  gap: 10px;
+  font-size: 11.5px;
+  line-height: 1.2;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -3378,7 +3422,9 @@ body.az-modal-open {
   align-items: center;
   gap: 4px;
   font-size: var(--fs-12);
+  line-height: 1.2;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .azu-cell-rem,
@@ -3386,19 +3432,28 @@ body.az-modal-open {
 .azu-cell-seen {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  line-height: 1.35;
+}
+.azu-exp-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
 }
 .azu-cell-sub {
   display: block;
-  font-size: var(--fs-12);
+  font-size: 11.5px;
+  line-height: 1.25;
   color: var(--text-muted);
-  margin-top: 2px;
 }
 
 .azu-row-acts {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 .azu-mobile-lbl {
@@ -4625,13 +4680,21 @@ body.az-modal-open {
     display: flex;
     flex-direction: column;
     gap: var(--sp-3);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   }
-  .azu-row td {
+  .azu-row td,
+  .azu-row:hover td,
+  .azu-row.is-selected td,
+  .azu-row.is-blocked td {
     padding: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--sp-2);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
   }
   .azu-row td.azu-cell-check {
     width: auto;

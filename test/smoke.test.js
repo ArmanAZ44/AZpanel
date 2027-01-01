@@ -178,20 +178,20 @@ test('Subscription and node names follow {BRAND} {USERNAME}👤 ({DATA}🔋)({TI
       name: 'Ali', quotaBytes: 50 * GIB, usedUp: 10 * GIB, usedDown: Math.round(27.5 * GIB),
       expiresAt: Date.now() + 20 * DAY - 60000, enabled: true, subName: '', nodePrefix: ''
     };
-    const expectedLimited = 'AZ Ali👤 (12.5GB🔋)(20D📆)(✅)';
+    const expectedLimited = 'AZ Ali👤 (12.5GB🔋)(20📆)(✅)';
     assert.equal(az.bkSubTitle(limited), expectedLimited);
 
     const inactive = {
       name: 'Ali', quotaBytes: 20 * GIB, usedUp: 10 * GIB, usedDown: 10 * GIB,
       expiresAt: Date.now() - DAY, enabled: true, subName: '', nodePrefix: ''
     };
-    assert.equal(az.bkSubTitle(inactive), 'AZ Ali👤 (0GB🔋)(0D📆)(❌)');
+    assert.equal(az.bkSubTitle(inactive), 'AZ Ali👤 (0GB🔋)(0📆)(❌)');
 
     const disabledWithData = {
       name: 'علی', quotaBytes: 20 * GIB, usedUp: 5 * GIB, usedDown: 5 * GIB,
       expiresAt: Date.now() + 10 * DAY - 60000, enabled: false, subName: '', nodePrefix: ''
     };
-    assert.equal(az.bkSubTitle(disabledWithData), 'AZ علی👤 (10GB🔋)(10D📆)(❌)');
+    assert.equal(az.bkSubTitle(disabledWithData), 'AZ علی👤 (10GB🔋)(10📆)(❌)');
 
     const state = {
       uuid: '11111111-2222-4333-8444-555555555555',
@@ -220,8 +220,8 @@ test('Subscription and node names follow {BRAND} {USERNAME}👤 ({DATA}🔋)({TI
       expiresAt: Date.now() + 20 * DAY - 60000, enabled: true, subName: '', nodePrefix: ''
     };
     const faRelabeled = az.bkLiveNodes(raw, faUser);
-    assert.equal(faRelabeled[0].name, 'AZ علی👤 (12.5GB🔋)(20D📆)(✅)');
-    assert.ok(faRelabeled[0].uri.endsWith('#' + encodeURIComponent('AZ علی👤 (12.5GB🔋)(20D📆)(✅)')));
+    assert.equal(faRelabeled[0].name, 'AZ علی👤 (12.5GB🔋)(20📆)(✅)');
+    assert.ok(faRelabeled[0].uri.endsWith('#' + encodeURIComponent('AZ علی👤 (12.5GB🔋)(20📆)(✅)')));
   } finally {
     az.bkSetServerLocation(prevFlag ? { flag: prevFlag } : null);
     fs.rmSync(dir, { recursive: true, force: true });
@@ -1250,7 +1250,7 @@ test('v4.0.7 BkSettings defaults, protocol power tuning, config preview redactio
     assert.ok(html.includes('data-surface="elevated" data-density="spacious"'));
     assert.ok(html.includes('--radius:0.75rem'));
     assert.ok(html.includes('az.pg.theme.v42'));
-    assert.ok(html.includes('v4.0.7'));
+    assert.ok(html.includes('v4.0.8'));
     assert.ok(html.includes('id="protoPreviewModal"'));
     assert.ok(html.includes('id="bkuStatsEngineBadge"'));
     assert.ok(css.includes('.az-menu.is-portaled'));
@@ -1264,6 +1264,125 @@ test('v4.0.7 BkSettings defaults, protocol power tuning, config preview redactio
     if (server) await new Promise((r) => server.close(r));
     if (prevPw === undefined) delete process.env.PANEL_PASSWORD;
     else process.env.PANEL_PASSWORD = prevPw;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v4.0.8 HTTPS redirect, graphical /sub/:token, Subscription-Userinfo headers, ETag freshness, and Users capsule UI', async () => {
+  const dir = tmpDataDir('az-v408-');
+  const prevPw = process.env.PANEL_PASSWORD;
+  const prevForce = process.env.FORCE_HTTPS;
+  process.env.PANEL_PASSWORD = 'UnitTestPassword123!';
+  delete process.env.FORCE_HTTPS;
+  let server;
+  try {
+    const cfg = structuredClone(az.BK_CONFIG);
+    cfg.port = 443;
+    cfg.publicPort = 443;
+    cfg.domain = 'sub.example.com';
+    cfg.internalHttpsActive = true;
+    cfg.paths = {
+      dataDir: dir,
+      certDir: path.join(dir, 'cert'),
+      certPath: path.join(dir, 'cert', 'cert.pem'),
+      keyPath: path.join(dir, 'cert', 'key.pem'),
+      singboxLog: path.join(dir, 'sing-box.log'),
+      xrayLog: path.join(dir, 'xray.log')
+    };
+    const stateManager = {
+      paths: cfg.paths,
+      state: {
+        uuid: '00000000-0000-4000-8000-000000000088',
+        ssPassword: 'ss-password-test',
+        trojanPassword: 'trojan-password-test',
+        realityPrivateKey: 'SECRET_PRIVATE_KEY_VALUE_123456',
+        realityPublicKey: 'PUB_KEY_123456789012345678901234567890',
+        realityShortId: 'abcd1234',
+        realityShortIds: ['abcd1234'],
+        paths: { vlessWs: '/ws-v', vmessWs: '/ws-m', trojanWs: '/ws-t', xhttp: '/xh', grpcService: 'azg' }
+      },
+      save() {},
+      setRealityKeys(priv, pub) { this.state.realityPrivateKey = priv; this.state.realityPublicKey = pub; },
+      setLinks() {}
+    };
+    az.BkSettings.init(dir, cfg);
+    az.BkUsers.init(dir);
+    az.BkUsers.ensureOwner(stateManager.state.uuid);
+    az.BkTraffic.init(dir);
+    const limited = az.BkUsers.create({ name: 'ClientSub', quotaGb: 20, expiresAt: Date.now() + 15 * 86400000 });
+    az.BkUsers.addUsage(limited.uid, 1024, 2048);
+    const unlim = az.BkUsers.create({ name: 'UnlimSub', quotaGb: 0 });
+
+    const panel = az.createHttpPanel(cfg, stateManager, () => ({ singbox: true, xray: true }), () => 'sub.example.com', () => {});
+    server = panel.server;
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    const port = server.address().port;
+
+    // Plain HTTP browser visit on panel/portal/sub redirects to HTTPS when internalHttpsActive is true
+    const redirPanel = await httpRequest(port, 'GET', '/az/', { headers: { Host: 'sub.example.com', Accept: 'text/html' } });
+    assert.equal(redirPanel.status, 302);
+    assert.equal(redirPanel.headers.location, 'https://sub.example.com/az/');
+
+    const redirSubHtml = await httpRequest(port, 'GET', `/sub/${limited.token}`, { headers: { Host: 'sub.example.com', Accept: 'text/html' } });
+    assert.equal(redirSubHtml.status, 302);
+    assert.equal(redirSubHtml.headers.location, `https://sub.example.com/sub/${limited.token}`);
+
+    // Browser over HTTPS gets the graphical portal on /sub/:token with Subscription-Userinfo header
+    const browserSub = await httpRequest(port, 'GET', `/sub/${limited.token}`, {
+      headers: { Host: 'sub.example.com', 'X-Forwarded-Proto': 'https', Accept: 'text/html,application/xhtml+xml' }
+    });
+    assert.equal(browserSub.status, 200);
+    assert.match(String(browserSub.headers['content-type'] || ''), /text\/html/);
+    assert.equal(browserSub.headers['content-disposition'], undefined);
+    assert.ok(browserSub.body.includes('<!doctype html>'));
+    assert.ok(browserSub.body.includes('v4.0.8'));
+    assert.match(String(browserSub.headers['subscription-userinfo'] || ''), /^upload=1024; download=2048; total=\d+; expire=\d+$/);
+
+    // VPN client gets Base64 payload + exact Subscription-Userinfo + exposed CORS header + fresh ETag after traffic delta
+    const clientSub1 = await httpRequest(port, 'GET', `/sub/${limited.token}`, {
+      headers: { Host: 'sub.example.com', 'X-Forwarded-Proto': 'https', 'User-Agent': 'v2rayNG/1.8.38', Accept: '*/*' }
+    });
+    assert.equal(clientSub1.status, 200);
+    assert.match(String(clientSub1.headers['content-type'] || ''), /text\/plain/);
+    assert.ok(String(clientSub1.headers['access-control-expose-headers'] || '').includes('Subscription-Userinfo'));
+    assert.ok(String(clientSub1.headers['subscription-userinfo'] || '').startsWith('upload=1024; download=2048;'));
+    const etag1 = clientSub1.headers.etag;
+    assert.ok(etag1);
+
+    // Even a tiny 500-byte delta must bust ETag so apps never get stale 304 traffic counts
+    az.BkUsers.addUsage(limited.uid, 0, 500);
+    const clientSub2 = await httpRequest(port, 'GET', `/sub/${limited.token}`, {
+      headers: { Host: 'sub.example.com', 'X-Forwarded-Proto': 'https', 'User-Agent': 'v2rayNG/1.8.38', 'If-None-Match': etag1 }
+    });
+    assert.equal(clientSub2.status, 200);
+    assert.ok(String(clientSub2.headers['subscription-userinfo'] || '').startsWith('upload=1024; download=2548;'));
+    assert.notEqual(clientSub2.headers.etag, etag1);
+
+    // Unlimited user sends total=0; expire=0 per Subscription-Userinfo spec
+    const unlimSub = await httpRequest(port, 'GET', `/sub/${unlim.token}`, {
+      headers: { Host: 'sub.example.com', 'X-Forwarded-Proto': 'https', 'User-Agent': 'HiddifyNext/2.0' }
+    });
+    assert.equal(unlimSub.status, 200);
+    assert.equal(unlimSub.headers['subscription-userinfo'], 'upload=0; download=0; total=0; expire=0');
+
+    // UI polish checks: no avatar in rows/drawer, online/offline badge without numbers, thicker progress bar, capsule rows, numeric remark preview
+    const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'panel-app.js'), 'utf8');
+    const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'panel-app.css'), 'utf8');
+    assert.equal(js.includes('class="azu-avatar"'), false);
+    assert.equal(js.includes("faNum(u.live) + ' آنلاین'"), false);
+    assert.ok(js.includes('آفلاین'));
+    assert.ok(js.includes('"آفلاین": "Offline"'));
+    assert.ok(js.includes("time: '20'"));
+    assert.equal(js.includes("time: '20D'"), false);
+    assert.ok(js.includes('azpanel-protocols-v4.0.8.json'));
+    assert.ok(css.includes('border-spacing: 0 8px;'));
+    assert.ok(css.includes('.azu-usage-wrap .az-progress'));
+    assert.ok(css.includes('height: 11px;'));
+    assert.ok(css.includes('flex-wrap: nowrap;'));
+  } finally {
+    if (server) await new Promise((r) => server.close(r));
+    if (prevPw === undefined) delete process.env.PANEL_PASSWORD; else process.env.PANEL_PASSWORD = prevPw;
+    if (prevForce === undefined) delete process.env.FORCE_HTTPS; else process.env.FORCE_HTTPS = prevForce;
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

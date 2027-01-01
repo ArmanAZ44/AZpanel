@@ -2107,13 +2107,14 @@ window.BkJalaliPicker = function (opts) {
         '</td>' +
         '<td class="azu-cell-id">' +
           '<div class="azu-identity" data-act="drawer" data-id="' + esc(u.id) + '" role="button" tabindex="0">' +
-            '<span class="azu-avatar" aria-hidden="true">' + esc((u.name || 'ک').trim().charAt(0)) + '</span>' +
             '<div class="azu-id-body">' +
               '<div class="azu-id-top">' +
                 '<span class="azu-name-txt" title="' + esc(u.name) + '">' + esc(u.name) + '</span>' +
                 (u.isOwner ? '<span class="azu-owner-lbl">(مالک)</span>' : '') +
                 statusBadge(u) +
-                ((u.live > 0 || u.online) ? '<span class="az-badge violet">' + (u.live > 0 ? faNum(u.live) + ' آنلاین' : 'آنلاین') + '</span>' : '') +
+                ((u.live > 0 || u.online)
+                  ? '<span class="az-badge ok azu-conn-badge"><span class="az-dot ok"></span>آنلاین</span>'
+                  : '<span class="az-badge off azu-conn-badge"><span class="az-dot idle"></span>آفلاین</span>') +
               '</div>' +
               (u.note ? '<span class="azu-note-line" title="' + esc(u.note) + '">' + esc(u.note) + '</span>' : '') +
             '</div>' +
@@ -2121,7 +2122,7 @@ window.BkJalaliPicker = function (opts) {
         '</td>' +
         '<td class="azu-usage-cell"><span class="azu-mobile-lbl">مصرف</span>' + usageHtml + '</td>' +
         '<td class="azu-cell-rem"><span class="azu-mobile-lbl">باقی‌مانده</span><span>' + remHtml + '</span></td>' +
-        '<td class="azu-cell-exp"><span class="azu-mobile-lbl">انقضا</span><div>' + expMain + (expSub ? '<span class="azu-cell-sub">' + esc(expSub) + '</span>' : '') + '</div></td>' +
+        '<td class="azu-cell-exp"><span class="azu-mobile-lbl">انقضا</span><div class="azu-exp-stack">' + expMain + (expSub ? '<span class="azu-cell-sub">' + esc(expSub) + '</span>' : '') + '</div></td>' +
         '<td class="azu-cell-seen"><span class="azu-mobile-lbl">آخرین اتصال</span><span>' + last + '</span></td>' +
         '<td class="azu-cell-acts">' +
           '<div class="azu-row-acts">' +
@@ -2356,10 +2357,12 @@ window.BkJalaliPicker = function (opts) {
     var barCls = pct >= 100 ? 'over' : (pct >= 80 ? 'warn' : '');
     $('userDrawerTitle').textContent = u.name;
     $('userDrawerBody').innerHTML =
-      '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
-        '<span class="azu-avatar" style="width:48px;height:48px;font-size:18px">' + esc((u.name || 'ک').charAt(0)) + '</span>' +
+      '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
         '<div style="flex:1;min-width:0"><b style="font-size:16px">' + esc(u.name) + '</b>' + (u.note ? '<div class="az-helper">' + esc(u.note) + '</div>' : '') + '</div>' +
         statusBadge(u) +
+        ((u.live > 0 || u.online)
+          ? '<span class="az-badge ok azu-conn-badge"><span class="az-dot ok"></span>آنلاین</span>'
+          : '<span class="az-badge off azu-conn-badge"><span class="az-dot idle"></span>آفلاین</span>') +
       '</div>' +
       '<div class="az-card" style="padding:16px;background:var(--bg)">' +
         '<div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:13px"><span>مصرف حجم</span><b>' + (unlim ? fmt(u.usedBytes) + ' / <span class="inf-sym">∞</span>' : fmt(u.usedBytes) + ' از ' + fmt(u.quotaBytes)) + '</b></div>' +
@@ -3111,7 +3114,7 @@ window.BkJalaliPicker = function (opts) {
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'azpanel-protocols-v4.0.7.json';
+      a.download = 'azpanel-protocols-v4.0.8.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -3333,14 +3336,14 @@ window.BkJalaliPicker = function (opts) {
       .replace(/\{username\}/gi, vars.user || 'Ali')
       .replace(/\{user\}/gi, vars.user || 'Ali')
       .replace(/\{data\}/gi, vars.data || '12.5GB')
-      .replace(/\{time\}/gi, vars.time || '20D')
+      .replace(/\{time\}/gi, vars.time || '20')
       .replace(/\{status\}/gi, vars.status || '✅')
       .replace(/\{subName\}/gi, vars.subName || 'AZ')
       .replace(/\{prefix\}/gi, vars.prefix || '')
       .replace(/\{remaining\}/gi, '12.5 GB left')
       .replace(/\{used\}/gi, '37.5 GB')
       .replace(/\{quota\}/gi, '50 GB')
-      .replace(/\{days\}/gi, '20d')
+      .replace(/\{days\}/gi, '20')
       .replace(/\{percent\}/gi, '75%')
       .replace(/\{index\}/gi, vars.index || '01')
       .replace(/\{sni\}/gi, vars.sni || '')
@@ -3357,16 +3360,16 @@ window.BkJalaliPicker = function (opts) {
     var brand = ($('azbBrandName')?.value || 'AZ').trim();
     var prefix = ($('azbNodePrefix')?.value || '');
     var nn = collectNodeNames();
-    var subOut = formatSample(subTpl, { flag: '🇩🇪', brand: brand, user: 'Ali', data: '12.5GB', time: '20D', status: '✅', subName: '🇩🇪 ' + brand });
+    var subOut = formatSample(subTpl, { flag: '🇩🇪', brand: brand, user: 'Ali', data: '12.5GB', time: '20', status: '✅', subName: '🇩🇪 ' + brand });
     azSetText('azbSubTitlePreview', subOut || brand);
     var rName = nn['VLESS-REALITY'] || 'VLESS REALITY';
-    azSetText('azbRemarkPreview', formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, user: 'Ali', data: '12.5GB', time: '20D', status: '✅', prefix: prefix, index: '01' }));
+    azSetText('azbRemarkPreview', formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, user: 'Ali', data: '12.5GB', time: '20', status: '✅', prefix: prefix, index: '01' }));
     var listEl = $('azbLiveRemarkList');
     if (listEl) {
       listEl.innerHTML = [
         formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, user: 'Ali', data: '∞', time: '∞', status: '✅', prefix: prefix, index: '01' }),
-        formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, user: 'Ali', data: '12.5GB', time: '20D', status: '✅', prefix: prefix, index: '02' }),
-        formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, user: 'Ali', data: '0GB', time: '0D', status: '❌', prefix: prefix, index: '03' })
+        formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, user: 'Ali', data: '12.5GB', time: '20', status: '✅', prefix: prefix, index: '02' }),
+        formatSample(tpl, { flag: '🇩🇪', type: rName, brand: brand, user: 'Ali', data: '0GB', time: '0', status: '❌', prefix: prefix, index: '03' })
       ].map(function (s) { return '<div class="az-live-chip"><bdi dir="auto">' + escapeHtml(s) + '</bdi></div>'; }).join('');
     }
   }
@@ -5011,6 +5014,7 @@ window.__azI18n = (function () {
     "تم روشن · فونت محلی": "Light mode · Local fonts",
     "(مالک)": "(Owner)",
     "آنلاین": "Online",
+    "آفلاین": "Offline",
     "پشتیبانی": "Support",
     "سبک طراحی (PasarGuard Presets)": "Design style presets",
     "تنظیم همزمان تراکم، سایه کارت‌ها و انحنای گوشه‌ها.": "Adjust density, card surface, and corner radius together.",
