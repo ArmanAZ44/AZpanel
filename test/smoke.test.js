@@ -1006,3 +1006,265 @@ test('Health factory reset endpoint enforces auth/CSRF/RESET confirm, resets sel
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('BkEngineStats protobuf/gRPC codec and live loopback HTTP/2 StatsService polling', async () => {
+  const http2 = require('node:http2');
+  const dir = tmpDataDir('az-stats-');
+  az.BkUsers.init(dir);
+  az.BkUsers.ensureOwner('owner-stats-uuid');
+  const u = az.BkUsers.create({ name: 'StatsUser', quotaGB: 10 });
+
+  // Unit-check protobuf request & parser
+  const reqBuf = az.BkEngineStats.encodeQueryStatsReq('user>>>', true);
+  assert.ok(Buffer.isBuffer(reqBuf));
+  assert.ok(reqBuf.includes(Buffer.from('user>>>', 'utf8')));
+  assert.deepEqual(az.BkEngineStats.parseUserStatName(`user>>>${u.uid}>>>traffic>>>uplink`), { uid: u.uid, dir: 'up' });
+  assert.deepEqual(az.BkEngineStats.parseUserStatName(`user>>>${u.uid}>>>traffic>>>downlink`), { uid: u.uid, dir: 'down' });
+  assert.equal(az.BkEngineStats.parseUserStatName('inbound>>>vless>>>traffic>>>uplink'), null);
+
+  function encVarint(n) {
+    let v = BigInt(n);
+    const out = [];
+    while (v >= 0x80n) { out.push(Number((v & 0x7fn) | 0x80n)); v >>= 7n; }
+    out.push(Number(v));
+    return Buffer.from(out);
+  }
+  function encStat(name, val) {
+    const nb = Buffer.from(name, 'utf8');
+    const msg = Buffer.concat([Buffer.from([0x0a]), encVarint(nb.length), nb, Buffer.from([0x10]), encVarint(val)]);
+    return Buffer.concat([Buffer.from([0x0a]), encVarint(msg.length), msg]);
+  }
+  const respPayload = Buffer.concat([
+    encStat(`user>>>${u.uid}>>>traffic>>>uplink`, 12345),
+    encStat(`user>>>${u.uid}>>>traffic>>>downlink`, 67890)
+  ]);
+  const framedResp = az.BkEngineStats.encodeGrpcFrame(respPayload);
+  const decodedFrames = az.BkEngineStats.decodeGrpcFrames(framedResp);
+  assert.equal(decodedFrames.length, 1);
+  assert.deepEqual(az.BkEngineStats.decodeQueryStatsResp(decodedFrames[0]), [
+    { name: `user>>>${u.uid}>>>traffic>>>uplink`, value: 12345 },
+    { name: `user>>>${u.uid}>>>traffic>>>downlink`, value: 67890 }
+  ]);
+
+  let seenPath = '';
+  const grpcOkSrv = http2.createServer();
+  grpcOkSrv.on('stream', (stream, headers) => {
+    seenPath = headers[':path'];
+    stream.on('data', () => {});
+    stream.on('end', () => {
+      stream.respond({ ':status': 200, 'content-type': 'application/grpc' }, { waitForTrailers: true });
+      stream.on('wantTrailers', () => {
+        stream.sendTrailers({ 'grpc-status': '0' });
+      });
+      stream.end(framedResp);
+    });
+  });
+
+  const grpcErrSrv = http2.createServer();
+  grpcErrSrv.on('stream', (stream) => {
+    stream.on('data', () => {});
+    stream.on('end', () => {
+      stream.respond({ ':status': 200, 'content-type': 'application/grpc', 'grpc-status': '12', 'grpc-message': 'UNIMPLEMENTED' });
+      stream.end();
+    });
+  });
+
+  try {
+    await new Promise((r) => grpcOkSrv.listen(0, '127.0.0.1', r));
+    await new Promise((r) => grpcErrSrv.listen(0, '127.0.0.1', r));
+    const okPort = grpcOkSrv.address().port;
+    const errPort = grpcErrSrv.address().port;
+
+    az.BkEngineStats.init({
+      singboxPort: okPort,
+      xrayPort: errPort,
+      intervalMs: 60000,
+      initialDelayMs: 60000,
+      onDelta: (uid, up, down) => { az.BkUsers.addUsage(uid, up, down); }
+    });
+    await az.BkEngineStats.flush('singbox');
+    assert.equal(seenPath, az.BkEngineStats.SERVICE_PATHS.singbox);
+    assert.equal(az.BkEngineStats.isActive('singbox'), true);
+    assert.equal(az.BkEngineStats.status().singbox.active, true);
+    const after = az.BkUsers.snapshot('').find((x) => x.id === u.id);
+    assert.equal(after.usedUp, 12345);
+    assert.equal(after.usedDown, 67890);
+    assert.equal(after.online, true);
+
+    // Trailers-only gRPC error must mark xray inactive instead of succeeding with empty stats
+    const xrayOk = await az.BkEngineStats.flush('xray');
+    assert.equal(xrayOk, false);
+    assert.equal(az.BkEngineStats.isActive('xray'), false);
+    assert.match(az.BkEngineStats.status().xray.lastError, /gRPC 12/);
+  } finally {
+    az.BkEngineStats.stop();
+    await new Promise((r) => grpcOkSrv.close(r));
+    await new Promise((r) => grpcErrSrv.close(r));
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('bkUidFromUrl decodes URL-encoded query delimiters and preserves plain UIDs', () => {
+  assert.equal(az.bkUidFromUrl('/ws-vless?uid=abc12345&ed=2560'), 'abc12345');
+  assert.equal(az.bkUidFromUrl('/ws-vless%3Fuid%3Dxyz98765%26ed%3D2560'), 'xyz98765');
+  assert.equal(az.bkUidFromUrl('/xh?foo=1%26uid%3Dtok_42'), 'tok_42');
+  assert.equal(az.bkUidFromUrl('/ws-vless'), '');
+});
+
+test('v4.0.7 BkSettings defaults, protocol power tuning, config preview redaction, Persian quota, and Maia UI checks', async () => {
+  const dir = tmpDataDir('az-v407-');
+  const prevPw = process.env.PANEL_PASSWORD;
+  process.env.PANEL_PASSWORD = 'UnitTestPassword123!';
+  let server;
+  try {
+    const cfg = structuredClone(az.BK_CONFIG);
+    cfg.port = 443;
+    cfg.domain = 'panel.example.com';
+    cfg.paths = {
+      dataDir: dir,
+      certDir: path.join(dir, 'cert'),
+      certPath: path.join(dir, 'cert', 'cert.pem'),
+      keyPath: path.join(dir, 'cert', 'key.pem'),
+      singboxLog: path.join(dir, 'sing-box.log'),
+      xrayLog: path.join(dir, 'xray.log')
+    };
+
+    const stateManager = {
+      paths: cfg.paths,
+      state: {
+        uuid: '00000000-0000-4000-8000-000000000077',
+        ssPassword: 'ss-password-test',
+        trojanPassword: 'trojan-password-test',
+        realityPrivateKey: 'SECRET_PRIVATE_KEY_VALUE_123456',
+        realityPublicKey: 'PUB_KEY_123456789012345678901234567890',
+        realityShortId: 'abcd1234',
+        realityShortIds: ['abcd1234', 'ef567890'],
+        paths: { vlessWs: '/ws-v', vmessWs: '/ws-m', trojanWs: '/ws-t', xhttp: '/xh', grpcService: 'azg' }
+      },
+      save() {},
+      setRealityKeys(priv, pub) { this.state.realityPrivateKey = priv; this.state.realityPublicKey = pub; },
+      setLinks() {}
+    };
+
+    az.BkSettings.init(dir, cfg);
+    const defs = az.BkSettings.defaults(cfg);
+    assert.equal(defs.branding.panelDefaultDensity, 'spacious');
+    assert.equal(defs.protocols.reality.maxTimeDiff, '1m');
+    assert.equal(defs.protocols.tuning.domainStrategy, 'prefer_ipv4');
+    assert.equal(defs.protocols.xhttp.scMaxBufferedPosts, 30);
+
+    az.BkSettings.updateProtocols({
+      reality: { maxTimeDiff: '5m' },
+      xhttp: { xPaddingHeader: 'X-Pad', scMaxBufferedPosts: 45, maxConnections: 4, cMaxReuseTimes: 20, hMaxRequestTimes: '600-900', hMaxReusableSecs: '1800-3000', hKeepAlivePeriod: 30, noSSEHeader: true },
+      tuning: { noiseEnabled: true, noiseType: 'base64', noisePacket: 'AQID', noiseDelay: '5-10', noiseApplyTo: 'ipv4', customDirectDomains: ['example.ir'], customBlockDomains: ['ads.example'], customBlockIps: ['1.2.3.4/32'], domainStrategy: 'ipv4_only', connIdle: 420, bufferSize: 1024, sniffRouteOnly: true }
+    });
+    const protos = az.BkSettings.getProtocols();
+    assert.equal(protos.reality.maxTimeDiff, '5m');
+    assert.equal(protos.xhttp.noSSEHeader, true);
+    assert.equal(protos.xhttp.maxConnections, 4);
+    assert.equal(protos.tuning.noiseType, 'base64');
+    assert.deepEqual(protos.tuning.customDirectDomains, ['example.ir']);
+    assert.deepEqual(protos.tuning.customBlockDomains, ['ads.example']);
+    assert.deepEqual(protos.tuning.customBlockIps, ['1.2.3.4/32']);
+    assert.equal(protos.tuning.domainStrategy, 'ipv4_only');
+    assert.equal(protos.tuning.sniffRouteOnly, true);
+
+    az.BkUsers.init(dir);
+    az.BkUsers.ensureOwner(stateManager.state.uuid);
+    az.BkTraffic.init(dir);
+    assert.ok(az.BkTraffic.KEYS.includes('Trojan-gRPC-TLS'));
+
+    // Verify engine config builders emit stats API + tuning + custom rules
+    const sbEng = new az.SingBoxEngine(cfg, stateManager, { reality: 31001, vlessWs: 31002, vmessWs: 31003, trojanWs: 31004, vlessGrpc: 31005, trojanGrpcTls: 31006, singboxStats: 31090 });
+    const sbBuilt = sbEng.buildJsonConfig();
+    assert.equal(sbBuilt.experimental.v2ray_api.listen, '127.0.0.1:31090');
+    assert.ok(sbBuilt.experimental.v2ray_api.stats.users.includes(az.BkUsers.ownerUid()));
+    const sbReality = sbBuilt.inbounds.find((i) => i.tag === 'vless-reality-in');
+    assert.equal(sbReality.tls.reality.max_time_difference, '5m');
+    assert.ok(JSON.stringify(sbBuilt.route.rules).includes('ads.example'));
+    assert.ok(JSON.stringify(sbBuilt.route.rules).includes('example.ir'));
+
+    const xrEng = new az.XrayEngine(cfg, stateManager, { xhttp: 31011, ssWs: 31012, stats: 31091 });
+    const xrBuilt = xrEng.buildConfig();
+    assert.equal(xrBuilt.api.tag, 'az-api');
+    assert.equal(xrBuilt.policy.levels['0'].statsUserUplink, true);
+    assert.equal(xrBuilt.policy.levels['0'].connIdle, 420);
+    assert.equal(xrBuilt.policy.levels['0'].bufferSize, 1024);
+    assert.ok(xrBuilt.inbounds.some((i) => i.tag === 'az-api-in' && i.port === 31091));
+    assert.ok(JSON.stringify(xrBuilt.routing.rules).includes('ads.example'));
+
+    const panel = az.createHttpPanel(
+      cfg,
+      stateManager,
+      () => ({ singbox: true, xray: true }),
+      () => '',
+      () => {},
+      { getEngineConfigs: () => ({ singbox: sbBuilt, xray: xrBuilt }) }
+    );
+    server = panel.server;
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    const port = server.address().port;
+
+    // Preview endpoint requires auth
+    assert.equal((await httpRequest(port, 'GET', '/az/api/protocols/preview')).status, 401);
+
+    const login = await httpRequest(port, 'POST', '/az/login', {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Host: 'panel.example.com' },
+      body: 'password=' + encodeURIComponent('UnitTestPassword123!')
+    });
+    const cookie = (login.headers['set-cookie'] || [])[0].split(';')[0];
+
+    // Preview endpoint redacts private keys and includes client configs with custom routing
+    const prevRes = await httpRequest(port, 'GET', '/az/api/protocols/preview', { headers: { Cookie: cookie } });
+    assert.equal(prevRes.status, 200);
+    assert.equal(prevRes.body.includes('SECRET_PRIVATE_KEY_VALUE_123456'), false);
+    const prev = JSON.parse(prevRes.body);
+    assert.equal(prev.ok, true);
+    const prevReality = prev.singboxServer.inbounds.find((i) => i.tag === 'vless-reality-in');
+    assert.equal(prevReality.tls.reality.private_key, '[REDACTED]');
+    assert.ok(prev.clashYaml.includes('ads.example'));
+    assert.ok(prev.clashYaml.includes('example.ir'));
+    assert.ok(JSON.stringify(prev.xrayClient).includes('ads.example'));
+    assert.ok(JSON.stringify(prev.singboxClient).includes('1.2.3.4/32'));
+
+    // Traffic endpoint exposes statsEngine status
+    const trafRes = JSON.parse((await httpRequest(port, 'GET', '/az/api/traffic', { headers: { Cookie: cookie } })).body);
+    assert.ok(trafRes.statsEngine && trafRes.statsEngine.singbox && trafRes.statsEngine.xray);
+
+    // User create accepts Persian decimal digits for quota
+    const createRes = await httpRequest(port, 'POST', '/az/api/users/create', {
+      headers: { Cookie: cookie, 'X-BK-Req': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'PersianQuota', quotaGb: '۲۵٫۵' })
+    });
+    assert.equal(createRes.status, 200);
+    const created = JSON.parse(createRes.body);
+    assert.equal(created.ok, true);
+    assert.ok(Math.abs(created.user.quotaBytes - Math.round(25.5 * 1073741824)) <= 1024);
+    assert.equal(typeof created.user.online, 'boolean');
+
+    // UI assets: Maia default, 0.75rem radius, portaled menu, v4.0.7 version, presets
+    const html = fs.readFileSync(path.join(__dirname, '..', 'assets', 'panel-index.html'), 'utf8');
+    const css = fs.readFileSync(path.join(__dirname, '..', 'assets', 'panel-app.css'), 'utf8');
+    const js = fs.readFileSync(path.join(__dirname, '..', 'assets', 'panel-app.js'), 'utf8');
+    const enh = fs.readFileSync(path.join(__dirname, '..', 'assets', 'app-enhancements.js'), 'utf8');
+    assert.ok(html.includes('data-surface="elevated" data-density="spacious"'));
+    assert.ok(html.includes('--radius:0.75rem'));
+    assert.ok(html.includes('az.pg.theme.v42'));
+    assert.ok(html.includes('v4.0.7'));
+    assert.ok(html.includes('id="protoPreviewModal"'));
+    assert.ok(html.includes('id="bkuStatsEngineBadge"'));
+    assert.ok(css.includes('.az-menu.is-portaled'));
+    assert.ok(css.includes('--radius: 0.75rem'));
+    assert.ok(js.includes("KEY = 'az.pg.theme.v42'"));
+    assert.ok(js.includes("style: 'maia'"));
+    assert.ok(js.includes('function azOpenMenu('));
+    assert.ok(enh.includes("data-preset=\"iran\""));
+    assert.ok(enh.includes("data-preset=\"lowlatency\""));
+  } finally {
+    if (server) await new Promise((r) => server.close(r));
+    if (prevPw === undefined) delete process.env.PANEL_PASSWORD;
+    else process.env.PANEL_PASSWORD = prevPw;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+

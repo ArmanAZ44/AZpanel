@@ -55,28 +55,47 @@
         reality: true, vlessXhttp: true, vlessWsTls: true,
         vlessGrpcTls: true, vlessWs: false, vmessWs: false, trojanWs: false,
         vlessGrpc: false, vmessWsTls: false, trojanWsTls: false
+      },
+      iran: {
+        reality: true, vlessXhttp: true, vlessWsTls: true,
+        vlessGrpcTls: true, vlessWs: false, vmessWs: false, trojanWs: false,
+        vlessGrpc: false, vmessWsTls: false, trojanWsTls: false
+      },
+      lowlatency: {
+        reality: true, vlessXhttp: false, vlessWsTls: true,
+        vlessGrpcTls: true, vlessWs: false, vmessWs: false, trojanWs: false,
+        vlessGrpc: false, vmessWsTls: false, trojanWsTls: false
       }
     };
     var p = presets[name];
     if (!p) return;
     setProtocols(p);
-    setChecked('azpFragEnabled', name !== 'compatibility');
-    setChecked('azpNoiseEnabled', false);
-    setValue('azpFragPackets', 'tlshello');
-    setValue('azpFragLength', name === 'stealth' ? '80-180' : '100-200');
-    setValue('azpFragInterval', name === 'stealth' ? '8-18' : '10-20');
-    setValue('azpXhttpMode', 'packet-up');
+    var isAntiDpi = (name === 'stealth' || name === 'iran');
+    setChecked('azpFragEnabled', name !== 'compatibility' && name !== 'lowlatency');
+    setChecked('azpNoiseEnabled', name === 'iran');
+    setValue('azpFragPackets', name === 'iran' ? 'tlshello' : 'tlshello');
+    setValue('azpFragLength', name === 'iran' ? '50-100' : (name === 'stealth' ? '80-180' : '100-200'));
+    setValue('azpFragInterval', name === 'iran' ? '5-15' : (name === 'stealth' ? '8-18' : '10-20'));
+    setValue('azpNoiseType', 'rand');
+    setValue('azpNoisePacket', name === 'iran' ? '10-20' : '10-20');
+    setValue('azpNoiseDelay', name === 'iran' ? '10-16' : '10-16');
+    setValue('azpNoiseApplyTo', 'ip');
+    setValue('azpRealityMaxDiff', name === 'iran' ? '2m' : '1m');
+    setValue('azpXhttpMode', name === 'iran' ? 'packet-up' : (name === 'lowlatency' ? 'stream-one' : 'packet-up'));
     setChecked('azpXhttpXmux', true);
-    setChecked('azpXhttpNoGrpc', false);
-    setChecked('azpMuxEnabled', true);
-    setChecked('azpMuxPadding', true);
+    setChecked('azpXhttpNoGrpc', name === 'iran');
+    setChecked('azpXhttpNoSse', name === 'iran');
+    setChecked('azpMuxEnabled', name !== 'lowlatency');
+    setChecked('azpMuxPadding', name !== 'lowlatency');
+    setChecked('azpSniffRouteOnly', name === 'lowlatency');
+    setValue('azpDomainStrategy', name === 'iran' ? 'ipv4_only' : 'prefer_ipv4');
     setChecked('azpTfo', true);
     setChecked('azpMptcp', false);
     setChecked('azpEncOnly', true);
     setValue('azpDnsMode', 'doh');
     setValue('azpServerDns', 'local');
-    setValue('azpRoutingMode', name === 'compatibility' ? 'global' : 'private-bypass');
-    setChecked('azpBlockQuic', name === 'stealth');
+    setValue('azpRoutingMode', name === 'iran' ? 'iran-bypass' : (name === 'compatibility' ? 'global' : 'private-bypass'));
+    setChecked('azpBlockQuic', isAntiDpi);
     markDirty('protocols');
     document.querySelectorAll('.az-enhance-toolbar .az-btn[data-preset]').forEach(function (el) {
       el.classList.toggle('is-selected', el === button);
@@ -84,11 +103,14 @@
     var status = document.querySelector('.az-enhance-status');
     if (status) {
       var tr = window.__azT || function (fa) { return fa; };
-      status.textContent = name === 'stealth'
-        ? tr('پروفایل ضد DPI آماده شد؛ پیش از ذخیره SNI و Reality را بررسی کنید.', 'Anti-DPI profile applied; review SNI and Reality before saving.')
-        : (name === 'compatibility'
-          ? tr('پروفایل سازگاری آماده شد.', 'Compatibility profile applied.')
-          : tr('پروفایل متعادل آماده شد.', 'Balanced profile applied.'));
+      var msgMap = {
+        stealth: tr('پروفایل ضد DPI آماده شد؛ پیش از ذخیره SNI و Reality را بررسی کنید.', 'Anti-DPI profile applied; review SNI and Reality before saving.'),
+        iran: tr('پروفایل ایران / عبور حداکثری (Fragment + Noise + XMux) آماده شد؛ برای اعمال ذخیره کنید.', 'Iran / Max-Bypass profile (Fragment + Noise + XMux) applied; save to activate.'),
+        lowlatency: tr('پروفایل سرعت بالا (پینگ پایین، بدون Fragment/Mux) آماده شد.', 'Low-latency profile (low ping, no Fragment/Mux) applied.'),
+        compatibility: tr('پروفایل سازگاری آماده شد.', 'Compatibility profile applied.'),
+        balanced: tr('پروفایل متعادل آماده شد.', 'Balanced profile applied.')
+      };
+      status.textContent = msgMap[name] || msgMap.balanced;
     }
   }
 
@@ -97,13 +119,17 @@
     var t = wrap.querySelector('.az-enhance-toolbar__copy b');
     var s = wrap.querySelector('.az-enhance-toolbar__copy small');
     if (t) t.textContent = tr('پروفایل‌های آماده', 'Quick presets');
-    if (s) s.textContent = tr('تنظیم سریع تعادل، سازگاری یا مقاومت بیشتر', 'Quickly tune for balance, compatibility, or anti-DPI');
+    if (s) s.textContent = tr('تنظیم سریع تعادل، سازگاری، عبور حداکثری یا سرعت بالا', 'Quickly tune for balance, compatibility, bypass, or low latency');
     var bBal = wrap.querySelector('[data-preset="balanced"]');
     var bCmp = wrap.querySelector('[data-preset="compatibility"]');
     var bStl = wrap.querySelector('[data-preset="stealth"]');
+    var bIrn = wrap.querySelector('[data-preset="iran"]');
+    var bLow = wrap.querySelector('[data-preset="lowlatency"]');
     if (bBal) bBal.textContent = tr('متعادل', 'Balanced');
     if (bCmp) bCmp.textContent = tr('سازگاری', 'Compatible');
     if (bStl) bStl.textContent = tr('ضد DPI', 'Anti-DPI');
+    if (bIrn) bIrn.textContent = tr('ایران / حداکثر عبور', 'Iran / Max Bypass');
+    if (bLow) bLow.textContent = tr('سرعت بالا', 'Low Latency');
   }
 
   function mountProtocolPresets() {
@@ -121,6 +147,8 @@
         '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-preset="balanced"></button>' +
         '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-preset="compatibility"></button>' +
         '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-preset="stealth"></button>' +
+        '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-preset="iran"></button>' +
+        '<button type="button" class="az-btn az-btn--ghost az-btn--xs" data-preset="lowlatency"></button>' +
       '</div><div class="az-enhance-status" aria-live="polite"></div>';
     renderPresetCopy(wrap);
     tabs.insertAdjacentElement('afterend', wrap);

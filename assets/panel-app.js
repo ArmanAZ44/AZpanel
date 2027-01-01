@@ -453,29 +453,102 @@ const azConfirm = (function () {
 })();
 window.azConfirm = azConfirm;
 
-// --- Close open dropdown menus helper ---
+// --- Close / Open Portaled Dropdown Menus (fixes .az-card backdrop-filter containing block offset) ---
+const __azPortaledMenus = [];
 function azCloseAllMenus(except) {
-  document.querySelectorAll('.az-menu.open').forEach((m) => {
-    if (m === except) return;
-    m.classList.remove('open');
+  for (let i = __azPortaledMenus.length - 1; i >= 0; i--) {
+    const rec = __azPortaledMenus[i];
+    if (rec.menu === except) continue;
+    __azPortaledMenus.splice(i, 1);
+    const m = rec.menu;
+    m.classList.remove('open', 'is-portaled', 'is-flipped');
     m.style.position = '';
     m.style.top = '';
     m.style.bottom = '';
     m.style.left = '';
     m.style.right = '';
+    m.style.insetInlineStart = '';
+    m.style.insetInlineEnd = '';
+    m.style.maxHeight = '';
+    m.style.overflowY = '';
+    m.style.visibility = '';
+    if (rec.onClick) m.removeEventListener('click', rec.onClick);
+    if (rec.parent && rec.parent.isConnected) {
+      if (rec.next && rec.next.parentNode === rec.parent) rec.parent.insertBefore(m, rec.next);
+      else rec.parent.appendChild(m);
+    } else if (m.parentNode === document.body) {
+      m.remove();
+    }
+    if (rec.btn && rec.btn.isConnected) rec.btn.setAttribute('aria-expanded', 'false');
+  }
+  document.querySelectorAll('.az-menu.open').forEach((m) => {
+    if (m === except) return;
+    m.classList.remove('open', 'is-portaled', 'is-flipped');
+    m.style.position = '';
+    m.style.top = '';
+    m.style.bottom = '';
+    m.style.left = '';
+    m.style.right = '';
+    m.style.insetInlineStart = '';
+    m.style.insetInlineEnd = '';
     m.style.maxHeight = '';
     m.style.overflowY = '';
     const btn = document.querySelector('[aria-controls="' + m.id + '"]');
     if (btn) btn.setAttribute('aria-expanded', 'false');
   });
 }
+function azOpenMenu(btn, menu, onClick) {
+  if (!btn || !menu) return;
+  const wasOpen = menu.classList.contains('open');
+  azCloseAllMenus();
+  if (wasOpen) return;
+  const rec = { menu, parent: menu.parentNode, next: menu.nextSibling, btn, onClick: onClick || null };
+  __azPortaledMenus.push(rec);
+  if (onClick) menu.addEventListener('click', onClick);
+  menu.style.visibility = 'hidden';
+  menu.style.position = 'fixed';
+  menu.style.right = 'auto';
+  menu.style.insetInlineStart = 'auto';
+  menu.style.insetInlineEnd = 'auto';
+  menu.style.maxHeight = Math.max(160, window.innerHeight - 24) + 'px';
+  menu.style.overflowY = 'auto';
+  menu.classList.add('is-portaled', 'open');
+  document.body.appendChild(menu);
+  btn.setAttribute('aria-expanded', 'true');
+
+  const br = btn.getBoundingClientRect();
+  const mr = menu.getBoundingClientRect();
+  const mw = mr.width || 210;
+  const mh = mr.height || 260;
+  const isLtr = document.documentElement.getAttribute('dir') === 'ltr';
+  const desiredLeft = isLtr ? (br.right - mw) : br.left;
+  const left = Math.max(12, Math.min(desiredLeft, window.innerWidth - mw - 12));
+  menu.style.left = Math.round(left) + 'px';
+
+  const spaceBelow = window.innerHeight - br.bottom - 12;
+  if (spaceBelow < mh && br.top > spaceBelow) {
+    menu.classList.add('is-flipped');
+    menu.style.top = 'auto';
+    menu.style.bottom = Math.round(Math.max(12, window.innerHeight - br.top + 6)) + 'px';
+  } else {
+    menu.classList.remove('is-flipped');
+    menu.style.bottom = 'auto';
+    menu.style.top = Math.round(Math.max(12, Math.min(br.bottom + 6, window.innerHeight - mh - 12))) + 'px';
+  }
+  menu.style.visibility = '';
+}
+window.azOpenMenu = azOpenMenu;
+window.azCloseAllMenus = azCloseAllMenus;
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.az-menu-wrap')) azCloseAllMenus();
+  if (!e.target.closest('.az-menu-wrap, .az-menu.is-portaled')) azCloseAllMenus();
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') azCloseAllMenus();
 });
-window.addEventListener('scroll', () => { if (document.querySelector('.az-menu.open')) azCloseAllMenus(); }, { passive: true });
+window.addEventListener('scroll', (e) => {
+  if (e.target && e.target.classList && e.target.classList.contains('az-menu')) return;
+  if (document.querySelector('.az-menu.open')) azCloseAllMenus();
+}, { passive: true, capture: true });
 window.addEventListener('resize', () => { if (document.querySelector('.az-menu.open')) azCloseAllMenus(); });
 
 // --- Clipboard Copy ---
@@ -600,8 +673,8 @@ document.addEventListener('keydown', (e) => {
 
 // --- PasarGuard Theme Customizer Engine (persisted per-browser, zero backend dependency) ---
 window.__azTheme = (function () {
-  const KEY = 'az.pg.theme.v41';
-  const DEFAULTS = { mode: 'dark', base: 'default', accent: 'default', style: 'vega', surface: 'subtle', density: 'comfortable', radius: '0.5rem' };
+  const KEY = 'az.pg.theme.v42';
+  const DEFAULTS = { mode: 'dark', base: 'default', accent: 'default', style: 'maia', surface: 'elevated', density: 'spacious', radius: '0.75rem' };
   const STYLES = {
     vega: { label: 'Vega', desc: 'متعادل، خوانا و ظریف', surface: 'subtle', density: 'comfortable', radius: '0.5rem' },
     nova: { label: 'Nova', desc: 'فشرده، تخت و سریع', surface: 'flat', density: 'compact', radius: '0.3rem' },
@@ -670,9 +743,9 @@ window.__azTheme = (function () {
     el.setAttribute('data-theme', resolved);
     el.setAttribute('data-base', cur.base || 'default');
     el.setAttribute('data-accent', cur.accent || 'default');
-    el.setAttribute('data-surface', cur.surface || 'subtle');
-    el.setAttribute('data-density', cur.density || 'comfortable');
-    el.style.setProperty('--radius', cur.radius != null ? cur.radius : '0.5rem');
+    el.setAttribute('data-surface', cur.surface || 'elevated');
+    el.setAttribute('data-density', cur.density || 'spacious');
+    el.style.setProperty('--radius', cur.radius != null ? cur.radius : '0.75rem');
     const meta = document.getElementById('azThemeColorMeta');
     if (meta) meta.setAttribute('content', resolved === 'light' ? '#F4F4F6' : '#1B1B1D');
     const ft = document.getElementById('azFootTheme');
@@ -1181,7 +1254,6 @@ function closeDrawer() {
   if (!document.body.classList.contains('az-drawer-open')) return;
   document.body.classList.remove('az-drawer-open');
   azBurgerBtn?.setAttribute('aria-expanded', 'false');
-  if (azSideScrim) azSideScrim.hidden = true;
 }
 azBurgerBtn?.addEventListener('click', (e) => {
   e.stopPropagation();
@@ -1700,6 +1772,20 @@ document.addEventListener('DOMContentLoaded', () => {
     set('bkuMeta', isEn
       ? ('Counting since ' + new Date(d.since).toLocaleString('en-US') + ' · Monthly reset: ' + resets.toUTCString().replace(' GMT', ' UTC'))
       : ('شمارش از ' + new Date(d.since).toLocaleString('fa-IR') + ' · ریست ماه: ' + resets.toUTCString().replace(' GMT', ' UTC')));
+    const seBox = $('bkuStatsEngineBadge');
+    if (seBox && d.statsEngine) {
+      const sb = d.statsEngine.singbox || {};
+      const xr = d.statsEngine.xray || {};
+      const pill = (lbl, info) => {
+        const cls = info.active ? 'is-ok' : (info.enabled ? 'is-warn' : '');
+        const stateTxt = info.active
+          ? (isEn ? 'Active (Core StatsService)' : 'دقیق (StatsService هسته)')
+          : (info.enabled ? (isEn ? 'Socket fallback' : 'حالت جایگزین سوکت') : (isEn ? 'Off' : 'غیرفعال'));
+        return '<span class="az-stats-engine-pill ' + cls + '"><bdi dir="ltr">' + escapeHtml(lbl) + '</bdi>: ' + stateTxt + '</span>';
+      };
+      const htmlSe = pill('sing-box', sb) + pill('Xray-core', xr);
+      if (seBox.innerHTML !== htmlSe) seBox.innerHTML = htmlSe;
+    }
   }
   async function load() {
     try { render(await bkFetchJson(API)); } catch (_) {}
@@ -1832,19 +1918,26 @@ window.BkJalaliPicker = function (opts) {
     if (emit) onChangeCb();
   }
   fillYears(); fillMonths(); fillDays();
+  function resetSelectsToToday() {
+    var j = BkCal.now();
+    if (!j) return;
+    if (yearEl.querySelector('option[value="' + j.jy + '"]')) yearEl.value = j.jy;
+    monthEl.value = j.jm; fillDays(); dayEl.value = j.jd;
+  }
   function setValue(v) {
-    if (!v) { value = ''; if (previewEl) previewEl.textContent = noExpText(); return; }
+    if (!v) { value = ''; resetSelectsToToday(); if (previewEl) previewEl.textContent = noExpText(); return; }
     var j = BkCal.toJalali(BkCal.parseIso(v) || new Date()); if (!j) return;
     if (!yearEl.querySelector('option[value="' + j.jy + '"]')) { var o = document.createElement('option'); o.value = j.jy; o.textContent = faNum(j.jy); yearEl.appendChild(o); }
     yearEl.value = j.jy; monthEl.value = j.jm; fillDays(); dayEl.value = j.jd; sync(false);
   }
   function setFromDays(n) {
     var j = BkCal.toJalali(new Date(Date.now() + n * 86400000));
+    if (!yearEl.querySelector('option[value="' + j.jy + '"]')) { var o = document.createElement('option'); o.value = j.jy; o.textContent = faNum(j.jy); yearEl.appendChild(o); }
     yearEl.value = j.jy; monthEl.value = j.jm; fillDays(); dayEl.value = j.jd; sync(true);
   }
   [yearEl, monthEl].forEach(function (el) { el.addEventListener('change', function () { fillDays(); sync(true); }); });
   dayEl.addEventListener('change', function () { sync(true); });
-  if (clearEl) clearEl.addEventListener('click', function () { value = ''; if (previewEl) previewEl.textContent = noExpText(); onChangeCb(); });
+  if (clearEl) clearEl.addEventListener('click', function () { value = ''; resetSelectsToToday(); if (previewEl) previewEl.textContent = noExpText(); onChangeCb(); });
   document.querySelectorAll('.azj-quick button[data-addays]').forEach(function (b) {
     b.addEventListener('click', function () { setFromDays(+b.getAttribute('data-addays')); });
   });
@@ -1852,8 +1945,9 @@ window.BkJalaliPicker = function (opts) {
     fillYears(); fillMonths(); fillDays();
     if (value) sync(false); else if (previewEl) previewEl.textContent = noExpText();
   });
+  resetSelectsToToday();
   if (previewEl) previewEl.textContent = noExpText();
-  return { get: function () { return value; }, set: setValue, setFromDays: setFromDays, clear: function () { value = ''; if (previewEl) previewEl.textContent = noExpText(); } };
+  return { get: function () { return value; }, set: setValue, setFromDays: setFromDays, clear: function () { value = ''; resetSelectsToToday(); if (previewEl) previewEl.textContent = noExpText(); } };
 };
 
 // --- Users Manager View (full-width 72px rows, modal, drawer, bulk, confirm dialogs) ---
@@ -1865,6 +1959,14 @@ window.BkJalaliPicker = function (opts) {
   var modalDirty = false, modalSnapshot = '', drawerUserId = '', modalLastFocus = null, drawerLastFocus = null;
   var fmt = function (b) { return bkFmtBytes(b); };
   var esc = escapeHtml;
+  var normNum = function (v) {
+    return String(v == null ? '' : v)
+      .replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); })
+      .replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+      .replace(/٫/g, '.')
+      .replace(/,/g, '.')
+      .trim();
+  };
 
   async function api(path, body) {
     return bkFetchJson(API + path, body ? { method: 'POST', body: body } : undefined);
@@ -1881,7 +1983,7 @@ window.BkJalaliPicker = function (opts) {
 
   function renderStats(t) {
     var el = $('azuStats'); if (!el || !t) return;
-    var online = users.reduce(function (acc, u) { return acc + (u.live > 0 ? 1 : 0); }, 0);
+    var online = users.reduce(function (acc, u) { return acc + ((u.live > 0 || u.online) ? 1 : 0); }, 0);
     el.innerHTML =
       '<div class="azu-stat"><span class="k">کل کاربران</span><b class="v">' + faNum(t.users) + '</b></div>' +
       '<div class="azu-stat"><span class="k">فعال / آنلاین</span><b class="v">' + faNum(t.active) + ' / ' + faNum(online) + '</b></div>' +
@@ -1900,7 +2002,8 @@ window.BkJalaliPicker = function (opts) {
 
   function syncBulkBar() {
     var bar = $('azuBulk'), count = $('azuSelectedCount'), selectAll = $('azuSelectAll');
-    selected.forEach(function (id) { if (!users.some(function (u) { return u.id === id && !u.isOwner; })) selected.delete(id); });
+    var visIds = new Set(visible().filter(function (u) { return !u.isOwner; }).map(function (u) { return u.id; }));
+    selected.forEach(function (id) { if (!visIds.has(id)) selected.delete(id); });
     if (count) count.textContent = faNum(selected.size);
     if (bar) bar.hidden = selected.size === 0;
     if (selectAll) {
@@ -1919,7 +2022,7 @@ window.BkJalaliPicker = function (opts) {
     var f = $('azuFilter') ? $('azuFilter').value : 'all';
     var s = $('azuSort') ? $('azuSort').value : 'created';
     var list = users.filter(function (u) {
-      if (q && (String(u.name) + ' ' + String(u.note) + ' ' + String(u.subName || '') + ' ' + String(u.nodePrefix || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (String(u.name) + ' ' + String(u.note) + ' ' + String(u.subName || '') + ' ' + String(u.nodePrefix || '') + ' ' + String(u.uuid || '') + ' ' + String(u.uid || '') + ' ' + String(u.token || '')).toLowerCase().indexOf(q) < 0) return false;
       if (f === 'active' && !u.active) return false;
       if (f === 'inactive' && u.enabled) return false;
       if (f === 'expired' && !u.expired) return false;
@@ -1951,6 +2054,7 @@ window.BkJalaliPicker = function (opts) {
   function render() {
     var listEl = $('azuList'), wrap = $('azuTableWrap'), empty = $('azuEmpty'), emptyMsg = $('azuEmptyMsg'), emptyAct = $('azuEmptyAction');
     if (!listEl) return;
+    azCloseAllMenus();
     syncSortHeaders();
     var list = visible();
     if (!list.length) {
@@ -2009,7 +2113,7 @@ window.BkJalaliPicker = function (opts) {
                 '<span class="azu-name-txt" title="' + esc(u.name) + '">' + esc(u.name) + '</span>' +
                 (u.isOwner ? '<span class="azu-owner-lbl">(مالک)</span>' : '') +
                 statusBadge(u) +
-                (u.live > 0 ? '<span class="az-badge violet">' + faNum(u.live) + ' آنلاین</span>' : '') +
+                ((u.live > 0 || u.online) ? '<span class="az-badge violet">' + (u.live > 0 ? faNum(u.live) + ' آنلاین' : 'آنلاین') + '</span>' : '') +
               '</div>' +
               (u.note ? '<span class="azu-note-line" title="' + esc(u.note) + '">' + esc(u.note) + '</span>' : '') +
             '</div>' +
@@ -2068,7 +2172,8 @@ window.BkJalaliPicker = function (opts) {
     if (window.__azI18n) window.__azI18n.apply($('azuList'));
   }
 
-  async function load() {
+  async function load(opts) {
+    var fromTimer = !!(opts && opts.fromTimer);
     try {
       var d = await api('');
       if (d && d.ok) {
@@ -2078,8 +2183,13 @@ window.BkJalaliPicker = function (opts) {
           if (!found || found.isOwner) selected.delete(id);
         });
         renderStats(d.totals);
-        render();
-        if (drawerUserId && $('userDrawer')?.classList.contains('open')) openDrawerById(drawerUserId);
+        if (!(fromTimer && document.querySelector('.az-menu.open'))) {
+          render();
+        }
+        if (drawerUserId && $('userDrawer')?.classList.contains('open')) {
+          if (users.some(function (u) { return u.id === drawerUserId; })) openDrawerById(drawerUserId);
+          else closeUserDrawer();
+        }
       }
     } catch (_) {
       var listEl = $('azuList');
@@ -2167,7 +2277,7 @@ window.BkJalaliPicker = function (opts) {
       $('azuName').setAttribute('aria-invalid', 'true');
       valid = false;
     }
-    var qRaw = $('azuQuota').value.trim();
+    var qRaw = normNum($('azuQuota').value);
     if (qRaw !== '') {
       var qNum = Number(qRaw);
       if (!isFinite(qNum) || qNum < 0) {
@@ -2181,9 +2291,10 @@ window.BkJalaliPicker = function (opts) {
   }
   async function submitForm() {
     if (!validateForm()) return;
+    var qParsed = parseFloat(normNum($('azuQuota').value));
     var payload = {
       name: $('azuName').value.trim(),
-      quotaGb: parseFloat($('azuQuota').value) || 0,
+      quotaGb: isFinite(qParsed) && qParsed > 0 ? qParsed : 0,
       expiry: picker ? picker.get() : '',
       note: $('azuNote').value.trim(),
       subName: $('azuSubName') ? $('azuSubName').value.trim() : '',
@@ -2208,6 +2319,12 @@ window.BkJalaliPicker = function (opts) {
   });
   $('userModal')?.addEventListener('input', function () { modalDirty = (getFormSnapshot() !== modalSnapshot); });
   $('userModal')?.addEventListener('change', function () { modalDirty = (getFormSnapshot() !== modalSnapshot); });
+  $('userModal')?.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target && e.target.matches('#azuName, #azuNote, #azuQuota, #azuSubName, #azuPrefix')) {
+      e.preventDefault();
+      submitForm();
+    }
+  });
   $('userModalCloseBtn')?.addEventListener('click', function () { closeUserModal(false); });
   $('azuCancelBtn')?.addEventListener('click', function () { closeUserModal(false); });
   $('userModal')?.addEventListener('click', function (e) { if (e.target.id === 'userModal') closeUserModal(false); });
@@ -2311,9 +2428,20 @@ window.BkJalaliPicker = function (opts) {
     }
     var qBtn = e.target.closest('[data-drawer-addq]');
     if (qBtn) {
-      qBtn.disabled = true;
+      var qid = qBtn.getAttribute('data-drawer-addq');
       var qq = parseFloat(qBtn.getAttribute('data-gb')) || 10;
-      try { await api('/update', { id: qBtn.getAttribute('data-drawer-addq'), addQuotaGb: qq }); showToast(faNum(qq) + ' گیگابایت حجم اضافه شد', 'ok'); await load(); }
+      var qu = users.find(function (x) { return x.id === qid; });
+      if (qu && !(qu.quotaBytes > 0)) {
+        var capOk = await azConfirm({
+          title: 'محدود کردن کاربر نامحدود',
+          message: 'کاربر «' + qu.name + '» نامحدود است. با افزودن حجم، سقف مصرف روی ' + faNum(qq) + ' گیگابایت تنظیم شود؟',
+          okText: 'تنظیم سقف',
+          danger: true
+        });
+        if (!capOk) return;
+      }
+      qBtn.disabled = true;
+      try { await api('/update', { id: qid, addQuotaGb: qq }); showToast(faNum(qq) + ' گیگابایت حجم اضافه شد', 'ok'); await load(); }
       catch (err) { showToast(err.message || 'تمدید ناموفق بود', 'bad'); }
       qBtn.disabled = false; return;
     }
@@ -2357,9 +2485,7 @@ window.BkJalaliPicker = function (opts) {
   var expBtn = $('azuExportMenuBtn'), expMenu = $('azuExportMenu');
   expBtn?.addEventListener('click', function (e) {
     e.stopPropagation();
-    var open = expMenu.classList.toggle('open');
-    expBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    azCloseAllMenus(open ? expMenu : null);
+    azOpenMenu(expBtn, expMenu);
   });
   expMenu?.addEventListener('click', function () { azCloseAllMenus(); });
   if ($('azuExportJson')) $('azuExportJson').href = API + '/export?format=json';
@@ -2391,6 +2517,7 @@ window.BkJalaliPicker = function (opts) {
     var b = e.target.closest('button[data-bulk]'); if (!b) return;
     var action = b.getAttribute('data-bulk');
     if (action === 'clear') { selected.clear(); render(); return; }
+    syncBulkBar();
     var ids = Array.from(selected);
     if (!ids.length) return;
     if (action === 'reset') {
@@ -2401,15 +2528,22 @@ window.BkJalaliPicker = function (opts) {
     }
     b.disabled = true;
     var okCount = 0;
+    var stillBlocked = 0;
     try {
       for (var i = 0; i < ids.length; i++) {
-        if (action === 'enable' || action === 'disable') await api('/update', { id: ids[i], enabled: action === 'enable' });
-        else if (action === 'kick') await api('/kick', { id: ids[i] });
+        if (action === 'enable' || action === 'disable') {
+          var res = await api('/update', { id: ids[i], enabled: action === 'enable' });
+          if (action === 'enable' && res && res.user && (res.user.expired || res.user.overQuota)) stillBlocked++;
+        } else if (action === 'kick') await api('/kick', { id: ids[i] });
         else if (action === 'reset') await api('/reset', { id: ids[i] });
         okCount++;
       }
       selected.clear();
-      showToast('عملیات گروهی انجام شد', 'ok');
+      if (action === 'enable' && stillBlocked > 0) {
+        showToast('فعال‌سازی انجام شد؛ ' + faNum(stillBlocked) + ' کاربر همچنان منقضی یا بدون حجم است', 'warn');
+      } else {
+        showToast('عملیات گروهی انجام شد', 'ok');
+      }
     } catch (err) {
       showToast((okCount ? faNum(okCount) + ' مورد انجام شد؛ خطا: ' : '') + (err.message || 'ناموفق بود'), 'bad');
     } finally {
@@ -2424,40 +2558,10 @@ window.BkJalaliPicker = function (opts) {
     $(id).addEventListener('change', render);
   });
 
-  // --- Row Events ---
-  $('azuList')?.addEventListener('click', async function (e) {
-    var b = e.target.closest('[data-act]'); if (!b) return;
+  // --- Row Events (works for both table rows and body-portaled dropdown menus) ---
+  async function handleRowAction(b) {
+    if (!b) return;
     var act = b.getAttribute('data-act');
-    if (act === 'menu') {
-      e.stopPropagation();
-      var menu = document.getElementById(b.getAttribute('aria-controls'));
-      if (!menu) return;
-      var wasOpen = menu.classList.contains('open');
-      azCloseAllMenus();
-      if (wasOpen) return;
-      menu.classList.add('open');
-      b.setAttribute('aria-expanded', 'true');
-      var br = b.getBoundingClientRect();
-      menu.style.position = 'fixed';
-      menu.style.right = 'auto';
-      menu.style.maxHeight = Math.max(160, window.innerHeight - 24) + 'px';
-      menu.style.overflowY = 'auto';
-      var mr = menu.getBoundingClientRect();
-      var mw = mr.width || 210;
-      var mh = mr.height || 260;
-      var left = Math.max(12, Math.min(br.left, window.innerWidth - mw - 12));
-      menu.style.left = Math.round(left) + 'px';
-      var spaceBelow = window.innerHeight - br.bottom - 12;
-      if (spaceBelow < mh && br.top > spaceBelow) {
-        menu.style.top = 'auto';
-        menu.style.bottom = Math.round(window.innerHeight - br.top + 6) + 'px';
-      } else {
-        menu.style.bottom = 'auto';
-        menu.style.top = Math.round(Math.min(br.bottom + 6, window.innerHeight - mh - 12)) + 'px';
-      }
-      return;
-    }
-    azCloseAllMenus();
     if (act === 'copy') { copyTextToClipboard(b.getAttribute('data-v'), 'لینک اشتراک کپی شد'); bkFlashCopied(b); return; }
     if (act === 'qr') { openQr(b.getAttribute('data-v'), b.getAttribute('data-t') || 'کد QR اشتراک'); return; }
     var id = b.getAttribute('data-id');
@@ -2470,11 +2574,26 @@ window.BkJalaliPicker = function (opts) {
       if (act === 'toggle') {
         var nextOn = b.getAttribute('data-on') !== '1';
         if (!nextOn && !(await azConfirm({ title: 'مسدودسازی کاربر', message: 'دسترسی «' + b.getAttribute('data-nm') + '» مسدود شود؟', okText: 'مسدودسازی', danger: true }))) return;
-        await api('/update', { id: id, enabled: nextOn });
-        showToast(nextOn ? 'کاربر فعال شد' : 'کاربر مسدود شد', 'ok');
+        var togRes = await api('/update', { id: id, enabled: nextOn });
+        if (nextOn && togRes && togRes.user && (togRes.user.expired || togRes.user.overQuota)) {
+          showToast('کاربر فعال شد، اما به دلیل انقضا یا اتمام حجم همچنان مسدود است', 'warn');
+        } else {
+          showToast(nextOn ? 'کاربر فعال شد' : 'کاربر مسدود شد', 'ok');
+        }
       } else if (act === 'addq') {
-        await api('/update', { id: id, addQuotaGb: parseFloat(b.getAttribute('data-gb')) });
-        showToast(faNum(b.getAttribute('data-gb')) + ' گیگابایت حجم اضافه شد', 'ok');
+        var gb = parseFloat(b.getAttribute('data-gb')) || 0;
+        var targetU = users.find(function (x) { return x.id === id; });
+        if (targetU && !(targetU.quotaBytes > 0)) {
+          var capOk = await azConfirm({
+            title: 'محدود کردن کاربر نامحدود',
+            message: 'کاربر «' + targetU.name + '» نامحدود است. با افزودن حجم، سقف مصرف روی ' + faNum(gb) + ' گیگابایت تنظیم شود؟',
+            okText: 'تنظیم سقف',
+            danger: true
+          });
+          if (!capOk) return;
+        }
+        await api('/update', { id: id, addQuotaGb: gb });
+        showToast(faNum(gb) + ' گیگابایت حجم اضافه شد', 'ok');
       } else if (act === 'addd') {
         await api('/update', { id: id, extendDays: parseFloat(b.getAttribute('data-days')) });
         showToast(faNum(b.getAttribute('data-days')) + ' روز تمدید شد', 'ok');
@@ -2498,6 +2617,28 @@ window.BkJalaliPicker = function (opts) {
     } catch (err) {
       showToast(err.message || 'عملیات ناموفق بود', 'bad');
     }
+  }
+  function handlePortaledMenuClick(e) {
+    var link = e.target.closest('a.az-menu-item');
+    if (link) { azCloseAllMenus(); return; }
+    var b = e.target.closest('[data-act]');
+    if (!b) return;
+    e.stopPropagation();
+    azCloseAllMenus();
+    handleRowAction(b);
+  }
+  $('azuList')?.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var act = b.getAttribute('data-act');
+    if (act === 'menu') {
+      e.stopPropagation();
+      var menu = document.getElementById(b.getAttribute('aria-controls'));
+      if (!menu) return;
+      azOpenMenu(b, menu, handlePortaledMenuClick);
+      return;
+    }
+    azCloseAllMenus();
+    handleRowAction(b);
   });
   $('azuList')?.addEventListener('keydown', function (e) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.azu-identity[data-act="drawer"]')) {
@@ -2514,10 +2655,10 @@ window.BkJalaliPicker = function (opts) {
 
   window.addEventListener('hashchange', function () { if (/users?|home/.test(window.location.hash)) load(); });
   window.addEventListener('az-lang-change', function () { render(); load(); });
-  document.addEventListener('visibilitychange', function () { if ($('viewUsers').classList.contains('active') && document.visibilityState === 'visible') load(); });
+  document.addEventListener('visibilitychange', function () { if ($('viewUsers').classList.contains('active') && document.visibilityState === 'visible') load({ fromTimer: true }); });
   (function schedule() {
     setTimeout(async function () {
-      if ($('viewUsers').classList.contains('active') && document.visibilityState === 'visible') await load();
+      if ($('viewUsers').classList.contains('active') && document.visibilityState === 'visible') await load({ fromTimer: true });
       schedule();
     }, 15000);
   })();
@@ -2696,6 +2837,7 @@ window.BkJalaliPicker = function (opts) {
     $('azpRealityFp').value = r.fingerprintMode || 'rotate';
     $('azpRealityFlow').value = r.flow || '';
     $('azpRealitySpiderX').value = r.spiderX || '/';
+    if ($('azpRealityMaxDiff')) $('azpRealityMaxDiff').value = r.maxTimeDiff || '1m';
     renderRealityInfo(reality);
 
     var t = p.tls || {}, ex = p.export || {};
@@ -2727,14 +2869,26 @@ window.BkJalaliPicker = function (opts) {
     $('azpFragPackets').value = tu.fragmentPackets || 'tlshello';
     $('azpFragLength').value = tu.fragmentLength || '100-200';
     $('azpFragInterval').value = tu.fragmentInterval || '10-20';
+    if ($('azpNoiseType')) $('azpNoiseType').value = tu.noiseType || 'rand';
+    if ($('azpNoisePacket')) $('azpNoisePacket').value = tu.noisePacket || '10-20';
+    if ($('azpNoiseDelay')) $('azpNoiseDelay').value = tu.noiseDelay || '10-16';
+    if ($('azpNoiseApplyTo')) $('azpNoiseApplyTo').value = tu.noiseApplyTo || 'ip';
     $('azpXhttpMode').value = xh.mode || 'packet-up';
     $('azpXhttpAlpn').value = (xh.alpn || ['h2']).join(',');
     $('azpXhttpPad').value = xh.xPaddingBytes || '100-1000';
+    if ($('azpXhttpPadHdr')) $('azpXhttpPadHdr').value = xh.xPaddingHeader || '';
     $('azpXhttpConc').value = xh.maxConcurrency || '16-32';
+    if ($('azpXhttpMaxConn')) $('azpXhttpMaxConn').value = xh.maxConnections != null ? xh.maxConnections : 0;
+    if ($('azpXhttpReuse')) $('azpXhttpReuse').value = xh.cMaxReuseTimes != null ? xh.cMaxReuseTimes : 0;
+    if ($('azpXhttpHMaxReq')) $('azpXhttpHMaxReq').value = xh.hMaxRequestTimes || '';
+    if ($('azpXhttpHMaxSec')) $('azpXhttpHMaxSec').value = xh.hMaxReusableSecs || '';
+    if ($('azpXhttpHKeep')) $('azpXhttpHKeep').value = xh.hKeepAlivePeriod != null ? xh.hKeepAlivePeriod : 0;
     $('azpXhttpMaxPost').value = xh.scMaxEachPostBytes || 1000000;
     $('azpXhttpMinInt').value = xh.scMinPostsIntervalMs || 30;
+    if ($('azpXhttpBufPosts')) $('azpXhttpBufPosts').value = xh.scMaxBufferedPosts != null ? xh.scMaxBufferedPosts : 30;
     $('azpXhttpXmux').checked = xh.xmux !== false;
     $('azpXhttpNoGrpc').checked = !!xh.noGRPCHeader;
+    if ($('azpXhttpNoSse')) $('azpXhttpNoSse').checked = !!xh.noSSEHeader;
     $('azpMuxProto').value = tu.muxProtocol || 'h2mux';
     $('azpMuxStreams').value = tu.muxMaxStreams || 8;
     $('azpWsEarly').value = tr.wsEarlyData != null ? tr.wsEarlyData : 2560;
@@ -2742,6 +2896,13 @@ window.BkJalaliPicker = function (opts) {
     if ($('azpGrpcIdle')) $('azpGrpcIdle').value = tr.grpcIdleTimeout != null ? tr.grpcIdleTimeout : 60;
     if ($('azpGrpcHealth')) $('azpGrpcHealth').value = tr.grpcHealthTimeout != null ? tr.grpcHealthTimeout : 20;
     if ($('azpTcpKeepAlive')) $('azpTcpKeepAlive').value = tu.tcpKeepAliveIdle != null ? tu.tcpKeepAliveIdle : 60;
+    if ($('azpConnIdle')) $('azpConnIdle').value = tu.connIdle != null ? tu.connIdle : 300;
+    if ($('azpBufferSize')) $('azpBufferSize').value = tu.bufferSize != null ? tu.bufferSize : 512;
+    if ($('azpDomainStrategy')) $('azpDomainStrategy').value = tu.domainStrategy || 'prefer_ipv4';
+    if ($('azpSniffRouteOnly')) $('azpSniffRouteOnly').checked = !!tu.sniffRouteOnly;
+    if ($('azpDirectDomains')) $('azpDirectDomains').value = (tu.customDirectDomains || []).join('\n');
+    if ($('azpBlockDomains')) $('azpBlockDomains').value = (tu.customBlockDomains || []).join('\n');
+    if ($('azpBlockIps')) $('azpBlockIps').value = (tu.customBlockIps || []).join('\n');
     var pa = p.paths || {};
     var pathMap = { azpPathVlessWs: 'vlessWs', azpPathVmessWs: 'vmessWs', azpPathTrojanWs: 'trojanWs', azpPathXhttp: 'xhttp' };
     Object.keys(pathMap).forEach(function (id) { var el = $(id); if (el) el.value = pa[pathMap[id]] || ''; });
@@ -2763,6 +2924,10 @@ window.BkJalaliPicker = function (opts) {
     renderCustomNodes();
   }
 
+  function splitList(id) {
+    return ($(id)?.value || '').split(/[\n,;]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+
   function collectPayload() {
     var enable = {};
     document.querySelectorAll('#azpEnableGrid [data-pen]').forEach(function (inp) {
@@ -2775,7 +2940,8 @@ window.BkJalaliPicker = function (opts) {
         targetPort: parseInt($('azpRealityPort').value, 10) || 443,
         fingerprintMode: $('azpRealityFp').value,
         flow: $('azpRealityFlow').value,
-        spiderX: ($('azpRealitySpiderX').value || '/').trim()
+        spiderX: ($('azpRealitySpiderX').value || '/').trim(),
+        maxTimeDiff: $('azpRealityMaxDiff')?.value || '1m'
       },
       tls: {
         sni: ($('azpTlsSni').value || '').trim(),
@@ -2806,11 +2972,19 @@ window.BkJalaliPicker = function (opts) {
         mode: $('azpXhttpMode').value,
         alpn: ($('azpXhttpAlpn').value || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean),
         xPaddingBytes: ($('azpXhttpPad').value || '100-1000').trim(),
+        xPaddingHeader: ($('azpXhttpPadHdr')?.value || '').trim(),
         maxConcurrency: ($('azpXhttpConc').value || '16-32').trim(),
+        maxConnections: parseInt($('azpXhttpMaxConn')?.value, 10) || 0,
+        cMaxReuseTimes: parseInt($('azpXhttpReuse')?.value, 10) || 0,
+        hMaxRequestTimes: ($('azpXhttpHMaxReq')?.value || '').trim(),
+        hMaxReusableSecs: ($('azpXhttpHMaxSec')?.value || '').trim(),
+        hKeepAlivePeriod: parseInt($('azpXhttpHKeep')?.value, 10) || 0,
         scMaxEachPostBytes: parseInt($('azpXhttpMaxPost').value, 10) || 1000000,
         scMinPostsIntervalMs: parseInt($('azpXhttpMinInt').value, 10) || 30,
+        scMaxBufferedPosts: parseInt($('azpXhttpBufPosts')?.value, 10) || 30,
         xmux: $('azpXhttpXmux').checked,
-        noGRPCHeader: $('azpXhttpNoGrpc').checked
+        noGRPCHeader: $('azpXhttpNoGrpc').checked,
+        noSSEHeader: $('azpXhttpNoSse') ? $('azpXhttpNoSse').checked : false
       },
       transports: {
         wsEarlyData: parseInt($('azpWsEarly').value, 10) || 0,
@@ -2831,10 +3005,18 @@ window.BkJalaliPicker = function (opts) {
         fragmentPackets: $('azpFragPackets').value,
         fragmentLength: ($('azpFragLength').value || '100-200').trim(),
         fragmentInterval: ($('azpFragInterval').value || '10-20').trim(),
+        noiseType: $('azpNoiseType')?.value || 'rand',
+        noisePacket: ($('azpNoisePacket')?.value || '10-20').trim(),
+        noiseDelay: ($('azpNoiseDelay')?.value || '10-16').trim(),
+        noiseApplyTo: $('azpNoiseApplyTo')?.value || 'ip',
         muxProtocol: $('azpMuxProto').value,
         muxMaxStreams: parseInt($('azpMuxStreams').value, 10) || 8,
         tcpCongestion: $('azpTcpCc').value,
         tcpKeepAliveIdle: parseInt($('azpTcpKeepAlive')?.value, 10) || 60,
+        connIdle: parseInt($('azpConnIdle')?.value, 10) || 300,
+        bufferSize: parseInt($('azpBufferSize')?.value, 10) || 512,
+        domainStrategy: $('azpDomainStrategy')?.value || 'prefer_ipv4',
+        sniffRouteOnly: $('azpSniffRouteOnly') ? $('azpSniffRouteOnly').checked : false,
         muxEnabled: $('azpMuxEnabled').checked,
         muxPadding: $('azpMuxPadding').checked,
         tcpFastOpen: $('azpTfo').checked,
@@ -2846,7 +3028,10 @@ window.BkJalaliPicker = function (opts) {
         serverDnsMode: $('azpServerDns').value,
         blockAds: $('azpBlockAds').checked,
         blockBitTorrent: $('azpBlockBt').checked,
-        blockQuic: $('azpBlockQuic').checked
+        blockQuic: $('azpBlockQuic').checked,
+        customDirectDomains: splitList('azpDirectDomains'),
+        customBlockDomains: splitList('azpBlockDomains'),
+        customBlockIps: splitList('azpBlockIps')
       },
       customNodes: customNodes
     };
@@ -2893,6 +3078,26 @@ window.BkJalaliPicker = function (opts) {
     } catch (err) { showToast(err.message || 'ذخیره نشد', 'bad'); }
     b.disabled = false; b.classList.remove('is-loading');
   });
+  function randHex(bytes) {
+    try {
+      var arr = new Uint8Array(bytes);
+      window.crypto.getRandomValues(arr);
+      return Array.from(arr, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+    } catch (_) {
+      var s = '';
+      for (var i = 0; i < bytes * 2; i++) s += Math.floor(Math.random() * 16).toString(16);
+      return s;
+    }
+  }
+  $('azpPathRandomBtn')?.addEventListener('click', function () {
+    if ($('azpPathVlessWs')) $('azpPathVlessWs').value = '/ws-' + randHex(5);
+    if ($('azpPathVmessWs')) $('azpPathVmessWs').value = '/vm-' + randHex(5);
+    if ($('azpPathTrojanWs')) $('azpPathTrojanWs').value = '/tr-' + randHex(5);
+    if ($('azpPathXhttp')) $('azpPathXhttp').value = '/xh-' + randHex(6);
+    if ($('azpPathGrpc')) $('azpPathGrpc').value = 'svc' + randHex(4);
+    if (window.__bkDirty) window.__bkDirty.set('protocols', true);
+    showToast('مسیرهای تصادفی ساخته شد؛ برای اعمال ذخیره کنید', 'info');
+  });
   $('azpPathResetBtn')?.addEventListener('click', function () {
     ['azpPathVlessWs', 'azpPathVmessWs', 'azpPathTrojanWs', 'azpPathXhttp', 'azpPathGrpc'].forEach(function (id) {
       var el = $(id); if (el) el.value = '';
@@ -2900,6 +3105,111 @@ window.BkJalaliPicker = function (opts) {
     if (window.__bkDirty) window.__bkDirty.set('protocols', true);
     showToast('مسیرها خالی شد؛ برای اعمال ذخیره کنید', 'info');
   });
+  $('azpExportJsonBtn')?.addEventListener('click', function () {
+    try {
+      var blob = new Blob([JSON.stringify(collectPayload(), null, 2)], { type: 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'azpanel-protocols-v4.0.7.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      showToast('فایل JSON دانلود شد', 'ok');
+    } catch (err) {
+      showToast(err.message || 'خطا در ساخت خروجی JSON', 'bad');
+    }
+  });
+  $('azpImportJsonBtn')?.addEventListener('click', function () {
+    $('azpImportFile')?.click();
+  });
+  $('azpImportFile')?.addEventListener('change', function (e) {
+    var file = e.target && e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(String(reader.result || ''));
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('invalid');
+        var proto = (parsed.protocols && typeof parsed.protocols === 'object') ? parsed.protocols : parsed;
+        fillForm(proto, null);
+        if (window.__bkDirty) window.__bkDirty.set('protocols', true);
+        showToast('تنظیمات پروتکل از فایل JSON بارگذاری شد؛ برای اعمال ذخیره کنید', 'info');
+      } catch (_) {
+        showToast('فایل JSON نامعتبر است', 'bad');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  // --- Live Config Preview Modal (3x-ui style) ---
+  var previewData = {};
+  var activePrevTab = 'singboxServer';
+  var prevLastFocus = null;
+  function renderPreviewTab(tab) {
+    activePrevTab = tab || 'singboxServer';
+    document.querySelectorAll('#azpPreviewTabs .az-subtab').forEach(function (btn) {
+      var on = btn.getAttribute('data-prevtab') === activePrevTab;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    var code = $('azpPreviewCode');
+    if (!code) return;
+    var val = previewData[activePrevTab];
+    if (val == null || val === '') code.textContent = '// Not available yet (engine inactive or empty)';
+    else if (typeof val === 'string') code.textContent = val;
+    else code.textContent = JSON.stringify(val, null, 2);
+  }
+  function closePreviewModal() {
+    var m = $('protoPreviewModal');
+    if (!m || !m.classList.contains('open')) return;
+    m.classList.remove('open');
+    azSyncBodyLock();
+    if (prevLastFocus && typeof prevLastFocus.focus === 'function') { try { prevLastFocus.focus(); } catch (_) {} }
+  }
+  $('azpPreviewBtn')?.addEventListener('click', async function () {
+    var m = $('protoPreviewModal');
+    var code = $('azpPreviewCode');
+    if (!m) return;
+    prevLastFocus = document.activeElement;
+    if (code) code.textContent = 'در حال بارگذاری…';
+    m.classList.add('open');
+    azSyncBodyLock();
+    try {
+      var d = await bkFetchJson(API_ROOT + '/api/protocols/preview');
+      previewData = {
+        singboxServer: d.singboxServer,
+        xrayServer: d.xrayServer,
+        xrayClient: d.xrayClient,
+        singboxClient: d.singboxClient,
+        clashYaml: d.clashYaml
+      };
+      renderPreviewTab(activePrevTab);
+    } catch (err) {
+      if (code) code.textContent = err.message || 'خطا در دریافت پیش‌نمایش کانفیگ';
+      showToast(err.message || 'خطا در دریافت پیش‌نمایش کانفیگ', 'bad');
+    }
+  });
+  $('azpPreviewTabs')?.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-prevtab]');
+    if (b) renderPreviewTab(b.getAttribute('data-prevtab'));
+  });
+  $('azpPreviewCopyBtn')?.addEventListener('click', function () {
+    var txt = $('azpPreviewCode')?.textContent || '';
+    if (txt) copyTextToClipboard(txt, 'محتوا کپی شد');
+  });
+  $('protoPreviewCloseBtn')?.addEventListener('click', closePreviewModal);
+  $('protoPreviewDoneBtn')?.addEventListener('click', closePreviewModal);
+  $('protoPreviewModal')?.addEventListener('click', function (e) { if (e.target.id === 'protoPreviewModal') closePreviewModal(); });
+  document.addEventListener('keydown', function (e) {
+    var m = $('protoPreviewModal');
+    if (!m || !m.classList.contains('open')) return;
+    if (e.key === 'Escape' && !$('confirmModal')?.classList.contains('open')) { e.preventDefault(); closePreviewModal(); return; }
+    azTrapFocus(m, e);
+  });
+
   $('azpResetBtn')?.addEventListener('click', async function () {
     if (!(await azConfirm({ title: 'بازنشانی پروتکل‌ها', message: 'تمام تنظیمات پروتکل‌ها و قدرت کانفیگ به پیش‌فرض برگردانده شود؟', okText: 'بازنشانی', danger: true }))) return;
     try {
@@ -2915,18 +3225,30 @@ window.BkJalaliPicker = function (opts) {
     catch (err) { showToast(err.message || 'ری‌استارت ناموفق بود', 'bad'); }
     b.disabled = false;
   });
+  var lastHealthySnis = [];
   $('azpProbeSniBtn')?.addEventListener('click', async function () {
-    var b = $('azpProbeSniBtn'), box = $('azpSniResults');
+    var b = $('azpProbeSniBtn'), box = $('azpSniResults'), pickBtn = $('azpPickHealthySniBtn');
     var list = ($('azpRealityTargets').value || '').split(/[\n,;\s]+/).map(function (x) { return x.trim(); }).filter(Boolean);
     if (!list.length) { showToast('ابتدا حداقل یک دامنه وارد کنید', 'warn'); return; }
+    lastHealthySnis = [];
+    if (pickBtn) pickBtn.hidden = true;
     b.disabled = true; box.hidden = false; box.innerHTML = '<div class="az-sni-row">در حال بررسی…</div>';
     try {
       var d = await bkFetchJson(API_ROOT + '/api/protocols/probe-sni', { method: 'POST', body: { targets: list, port: parseInt($('azpRealityPort').value, 10) || 443 } });
-      box.innerHTML = (d.results || []).map(function (r) {
+      var results = d.results || [];
+      lastHealthySnis = results.filter(function (r) { return r && r.ok && r.target; }).map(function (r) { return r.target; });
+      if (pickBtn) pickBtn.hidden = lastHealthySnis.length === 0;
+      box.innerHTML = results.map(function (r) {
         return '<div class="az-sni-row ' + (r.ok ? 'ok' : 'bad') + '"><b dir="ltr">' + escapeHtml(r.target) + '</b><span dir="ltr">' + (r.ok ? (escapeHtml(r.tlsVersion) + (r.h2 ? ' · h2' : '') + ' · ' + faNum(r.ms) + ' ms') : escapeHtml(r.error || 'خطا')) + '</span></div>';
       }).join('');
     } catch (err) { box.innerHTML = '<div class="az-sni-row bad">' + escapeHtml(err.message || 'خطا') + '</div>'; }
     b.disabled = false;
+  });
+  $('azpPickHealthySniBtn')?.addEventListener('click', function () {
+    if (!lastHealthySnis.length || !$('azpRealityTargets')) return;
+    $('azpRealityTargets').value = lastHealthySnis.slice(0, 6).join('\n');
+    if (window.__bkDirty) window.__bkDirty.set('protocols', true);
+    showToast('فقط SNIهای سالم نگه داشته شدند؛ برای اعمال ذخیره کنید', 'info');
   });
   $('azpRotateSidsBtn')?.addEventListener('click', async function () {
     if (!(await azConfirm({ title: 'چرخاندن Short IDs', message: 'Short IDهای Reality تغییر کنند؟ کاربران باید لینک اشتراک را بروزرسانی کنند.', okText: 'تغییر Short IDs', danger: true }))) return;
@@ -5252,7 +5574,58 @@ window.__azI18n = (function () {
     "بازگشت به تنظیمات اولیه انجام شد؛ در حال انتقال به صفحه ساخت رمز…": "Factory reset complete; redirecting to password setup…",
     "یک به‌روزرسانی در حال اجراست؛ پس از اتمام دوباره تلاش کنید.": "An update is currently running; please retry once it finishes.",
     "برای تأیید بازنشانی، عبارت RESET را وارد کنید.": "Type RESET to confirm factory reset.",
-    "بازنشانی پنل انجام نشد.": "Panel reset failed."
+    "بازنشانی پنل انجام نشد.": "Panel reset failed.",
+    "آمار زنده هسته (gRPC)": "Live core stats (gRPC)",
+    "آمار هسته (fallback)": "Core stats (fallback)",
+    "سنسور آمار هسته": "Core stats collector",
+    "پیش‌نمایش کانفیگ": "Config preview",
+    "خروجی": "Export",
+    "ورودی": "Import",
+    "خروجی JSON تنظیمات پروتکل": "Export protocol settings JSON",
+    "ورودی JSON تنظیمات پروتکل": "Import protocol settings JSON",
+    "انتخاب فقط SNIهای سالم": "Keep healthy SNIs only",
+    "تلورانس اختلاف ساعت (maxTimeDiff)": "Clock drift tolerance (maxTimeDiff)",
+    "مناسب جلوگیری از قطع Reality در گوشی‌های با ساعت غیردقیق.": "Prevents Reality drops on phones with inaccurate clocks.",
+    "Fragment واقعی Xray و نویز UDP": "Real Xray Fragment & UDP Noise",
+    "تکه‌تکه‌کردن ClientHello و ارسال نویز سفارشی در پروفایل Xray ضد فیلتر (الهام‌گرفته از 3x-ui).": "ClientHello fragmentation and custom UDP noise in anti-DPI Xray exports (3x-ui inspired).",
+    "نوع نویز (Noise Type)": "Noise Type",
+    "اندازه / محتوای نویز": "Noise packet size / payload",
+    "تاخیر نویز (ms)": "Noise delay (ms)",
+    "اعمال نویز روی": "Apply noise to",
+    "تنظیمات پیشرفته XHTTP و XMux": "Advanced XHTTP & XMux tuning",
+    "هدر پدینگ (اختیاری)": "Padding header (optional)",
+    "maxConnections (۰ = خودکار)": "maxConnections (0 = auto)",
+    "حذف هدر SSE": "Disable SSE header",
+    "مناسب برخی CDNها و فایروال‌ها": "Helps with certain CDNs and firewalls",
+    "Multiplex، سیاست اتصال و سوکت سرور": "Multiplex, connection policy & server socket",
+    "Conn Idle Policy (ثانیه)": "Conn Idle Policy (seconds)",
+    "Buffer Size (KB)": "Buffer Size (KB)",
+    "Domain Strategy سرور": "Server Domain Strategy",
+    "Sniffing فقط مسیریابی": "Sniffing route-only",
+    "بدون بازنویسی مقصد (routeOnly)": "Avoid overriding destination (routeOnly)",
+    "قوانین مسیریابی سفارشی (سرور و کلاینت)": "Custom routing rules (server & client)",
+    "هر خط یک دامنه یا IP/CIDR — در سرور (sing-box/Xray) و خروجی کلاینت‌ها (Clash/Sing-box/Xray) اعمال می‌شود.": "One domain or IP/CIDR per line — applied to servers (sing-box/Xray) and client exports (Clash/Sing-box/Xray).",
+    "دامنه‌های مستقیم (Direct)": "Direct domains",
+    "دامنه‌های مسدود (Block)": "Blocked domains",
+    "IP / CIDRهای مسدود (Block)": "Blocked IPs / CIDRs",
+    "تولید مسیرهای تصادفی": "Generate random paths",
+    "پیش‌نمایش زنده کانفیگ‌ها": "Live Config Preview",
+    "Sing-box سرور": "Sing-box Server",
+    "Xray سرور": "Xray Server",
+    "Xray کلاینت": "Xray Client",
+    "Sing-box کلاینت": "Sing-box Client",
+    "محتوا کپی شد": "Content copied",
+    "در حال بارگذاری…": "Loading…",
+    "فایل JSON دانلود شد": "JSON file downloaded",
+    "خطا در ساخت خروجی JSON": "Failed to export JSON",
+    "فایل JSON نامعتبر است": "Invalid JSON file",
+    "تنظیمات پروتکل از فایل JSON بارگذاری شد؛ برای اعمال ذخیره کنید": "Protocol settings loaded from JSON; save to apply",
+    "مسیرهای تصادفی ساخته شد؛ برای اعمال ذخیره کنید": "Random paths generated; save to apply",
+    "فقط SNIهای سالم نگه داشته شدند؛ برای اعمال ذخیره کنید": "Kept only healthy SNIs; save to apply",
+    "خطا در دریافت پیش‌نمایش کانفیگ": "Failed to load config preview",
+    "محدود کردن کاربر نامحدود": "Cap unlimited user",
+    "تنظیم سقف": "Set quota cap",
+    "کاربر فعال شد، اما به دلیل انقضا یا اتمام حجم همچنان مسدود است": "User enabled, but still blocked due to expiry or exhausted quota"
   };
 
   var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
@@ -5354,6 +5727,8 @@ window.__azI18n = (function () {
     if ((m = /^مصرف\s*(\d+)\s*کاربر انتخاب‌شده صفر شود؟$/.exec(s))) return 'Reset usage for ' + m[1] + ' selected users?';
     if ((m = /^دسترسی\s*(\d+)\s*کاربر انتخاب‌شده مسدود شود؟$/.exec(s))) return 'Disable access for ' + m[1] + ' selected users?';
     if ((m = /^(\d+)\s*مورد انجام شد؛ خطا:\s*(.*)$/.exec(s))) return m[1] + ' completed; error: ' + m[2];
+    if ((m = /^فعال‌سازی انجام شد؛\s*(\d+)\s*کاربر همچنان منقضی یا بدون حجم است$/.exec(s))) return 'Enabled; ' + m[1] + ' user(s) still expired or out of quota';
+    if ((m = /^کاربر «(.+)» نامحدود است\. با افزودن حجم، سقف مصرف روی\s*(\d+(?:\.\d+)?)\s*گیگابایت تنظیم شود؟$/.exec(s))) return 'User "' + m[1] + '" is unlimited. Set a quota cap of ' + m[2] + ' GB?';
     if (/^\d+(?:\.\d+)?%?$/.test(s)) return s;
     if ((m = /^نسخهٔ sing-box قدیمی است \(([^)]+)\)\..*$/.exec(s))) return 'sing-box version is outdated (' + m[1] + '). v1.14 or newer is recommended for Reality.';
     if ((m = /^آدرس لینک‌ها محلی است \(([^)]+)\).*$/.exec(s))) return 'Link address is local (' + (m[1] === 'خالی' ? 'empty' : m[1]) + '); external clients cannot connect. Set DOMAIN or FORCE_HOST to your public host/IP.';

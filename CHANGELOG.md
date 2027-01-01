@@ -2,6 +2,24 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [4.0.7] — 2027-01-01
+
+### Bug Fixes — Accurate Per-User Traffic Metering
+- **Added zero-dependency gRPC StatsService collector (`BkEngineStats`)** — polls both `sing-box` (`experimental.v2ray_api`, `/v2ray.core.app.stats.command.StatsService/QueryStats`) and `Xray-core` (`StatsService`, `/xray.app.stats.command.StatsService/QueryStats`) over built-in Node.js HTTP/2 using a minimal protobuf/gRPC framing codec (zero new npm packages). Per-user traffic is now counted accurately across **all** protocols including `REALITY`, `VLESS-gRPC-TLS`, and `Trojan-gRPC-TLS` (which previously bypassed Node socket metering).
+- **Graceful fallback & double-counting guards** — automatically strips `v2ray_api` / Xray `api` if an older core binary lacks stats support, guards Node socket/XHTTP metering with `!BkEngineStats.isActive(...)`, flushes counters before reloads/restarts/resets/shutdowns (avoiding `sing-box` reload counter loss), exposes live collector status badge in Traffic & Usage (`statsEngine`), decodes URL-encoded `?uid=` (`%3F`/`%3D`/`%26`), and normalizes `Trojan-gRPC-TLS` / `VLESS-gRPC-TLS` / `REALITY-Decoy` protocol buckets.
+
+### Bug Fixes — User Management & Dropdown Positioning
+- **Fixed 3-dot submenu vertical offset bug** — `.az-card`'s `backdrop-filter: blur(8px)` established a containing block for `position: fixed` descendants, shifting row menus several centimeters downward. Open menus now portal directly to `document.body` via `azOpenMenu()` with RTL/LTR flipping, viewport clamping, and capture-phase scroll dismissal.
+- **Fixed User Management bugs** — normalized Persian/Arabic digits (`۰-۹`, `٠-٩`, `٫`, `,`) in quota inputs (both UI and API) and expiry inputs, added Enter-to-submit inside `#userModal`, confirmed before `+GB` caps an unlimited user, warned when enabling a user who remains `expired` or `overQuota`, synced `selected` bulk IDs with visible rows, expanded search to match `uuid`/`uid`/`token`, prevented auto-refresh from wiping open menus, closed stale drawers for deleted users, reset `BkJalaliPicker` selects on clear, and reflected `online` users accurately from recent traffic deltas.
+
+### Design & Motion
+- **Default appearance set to `Maia` with large corners** — bumped default theme storage key to `az.pg.theme.v42` with `style: 'maia'`, `surface: 'elevated'`, `density: 'spacious'`, and `--radius: 0.75rem` across HTML/CSS/JS and backend branding defaults.
+- **Smoother panel & feature animations** — upgraded spring/deceleration easing tokens, added smooth enter/exit transitions for views, tabs, sidebar drawer/scrim, modals, user drawer (RTL/LTR aware), command palette, portaled menus, toasts, cards, switches, and progress bars, honoring `prefers-reduced-motion`.
+
+### Features — Protocols & Config Power (3x-ui Inspired)
+- **Expanded Reality, XHTTP/XMux, Noise, Server Tuning & Custom Routing** — added `maxTimeDiff` for Reality, extended SNI presets + one-click «انتخاب فقط SNIهای سالم» after TLS probe, UDP noise options (`noiseType`, `noisePacket`, `noiseDelay`, `noiseApplyTo`), full XHTTP/XMux knobs (`xPaddingHeader`, `scMaxBufferedPosts`, `maxConnections`, `cMaxReuseTimes`, `hMaxRequestTimes`, `hMaxReusableSecs`, `hKeepAlivePeriod`, `noSSEHeader`), server `connIdle`, `bufferSize`, `domainStrategy`, `sniffRouteOnly`, custom `Direct`/`Block` domains and `Block` IP/CIDRs across server & client exports, random path generator, JSON export/import of protocol settings, and two new quick presets (**ایران / حداکثر عبور** & **سرعت بالا**).
+- **Live Config Inspector modal** — added `GET /api/protocols/preview` (admin session protected, private keys redacted) and `#protoPreviewModal` to inspect generated `sing-box` server, `Xray` server, `Xray` client, `sing-box` client, and `Clash Meta` YAML configs with one-click copy.
+
 ## [4.0.6] — 2026-12-27
 
 ### Bug Fixes — Dynamic Host / IP for Configs & Subscriptions

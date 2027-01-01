@@ -113,8 +113,8 @@
   --sp-8: 32px;
   --sp-10: 40px;
 
-  /* Dynamic radius (matches PasarGuard --radius: 0.5rem) */
-  --radius: 0.5rem;
+  /* Dynamic radius (default: Maia large rounded 0.75rem) */
+  --radius: 0.75rem;
   --r-control: var(--radius);
   --r-card: calc(var(--radius) + 4px);
   --r-badge: max(0px, calc(var(--radius) - 2px));
@@ -127,9 +127,11 @@
   --gutter: 24px;
 
   /* Motion */
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --dur: 160ms;
-  --dur-slow: 220ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1);
+  --dur: 180ms;
+  --dur-slow: 280ms;
+  --dur-panel: 320ms;
 
   /* Focus ring */
   --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
@@ -5342,6 +5344,284 @@ html[dir="ltr"] .az-quick-item:hover .az-quick-arrow {
 .azh-fact-v {
   overflow-wrap: anywhere;
 }
+
+/* ==========================================================================
+   v4.0.7 — Smooth Panel Motion, Portaled Menus & Config Inspector Polish
+   ========================================================================== */
+
+/* Elevated Maia default polish */
+html[data-surface="elevated"] .az-card {
+  border-color: color-mix(in srgb, var(--border) 74%, transparent);
+}
+html[data-theme="dark"][data-surface="elevated"] .az-card {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), 0 12px 30px -10px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+}
+
+/* Smooth page / tab entrances (no retained transform so fixed elements stay safe) */
+@keyframes azPageEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes azMenuPopTop {
+  from { opacity: 0; transform: translateY(-6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes azMenuPopBottom {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes azToastIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes azToastOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(8px) scale(0.96); }
+}
+
+.view-page.active {
+  animation: azPageEnter var(--dur-slow) var(--ease);
+}
+.azp-pane.on,
+.azb-pane.on {
+  animation: azPageEnter 220ms var(--ease);
+}
+
+/* Sidebar smooth collapse / expand & mobile drawer scrim fade */
+.az-shell {
+  transition: grid-template-columns var(--dur-panel) var(--ease);
+}
+.az-side {
+  transition: padding var(--dur-panel) var(--ease), transform var(--dur-panel) var(--ease), width var(--dur-panel) var(--ease);
+}
+.az-side-brandtext,
+.az-nav-text,
+.az-side-healthtext,
+.az-side-ram,
+.az-side-logout span {
+  transition: opacity 180ms var(--ease), transform 220ms var(--ease);
+}
+.az-nav-sub {
+  transition: grid-template-rows var(--dur-panel) var(--ease);
+}
+.az-nav-sub-inner {
+  opacity: 0;
+  transition: opacity 200ms var(--ease), padding-block var(--dur-panel) var(--ease);
+}
+.az-nav-acc.is-open > .az-nav-sub .az-nav-sub-inner,
+body.az-folded .az-nav-acc.is-flyout > .az-nav-sub .az-nav-sub-inner,
+body.az-folded .az-nav-acc:hover > .az-nav-sub .az-nav-sub-inner,
+body.az-folded .az-nav-acc:focus-within > .az-nav-sub .az-nav-sub-inner {
+  opacity: 1;
+}
+.az-side-scrim {
+  display: block !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  transition: opacity var(--dur-slow) var(--ease), visibility var(--dur-slow);
+}
+body.az-drawer-open .az-side-scrim,
+.az-side-scrim.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Modals — silky fade + springy scale on both open and close */
+.cinema-modal-backdrop,
+.az-modal-backdrop {
+  display: flex;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: opacity var(--dur-slow) var(--ease), visibility var(--dur-slow);
+}
+.cinema-modal-backdrop.active,
+.az-modal-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.cinema-modal-box,
+.az-modal {
+  opacity: 0;
+  transform: translateY(14px) scale(0.965);
+  transition: transform var(--dur-panel) var(--ease), opacity 200ms var(--ease);
+  will-change: transform, opacity;
+}
+.cinema-modal-backdrop.active .cinema-modal-box,
+.az-modal-backdrop.open .az-modal {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Drawers — smooth side slide respecting RTL / LTR */
+.az-drawer-backdrop {
+  display: flex;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: opacity var(--dur-slow) var(--ease), visibility var(--dur-slow);
+}
+.az-drawer-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.az-drawer {
+  transform: translateX(-104%);
+  transition: transform var(--dur-panel) var(--ease);
+  will-change: transform;
+}
+html[dir="ltr"] .az-drawer {
+  transform: translateX(104%);
+}
+.az-drawer-backdrop.open .az-drawer {
+  transform: translateX(0);
+}
+
+/* Command Palette — smooth pop-in/out */
+.az-cmd-backdrop {
+  display: flex;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: opacity var(--dur) var(--ease), visibility var(--dur);
+}
+.az-cmd-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.az-cmd {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.97);
+  transition: transform 240ms var(--ease), opacity 180ms var(--ease);
+}
+.az-cmd-backdrop.open .az-cmd {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Portaled Dropdown Menus (fixes .az-card backdrop-filter containing block offset!) */
+.az-menu.is-portaled {
+  position: fixed !important;
+  inset-inline-start: auto;
+  inset-inline-end: auto;
+  z-index: 105;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background: color-mix(in srgb, var(--surface-2) 95%, transparent);
+}
+.az-menu.open {
+  transform-origin: top center;
+  animation: azMenuPopTop 180ms var(--ease-spring);
+}
+.az-menu.open.is-flipped {
+  transform-origin: bottom center;
+  animation: azMenuPopBottom 180ms var(--ease-spring);
+}
+
+/* Micro-interactions: buttons, cards, progress bars, switches, toasts */
+.az-btn {
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform 130ms var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease);
+}
+.az-btn:active:not(:disabled) {
+  transform: scale(0.965);
+}
+.az-stat:hover,
+.azu-stat:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+}
+.azu-stat {
+  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.az-progress > i,
+#bkuBar {
+  transition: width 420ms var(--ease);
+}
+.az-switch-card {
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), transform 140ms var(--ease);
+}
+.az-switch-card i::after {
+  transition: transform 200ms var(--ease-spring), background var(--dur) var(--ease);
+}
+.az-subtab {
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.az-toast {
+  animation: azToastIn 240ms var(--ease-spring);
+}
+.az-toast.is-out {
+  animation: azToastOut 180ms var(--ease) forwards;
+}
+
+/* Sticky Dirty Save Bar smooth slide */
+.az-dirty-bar {
+  transition: opacity 220ms var(--ease), transform 260ms var(--ease);
+}
+
+/* Live Config Inspector Preview (3x-ui style) */
+.az-code-preview {
+  margin: 0;
+  padding: var(--sp-4);
+  max-height: 58vh;
+  overflow: auto;
+  border-radius: var(--r-control);
+  border: 1px solid var(--border);
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre;
+  tab-size: 2;
+  user-select: text;
+}
+
+/* Stats engine status pill inside Usage view */
+.az-stats-engine-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.az-stats-engine-pill.is-ok {
+  border-color: var(--ok-line);
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+.az-stats-engine-pill.is-warn {
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+  color: var(--warn-text);
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 
 
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl" data-theme="dark" data-base="default" data-accent="default" data-surface="subtle" data-density="comfortable">
+<html lang="fa" dir="rtl" data-theme="dark" data-base="default" data-accent="default" data-surface="elevated" data-density="spacious" style="--radius:0.75rem">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -9,7 +9,7 @@
   <script>
     (function () {
       try {
-        var raw = localStorage.getItem('az.pg.theme.v41');
+        var raw = localStorage.getItem('az.pg.theme.v42');
         var lang = localStorage.getItem('az.pg.lang.v41') === 'en' ? 'en' : 'fa';
         var cfg = raw ? JSON.parse(raw) : {};
         var mode = (cfg.mode === 'light' || cfg.mode === 'dark' || cfg.mode === 'system') ? cfg.mode : 'dark';
@@ -20,17 +20,17 @@
         el.setAttribute('lang', lang);
         el.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
         el.setAttribute('data-theme', resolved);
-        if (cfg.base) el.setAttribute('data-base', cfg.base);
-        if (cfg.accent) el.setAttribute('data-accent', cfg.accent);
-        if (cfg.surface) el.setAttribute('data-surface', cfg.surface);
-        if (cfg.density) el.setAttribute('data-density', cfg.density);
-        if (typeof cfg.radius === 'string') el.style.setProperty('--radius', cfg.radius);
+        el.setAttribute('data-base', cfg.base || 'default');
+        el.setAttribute('data-accent', cfg.accent || 'default');
+        el.setAttribute('data-surface', cfg.surface || 'elevated');
+        el.setAttribute('data-density', cfg.density || 'spacious');
+        el.style.setProperty('--radius', typeof cfg.radius === 'string' ? cfg.radius : '0.75rem');
         var m = document.getElementById('azThemeColorMeta');
         if (m) m.setAttribute('content', resolved === 'light' ? '#F4F4F6' : '#1B1B1D');
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="/az-assets/app.css?v=4.0.6">
+  <link rel="stylesheet" href="/az-assets/app.css?v=4.0.7">
 </head>
 <body>
   <a href="#azMainContent" class="az-skip">پرش به محتوای اصلی</a>
@@ -44,7 +44,7 @@
             <img src="/az-assets/logo.png" alt="AZ Panel">
           </span>
           <span class="az-side-brandtext">
-            <b><span id="azBrandName">AZ Panel</span><button type="button" class="pg-ver-badge" id="azSideVer" title="بررسی بروزرسانی‌ها" dir="ltr">v4.0.6</button></b>
+            <b><span id="azBrandName">AZ Panel</span><button type="button" class="pg-ver-badge" id="azSideVer" title="بررسی بروزرسانی‌ها" dir="ltr">v4.0.7</button></b>
             <small id="azBrandTagline">پنل اختصاصی</small>
           </span>
         </a>
@@ -553,6 +553,7 @@
               </button>
             </div>
             <div class="bku-foot-meta" id="bkuMeta"></div>
+            <div class="bku-foot-meta" id="bkuStatsEngineBadge" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"></div>
           </section>
         </div>
 
@@ -562,6 +563,19 @@
             <div class="az-card-head" style="margin-bottom:0">
               <h2 class="az-card-title">پروتکل‌ها و قدرت کانفیگ</h2>
               <div class="az-head-btns">
+                <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azpPreviewBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>
+                  <span>پیش‌نمایش کانفیگ</span>
+                </button>
+                <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpExportJsonBtn" title="خروجی JSON تنظیمات پروتکل">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+                  <span>خروجی</span>
+                </button>
+                <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpImportJsonBtn" title="ورودی JSON تنظیمات پروتکل">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/></svg>
+                  <span>ورودی</span>
+                </button>
+                <input type="file" id="azpImportFile" accept="application/json,.json" hidden>
                 <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpRestartBtn">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
                   <span>ری‌استارت موتورها</span>
@@ -608,6 +622,10 @@
                     <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="www.apple.com">apple.com</button>
                     <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="dl.google.com">dl.google.com</button>
                     <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="www.cloudflare.com">cloudflare.com</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="www.nvidia.com">nvidia.com</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="www.amd.com">amd.com</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="addons.mozilla.org">mozilla.org</button>
+                    <button type="button" class="az-btn az-btn--ghost az-btn--xs" data-sni-preset="itunes.apple.com">itunes.apple.com</button>
                   </div>
                 </div>
                 <div class="az-field">
@@ -639,6 +657,17 @@
                   <input type="text" id="azpRealitySpiderX" dir="ltr">
                   <span class="az-helper">مقدار پیش‌فرض <bdi dir="ltr">/</bdi> است.</span>
                 </div>
+                <div class="az-field">
+                  <label for="azpRealityMaxDiff">تلورانس اختلاف ساعت (maxTimeDiff)</label>
+                  <select id="azpRealityMaxDiff" dir="ltr">
+                    <option value="30s">30s</option>
+                    <option value="1m">1m</option>
+                    <option value="2m">2m</option>
+                    <option value="5m">5m</option>
+                    <option value="10m">10m</option>
+                  </select>
+                  <span class="az-helper">مناسب جلوگیری از قطع Reality در گوشی‌های با ساعت غیردقیق.</span>
+                </div>
               </div>
 
               <div class="az-info-box">
@@ -646,6 +675,7 @@
                 <div class="az-info-row"><span>Short IDs:</span><code id="azpRealitySids" dir="ltr">—</code></div>
                 <div class="az-inline-btns">
                   <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azpProbeSniBtn">تست واقعی TLS 1.3 روی SNIها</button>
+                  <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpPickHealthySniBtn" hidden>انتخاب فقط SNIهای سالم</button>
                   <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpRotateSidsBtn">چرخاندن Short IDs</button>
                   <button type="button" class="az-btn az-btn--danger az-btn--sm" id="azpRegenRealityBtn">ساخت کلید جدید Reality</button>
                 </div>
@@ -757,8 +787,8 @@
               <div class="az-subsec">
                 <div class="az-subsec-head">
                   <div>
-                    <h4>Fragment واقعی Xray</h4>
-                    <small>تکه‌تکه‌کردن ClientHello در پروفایل Xray ضد فیلتر.</small>
+                    <h4>Fragment واقعی Xray و نویز UDP</h4>
+                    <small>تکه‌تکه‌کردن ClientHello و ارسال نویز سفارشی در پروفایل Xray ضد فیلتر (الهام‌گرفته از 3x-ui).</small>
                   </div>
                 </div>
                 <div class="az-toggle-grid az-toggle-grid--compact">
@@ -777,11 +807,29 @@
                   </div>
                   <div class="az-field"><label for="azpFragLength">طول تکه</label><input type="text" id="azpFragLength" dir="ltr"></div>
                   <div class="az-field"><label for="azpFragInterval">فاصله زمانی (ms)</label><input type="text" id="azpFragInterval" dir="ltr"></div>
+                  <div class="az-field">
+                    <label for="azpNoiseType">نوع نویز (Noise Type)</label>
+                    <select id="azpNoiseType" dir="ltr">
+                      <option value="rand">rand</option>
+                      <option value="base64">base64</option>
+                      <option value="str">str</option>
+                    </select>
+                  </div>
+                  <div class="az-field"><label for="azpNoisePacket">اندازه / محتوای نویز</label><input type="text" id="azpNoisePacket" dir="ltr"></div>
+                  <div class="az-field"><label for="azpNoiseDelay">تاخیر نویز (ms)</label><input type="text" id="azpNoiseDelay" dir="ltr"></div>
+                  <div class="az-field">
+                    <label for="azpNoiseApplyTo">اعمال نویز روی</label>
+                    <select id="azpNoiseApplyTo" dir="ltr">
+                      <option value="ip">ip</option>
+                      <option value="ipv4">ipv4</option>
+                      <option value="ipv6">ipv6</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
               <div class="az-subsec">
-                <div class="az-subsec-head"><h4>تنظیمات XHTTP</h4></div>
+                <div class="az-subsec-head"><h4>تنظیمات پیشرفته XHTTP و XMux</h4></div>
                 <div class="az-form-grid">
                   <div class="az-field">
                     <label for="azpXhttpMode">حالت XHTTP</label>
@@ -794,18 +842,26 @@
                   </div>
                   <div class="az-field"><label for="azpXhttpAlpn">ALPN</label><input type="text" id="azpXhttpAlpn" dir="ltr"></div>
                   <div class="az-field"><label for="azpXhttpPad">پدینگ ضد DPI</label><input type="text" id="azpXhttpPad" dir="ltr"></div>
+                  <div class="az-field"><label for="azpXhttpPadHdr">هدر پدینگ (اختیاری)</label><input type="text" id="azpXhttpPadHdr" dir="ltr"></div>
                   <div class="az-field"><label for="azpXhttpConc">maxConcurrency</label><input type="text" id="azpXhttpConc" dir="ltr"></div>
+                  <div class="az-field"><label for="azpXhttpMaxConn">maxConnections (۰ = خودکار)</label><input type="number" id="azpXhttpMaxConn" min="0" max="128" dir="ltr"></div>
+                  <div class="az-field"><label for="azpXhttpReuse">cMaxReuseTimes</label><input type="number" id="azpXhttpReuse" min="0" max="10000" dir="ltr"></div>
+                  <div class="az-field"><label for="azpXhttpHMaxReq">hMaxRequestTimes</label><input type="text" id="azpXhttpHMaxReq" dir="ltr"></div>
+                  <div class="az-field"><label for="azpXhttpHMaxSec">hMaxReusableSecs</label><input type="text" id="azpXhttpHMaxSec" dir="ltr"></div>
+                  <div class="az-field"><label for="azpXhttpHKeep">hKeepAlivePeriod (s)</label><input type="number" id="azpXhttpHKeep" min="0" max="600" dir="ltr"></div>
                   <div class="az-field"><label for="azpXhttpMaxPost">scMaxEachPostBytes</label><input type="number" id="azpXhttpMaxPost" dir="ltr"></div>
                   <div class="az-field"><label for="azpXhttpMinInt">scMinPostsIntervalMs</label><input type="number" id="azpXhttpMinInt" dir="ltr"></div>
+                  <div class="az-field"><label for="azpXhttpBufPosts">scMaxBufferedPosts</label><input type="number" id="azpXhttpBufPosts" min="1" max="200" dir="ltr"></div>
                 </div>
                 <div class="az-toggle-grid az-toggle-grid--compact">
                   <label class="az-switch-card"><span><b>XMux فعال</b><small>چندمسیرسازی پیشرفته</small></span><input type="checkbox" id="azpXhttpXmux"><i></i></label>
                   <label class="az-switch-card"><span><b>حذف هدر gRPC</b><small>شبیه‌سازی بهتر ترافیک وب</small></span><input type="checkbox" id="azpXhttpNoGrpc"><i></i></label>
+                  <label class="az-switch-card"><span><b>حذف هدر SSE</b><small>مناسب برخی CDNها و فایروال‌ها</small></span><input type="checkbox" id="azpXhttpNoSse"><i></i></label>
                 </div>
               </div>
 
               <div class="az-subsec">
-                <div class="az-subsec-head"><h4>Multiplex و سوکت سرور</h4></div>
+                <div class="az-subsec-head"><h4>Multiplex، سیاست اتصال و سوکت سرور</h4></div>
                 <div class="az-form-grid">
                   <div class="az-field">
                     <label for="azpMuxProto">پروتکل Mux</label>
@@ -817,6 +873,17 @@
                   <div class="az-field"><label for="azpGrpcIdle">gRPC Idle Timeout (ثانیه)</label><input type="number" id="azpGrpcIdle" min="10" max="600" dir="ltr"></div>
                   <div class="az-field"><label for="azpGrpcHealth">gRPC Health Timeout (ثانیه)</label><input type="number" id="azpGrpcHealth" min="5" max="120" dir="ltr"></div>
                   <div class="az-field"><label for="azpTcpKeepAlive">TCP KeepAlive Idle (ثانیه)</label><input type="number" id="azpTcpKeepAlive" min="10" max="600" dir="ltr"></div>
+                  <div class="az-field"><label for="azpConnIdle">Conn Idle Policy (ثانیه)</label><input type="number" id="azpConnIdle" min="30" max="3600" dir="ltr"></div>
+                  <div class="az-field"><label for="azpBufferSize">Buffer Size (KB)</label><input type="number" id="azpBufferSize" min="64" max="4096" dir="ltr"></div>
+                  <div class="az-field">
+                    <label for="azpDomainStrategy">Domain Strategy سرور</label>
+                    <select id="azpDomainStrategy" dir="ltr">
+                      <option value="prefer_ipv4">prefer_ipv4</option>
+                      <option value="ipv4_only">ipv4_only</option>
+                      <option value="prefer_ipv6">prefer_ipv6</option>
+                      <option value="asis">AsIs</option>
+                    </select>
+                  </div>
                   <div class="az-field">
                     <label for="azpTcpCc">Congestion Control</label>
                     <select id="azpTcpCc"><option value="bbr">bbr</option><option value="cubic">cubic</option><option value="reno">reno</option><option value="">پیش‌فرض سیستم</option></select>
@@ -825,6 +892,7 @@
                 <div class="az-toggle-grid az-toggle-grid--compact">
                   <label class="az-switch-card"><span><b>Multiplex فعال</b><small>روی Reality و gRPC اعمال نمی‌شود</small></span><input type="checkbox" id="azpMuxEnabled"><i></i></label>
                   <label class="az-switch-card"><span><b>Mux Padding</b><small>مخفی‌سازی الگوی طول بسته‌ها</small></span><input type="checkbox" id="azpMuxPadding"><i></i></label>
+                  <label class="az-switch-card"><span><b>Sniffing فقط مسیریابی</b><small>بدون بازنویسی مقصد (routeOnly)</small></span><input type="checkbox" id="azpSniffRouteOnly"><i></i></label>
                   <label class="az-switch-card"><span><b>TCP Fast Open</b><small>کاهش تأخیر اولیه</small></span><input type="checkbox" id="azpTfo"><i></i></label>
                   <label class="az-switch-card"><span><b>MPTCP</b><small>فقط روی کرنل‌های پشتیبان‌کننده</small></span><input type="checkbox" id="azpMptcp"><i></i></label>
                 </div>
@@ -867,6 +935,28 @@
                 <label class="az-switch-card"><span><b>مسدودسازی BitTorrent</b></span><input type="checkbox" id="azpBlockBt"><i></i></label>
                 <label class="az-switch-card"><span><b>مسدودسازی QUIC (UDP 443)</b></span><input type="checkbox" id="azpBlockQuic"><i></i></label>
               </div>
+              <div class="az-subsec">
+                <div class="az-subsec-head">
+                  <div>
+                    <h4>قوانین مسیریابی سفارشی (سرور و کلاینت)</h4>
+                    <small>هر خط یک دامنه یا IP/CIDR — در سرور (sing-box/Xray) و خروجی کلاینت‌ها (Clash/Sing-box/Xray) اعمال می‌شود.</small>
+                  </div>
+                </div>
+                <div class="az-form-grid">
+                  <div class="az-field">
+                    <label for="azpDirectDomains">دامنه‌های مستقیم (Direct)</label>
+                    <textarea id="azpDirectDomains" rows="3" dir="ltr"></textarea>
+                  </div>
+                  <div class="az-field">
+                    <label for="azpBlockDomains">دامنه‌های مسدود (Block)</label>
+                    <textarea id="azpBlockDomains" rows="3" dir="ltr"></textarea>
+                  </div>
+                  <div class="az-field az-col-2">
+                    <label for="azpBlockIps">IP / CIDRهای مسدود (Block)</label>
+                    <textarea id="azpBlockIps" rows="2" dir="ltr"></textarea>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="azp-pane" data-ppane="paths">
@@ -882,6 +972,7 @@
                 <div class="az-field"><label for="azpPathGrpc">نام سرویس gRPC <span class="opt">(اختیاری)</span></label><input type="text" id="azpPathGrpc" dir="ltr" autocomplete="off"></div>
               </div>
               <div class="az-inline-btns">
+                <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azpPathRandomBtn">تولید مسیرهای تصادفی</button>
                 <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azpPathResetBtn">خالی کردن مسیرها</button>
               </div>
             </div>
@@ -1466,7 +1557,7 @@
           <span class="az-foot-dot" aria-hidden="true"></span>
           <span id="azFootTagline">پنل اختصاصی</span>
           <span class="az-foot-dot" aria-hidden="true"></span>
-          <bdi dir="ltr" style="font-family:var(--font-mono);font-size:11px">v4.0.6</bdi>
+          <bdi dir="ltr" style="font-family:var(--font-mono);font-size:11px">v4.0.7</bdi>
         </div>
         <span id="azFootTheme">طراحی PasarGuard · فونت محلی</span>
       </footer>
@@ -1759,8 +1850,32 @@
     </div>
   </div>
 
+  <!-- Live Config Inspector Modal (3x-ui style) -->
+  <div id="protoPreviewModal" class="az-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="protoPreviewTitle">
+    <div class="az-modal az-modal--lg" style="max-width:860px">
+      <div class="az-modal-head">
+        <h3 id="protoPreviewTitle">پیش‌نمایش زنده کانفیگ‌ها</h3>
+        <button type="button" class="btn-close-modal" id="protoPreviewCloseBtn" aria-label="بستن">&times;</button>
+      </div>
+      <div class="az-modal-body" style="gap:12px">
+        <div class="az-subtabs" id="azpPreviewTabs" role="tablist">
+          <button type="button" class="az-subtab on" data-prevtab="singboxServer" role="tab">Sing-box سرور</button>
+          <button type="button" class="az-subtab" data-prevtab="xrayServer" role="tab">Xray سرور</button>
+          <button type="button" class="az-subtab" data-prevtab="xrayClient" role="tab">Xray کلاینت</button>
+          <button type="button" class="az-subtab" data-prevtab="singboxClient" role="tab">Sing-box کلاینت</button>
+          <button type="button" class="az-subtab" data-prevtab="clashYaml" role="tab">Clash Meta</button>
+        </div>
+        <pre id="azpPreviewCode" class="az-code-preview" dir="ltr">در حال بارگذاری…</pre>
+      </div>
+      <div class="az-modal-foot">
+        <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azpPreviewCopyBtn">کپی محتوا</button>
+        <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="protoPreviewDoneBtn">بستن</button>
+      </div>
+    </div>
+  </div>
+
   <div id="bkToast" class="cinema-toast" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="/az-assets/app.js?v=4.0.6"></script>
+  <script src="/az-assets/app.js?v=4.0.7"></script>
 </body>
 </html>
