@@ -3114,7 +3114,7 @@ window.BkJalaliPicker = function (opts) {
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'azpanel-protocols-v4.0.8.json';
+      a.download = 'azpanel-protocols-v4.0.9.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -3569,7 +3569,103 @@ window.BkJalaliPicker = function (opts) {
     e.target.value = '';
   });
 
+  // --- SSL / HTTPS Certificate Manager (Settings -> Security) ---
+  function renderCertStatus(c) {
+    if (!c || !$('azsCertSection')) return;
+    var badge = $('azCertBadge'), badgeTxt = $('azCertBadgeTxt');
+    var dot = badge ? badge.querySelector('.az-dot') : null;
+    var cls = 'off', dotCls = 'idle', label = 'گواهی ناموجود';
+    if (c.state === 'edge') { cls = 'ok'; dotCls = 'ok'; label = 'مدیریت‌شده توسط پلتفرم'; }
+    else if (c.state === 'valid') { cls = 'ok'; dotCls = 'ok'; label = 'معتبر (Let\'s Encrypt)'; }
+    else if (c.state === 'expiring') { cls = 'warn'; dotCls = 'warn'; label = 'در حال انقضا'; }
+    else if (c.state === 'mismatch') { cls = 'warn'; dotCls = 'warn'; label = 'عدم تطابق دامنه'; }
+    else if (c.state === 'self-signed') { cls = 'warn'; dotCls = 'warn'; label = 'Self-Signed'; }
+    if (badge) badge.className = 'az-badge ' + cls;
+    if (dot) dot.className = 'az-dot ' + dotCls;
+    if (badgeTxt) badgeTxt.textContent = label;
+    azSetText('azCertSubject', c.subject || c.domain || '—');
+    azSetText('azCertIssuer', c.onEdge ? 'Platform Edge TLS' : (c.selfSigned ? 'Self-Signed' : (c.issuer || 'CA')));
+    azSetText('azCertDays', c.onEdge ? '∞' : (c.daysLeft ? (faNum(c.daysLeft) + ' روز') : '—'));
+    azSetText('azCertExpiry', c.validTo ? new Date(c.validTo).toISOString().slice(0, 10) : '—');
+    var errBox = $('azCertErrBox'), errTxt = $('azCertErrTxt');
+    if (errBox && errTxt) {
+      if (c.lastError) { errTxt.textContent = c.lastError; errBox.hidden = false; }
+      else { errTxt.textContent = ''; errBox.hidden = true; }
+    }
+    if ($('azCertDomain') && document.activeElement !== $('azCertDomain')) $('azCertDomain').value = c.configuredDomain || '';
+    if ($('azCertEmail') && document.activeElement !== $('azCertEmail')) $('azCertEmail').value = c.email || '';
+    if ($('azCertAuto')) $('azCertAuto').checked = c.autoRenew !== false;
+    var renewBtn = $('azCertRenewBtn');
+    if (renewBtn) renewBtn.disabled = !!c.onEdge || !!c.busy;
+  }
+  async function loadCertStatus() {
+    if (!$('azsCertSection')) return;
+    try {
+      var d = await bkFetchJson(API_ROOT + '/api/cert');
+      if (d && d.ok && d.cert) renderCertStatus(d.cert);
+    } catch (_) {}
+  }
+  $('azCertSaveBtn')?.addEventListener('click', async function () {
+    var b = $('azCertSaveBtn'); b.disabled = true; b.classList.add('is-loading');
+    try {
+      var d = await bkFetchJson(API_ROOT + '/api/cert/settings', {
+        method: 'POST',
+        body: {
+          domain: ($('azCertDomain')?.value || '').trim(),
+          email: ($('azCertEmail')?.value || '').trim(),
+          autoRenew: !!($('azCertAuto')?.checked)
+        }
+      });
+      if (d && d.cert) renderCertStatus(d.cert);
+      showToast('تنظیمات گواهی SSL ذخیره شد', 'ok');
+    } catch (err) {
+      showToast(err.message || 'ذخیره نشد', 'bad');
+    }
+    b.disabled = false; b.classList.remove('is-loading');
+  });
+  $('azCertRenewBtn')?.addEventListener('click', async function () {
+    var b = $('azCertRenewBtn'); b.disabled = true; b.classList.add('is-loading');
+    try {
+      showToast('در حال ارتباط با Let\'s Encrypt…', 'info');
+      var d = await bkFetchJson(API_ROOT + '/api/cert/renew', {
+        method: 'POST',
+        body: {
+          domain: ($('azCertDomain')?.value || '').trim(),
+          email: ($('azCertEmail')?.value || '').trim(),
+          autoRenew: !!($('azCertAuto')?.checked)
+        }
+      });
+      if (d && d.cert) renderCertStatus(d.cert);
+      showToast('گواهی SSL صادر/تمدید و اعمال شد', 'ok');
+      if (window.__bkReloadGate) window.__bkReloadGate();
+    } catch (err) {
+      showToast(err.message || 'صدور/تمدید گواهی ناموفق بود', 'bad');
+      loadCertStatus();
+    }
+    b.disabled = false; b.classList.remove('is-loading');
+  });
+  $('azCertSelfBtn')?.addEventListener('click', async function () {
+    if (!(await azConfirm({ title: 'بازتولید گواهی Self-Signed', message: 'گواهی فعلی با یک گواهی Self-Signed جدید (۳۶۵ روزه) جایگزین شود؟', okText: 'بازتولید', danger: true }))) return;
+    var b = $('azCertSelfBtn'); b.disabled = true; b.classList.add('is-loading');
+    try {
+      var d = await bkFetchJson(API_ROOT + '/api/cert/self-signed', {
+        method: 'POST',
+        body: { domain: ($('azCertDomain')?.value || '').trim() }
+      });
+      if (d && d.cert) renderCertStatus(d.cert);
+      showToast('گواهی Self-Signed جدید ساخته و اعمال شد', 'ok');
+      if (window.__bkReloadGate) window.__bkReloadGate();
+    } catch (err) {
+      showToast(err.message || 'ناموفق بود', 'bad');
+    }
+    b.disabled = false; b.classList.remove('is-loading');
+  });
+  window.addEventListener('hashchange', function () {
+    if (/security/.test(window.location.hash)) loadCertStatus();
+  });
+
   load();
+  loadCertStatus();
 })();
 
 // --- Command Palette (Ctrl/⌘ + K) ---
@@ -5629,7 +5725,33 @@ window.__azI18n = (function () {
     "خطا در دریافت پیش‌نمایش کانفیگ": "Failed to load config preview",
     "محدود کردن کاربر نامحدود": "Cap unlimited user",
     "تنظیم سقف": "Set quota cap",
-    "کاربر فعال شد، اما به دلیل انقضا یا اتمام حجم همچنان مسدود است": "User enabled, but still blocked due to expiry or exhausted quota"
+    "کاربر فعال شد، اما به دلیل انقضا یا اتمام حجم همچنان مسدود است": "User enabled, but still blocked due to expiry or exhausted quota",
+    "گواهی SSL و HTTPS خودکار": "Automatic SSL & HTTPS Certificate",
+    "دریافت و تمدید خودکار گواهی معتبر Let's Encrypt برای دامنه متصل به سرور (با پشتیبانی از HTTP-01 و TLS-ALPN-01).": "Automatically issue and renew a trusted Let's Encrypt certificate for the server domain (HTTP-01 & TLS-ALPN-01).",
+    "مدیریت‌شده توسط پلتفرم": "Managed by platform",
+    "معتبر (Let's Encrypt)": "Valid (Let's Encrypt)",
+    "در حال انقضا": "Expiring soon",
+    "عدم تطابق دامنه": "Domain mismatch",
+    "گواهی ناموجود": "Missing certificate",
+    "دامنه / CN": "Domain / CN",
+    "صادرکننده": "Issuer",
+    "اعتبار باقی‌مانده": "Remaining validity",
+    "تاریخ انقضا": "Expiry date",
+    "دامنه گواهی SSL": "SSL certificate domain",
+    "اگر خالی باشد، از دامنه فعلی پنل استفاده می‌شود.": "Leave empty to use the panel's current domain.",
+    "ایمیل اعلان Let's Encrypt": "Let's Encrypt contact email",
+    "صدور و تمدید خودکار گواهی": "Auto-issue & auto-renew certificate",
+    "در صورت نبود یا نزدیک شدن انقضا (کمتر از ۳۰ روز)، به‌صورت خودکار تمدید می‌شود.": "Automatically renews when missing, self-signed, or under 30 days left.",
+    "صدور / تمدید خودکار گواهی": "Issue / Renew SSL Certificate",
+    "ذخیره تنظیمات گواهی": "Save certificate settings",
+    "بازتولید گواهی Self-Signed": "Regenerate Self-Signed",
+    "تنظیمات گواهی SSL ذخیره شد": "SSL certificate settings saved",
+    "در حال ارتباط با Let's Encrypt…": "Contacting Let's Encrypt…",
+    "گواهی SSL صادر/تمدید و اعمال شد": "SSL certificate issued/renewed and applied",
+    "صدور/تمدید گواهی ناموفق بود": "Failed to issue/renew SSL certificate",
+    "گواهی فعلی با یک گواهی Self-Signed جدید (۳۶۵ روزه) جایگزین شود؟": "Replace the current certificate with a new 365-day Self-Signed certificate?",
+    "بازتولید": "Regenerate",
+    "گواهی Self-Signed جدید ساخته و اعمال شد": "New Self-Signed certificate generated and applied"
   };
 
   var FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';

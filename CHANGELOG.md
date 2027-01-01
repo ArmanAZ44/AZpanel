@@ -2,6 +2,17 @@
 
 All notable changes to **AZ Panel** are documented in this file.
 
+## [4.0.9] — 2027-01-01
+
+### Fixed & Added — Automatic Panel SSL Certificate & Settings Renew Control
+- **Added `BkCertManager` (pure Node.js RFC 8555 ACME v2 / Let's Encrypt)** — automatically obtains and renews publicly trusted TLS certificates for the panel's domain with zero new npm dependencies (supports `http-01` via Express or temporary port-80 listener, automatic `tls-alpn-01` fallback directly on port 443 via `TcpRouter` when port 80 is occupied/blocked, ECDSA P-256 keys, atomic cert writes, retry backoff, and live hot-reload of internal HTTPS + engines).
+- **Certificate & HTTPS card inside Settings → Security (`#/settings/security`)** — shows live certificate status (`Valid` / `Self-Signed` / `Expiring` / `Mismatch` / `Platform-managed`), subject/CN, issuer, remaining days, expiry date, error box, domain/email inputs, auto-renew switch, **«صدور / تمدید خودکار گواهی»** (`POST /api/cert/renew`), **Save settings** (`POST /api/cert/settings`), and **Regenerate Self-Signed** (`POST /api/cert/self-signed`).
+- **Automatic trust detection in `LinkGenerator`** — when a valid publicly trusted CA certificate is installed locally, `LinkGenerator` stops marking TLS links `insecure` (`allowInsecure` / self-signed `pcs` pinning are omitted).
+
+### Fixed — App Import Failures with Graphical Subscription Link
+- **Dedicated non-HTML Base64 import URL inside graphical portal** — app one-click import links (`Hiddify`, `v2rayNG`, `Streisand`, `v2rayN`), the primary Base64 format row, and QR import codes inside `bkUserPage` now point directly to `/sub/:token/base64` (never HTML, regardless of client headers).
+- **Strict browser detection on `/sub/:token`** — shared `bkIsBrowserSubRequest(req)` helper ensures HTTP→HTTPS redirection and HTML portal rendering on `/sub/:token` trigger strictly for interactive web browsers (requiring `Sec-Fetch-Mode: navigate` / `Sec-Fetch-Dest: document` / `Sec-Fetch-User: ?1` or a real browser UA without VPN/HTTP-library signatures), preventing Flutter/Dart/CFNetwork/URLSession or unlisted proxy clients from receiving HTML instead of configs.
+
 ## [4.0.8] — 2027-01-01
 
 ### HTTPS Panel, Unified Graphical Subscription & Client Traffic Headers

@@ -1250,7 +1250,7 @@ test('v4.0.7 BkSettings defaults, protocol power tuning, config preview redactio
     assert.ok(html.includes('data-surface="elevated" data-density="spacious"'));
     assert.ok(html.includes('--radius:0.75rem'));
     assert.ok(html.includes('az.pg.theme.v42'));
-    assert.ok(html.includes('v4.0.8'));
+    assert.ok(html.includes('v4.0.9'));
     assert.ok(html.includes('id="protoPreviewModal"'));
     assert.ok(html.includes('id="bkuStatsEngineBadge"'));
     assert.ok(css.includes('.az-menu.is-portaled'));
@@ -1323,20 +1323,40 @@ test('v4.0.8 HTTPS redirect, graphical /sub/:token, Subscription-Userinfo header
     assert.equal(redirPanel.status, 302);
     assert.equal(redirPanel.headers.location, 'https://sub.example.com/az/');
 
-    const redirSubHtml = await httpRequest(port, 'GET', `/sub/${limited.token}`, { headers: { Host: 'sub.example.com', Accept: 'text/html' } });
+    const browserUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36';
+    const redirSubHtml = await httpRequest(port, 'GET', `/sub/${limited.token}`, {
+      headers: { Host: 'sub.example.com', Accept: 'text/html', 'User-Agent': browserUa, 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate' }
+    });
     assert.equal(redirSubHtml.status, 302);
     assert.equal(redirSubHtml.headers.location, `https://sub.example.com/sub/${limited.token}`);
 
-    // Browser over HTTPS gets the graphical portal on /sub/:token with Subscription-Userinfo header
+    // Browser over HTTPS gets the graphical portal on /sub/:token with Subscription-Userinfo header and /base64 import links
     const browserSub = await httpRequest(port, 'GET', `/sub/${limited.token}`, {
-      headers: { Host: 'sub.example.com', 'X-Forwarded-Proto': 'https', Accept: 'text/html,application/xhtml+xml' }
+      headers: { Host: 'sub.example.com', 'X-Forwarded-Proto': 'https', Accept: 'text/html,application/xhtml+xml', 'User-Agent': browserUa, 'Sec-Fetch-Dest': 'document' }
     });
     assert.equal(browserSub.status, 200);
     assert.match(String(browserSub.headers['content-type'] || ''), /text\/html/);
     assert.equal(browserSub.headers['content-disposition'], undefined);
     assert.ok(browserSub.body.includes('<!doctype html>'));
-    assert.ok(browserSub.body.includes('v4.0.8'));
+    assert.ok(browserSub.body.includes('v4.0.9'));
+    assert.ok(browserSub.body.includes(`/sub/${limited.token}/base64`));
+    assert.ok(browserSub.body.includes(`hiddify://import/https://sub.example.com/sub/${limited.token}/base64`));
     assert.match(String(browserSub.headers['subscription-userinfo'] || ''), /^upload=1024; download=2048; total=\d+; expire=\d+$/);
+
+    // Unlisted/Flutter/Dart client sending Accept: text/html on HTTP must NOT redirect and must get Base64 configs
+    const dartSub = await httpRequest(port, 'GET', `/sub/${limited.token}`, {
+      headers: { Host: 'sub.example.com', 'User-Agent': 'Dart/3.2 (dart:io)', Accept: 'text/html,application/xhtml+xml,*/*' }
+    });
+    assert.equal(dartSub.status, 200);
+    assert.match(String(dartSub.headers['content-type'] || ''), /text\/plain/);
+    assert.ok(Buffer.from(dartSub.body, 'base64').toString('utf8').includes('vless://'));
+
+    // Explicit /sub/:token/base64 NEVER returns HTML even with full browser headers
+    const forcedBase64 = await httpRequest(port, 'GET', `/sub/${limited.token}/base64`, {
+      headers: { Host: 'sub.example.com', 'X-Forwarded-Proto': 'https', Accept: 'text/html', 'User-Agent': browserUa, 'Sec-Fetch-Dest': 'document' }
+    });
+    assert.equal(forcedBase64.status, 200);
+    assert.match(String(forcedBase64.headers['content-type'] || ''), /text\/plain/);
 
     // VPN client gets Base64 payload + exact Subscription-Userinfo + exposed CORS header + fresh ETag after traffic delta
     const clientSub1 = await httpRequest(port, 'GET', `/sub/${limited.token}`, {
@@ -1374,7 +1394,7 @@ test('v4.0.8 HTTPS redirect, graphical /sub/:token, Subscription-Userinfo header
     assert.ok(js.includes('"آفلاین": "Offline"'));
     assert.ok(js.includes("time: '20'"));
     assert.equal(js.includes("time: '20D'"), false);
-    assert.ok(js.includes('azpanel-protocols-v4.0.8.json'));
+    assert.ok(js.includes('azpanel-protocols-v4.0.9.json'));
     assert.ok(css.includes('border-spacing: 0 8px;'));
     assert.ok(css.includes('.azu-usage-wrap .az-progress'));
     assert.ok(css.includes('height: 11px;'));
@@ -1383,6 +1403,202 @@ test('v4.0.8 HTTPS redirect, graphical /sub/:token, Subscription-Userinfo header
     if (server) await new Promise((r) => server.close(r));
     if (prevPw === undefined) delete process.env.PANEL_PASSWORD; else process.env.PANEL_PASSWORD = prevPw;
     if (prevForce === undefined) delete process.env.FORCE_HTTPS; else process.env.FORCE_HTTPS = prevForce;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v4.0.9 BkCertManager ACME v2 http-01 issuance, /api/cert* guards, trusted CA LinkGenerator, and Settings SSL UI', async () => {
+  const { spawnSync } = require('node:child_process');
+  const dir = tmpDataDir('az-acme-test-');
+  const caDir = path.join(dir, 'ca');
+  fs.mkdirSync(caDir, { recursive: true });
+  const prevPw = process.env.PANEL_PASSWORD;
+  process.env.PANEL_PASSWORD = 'UnitTestPassword123!';
+  let panelSrv = null;
+  let acmeSrv = null;
+
+  try {
+    // Generate a real temporary CA key/cert so openssl can sign CSRs issued by BkCertManager
+    const caKey = path.join(caDir, 'ca.key');
+    const caCert = path.join(caDir, 'ca.pem');
+    const caGen = spawnSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=Mock Test CA/O=TestCA', '-keyout', caKey, '-out', caCert, '-days', '30']);
+    assert.equal(caGen.status, 0);
+
+    const cfg = structuredClone(az.BK_CONFIG);
+    cfg.port = 443;
+    cfg.publicPort = 80;
+    cfg.domain = 'cert.example.com';
+    cfg.paths = {
+      dataDir: dir,
+      certDir: path.join(dir, 'cert'),
+      certPath: path.join(dir, 'cert', 'cert.pem'),
+      keyPath: path.join(dir, 'cert', 'key.pem'),
+      singboxLog: path.join(dir, 'sing-box.log'),
+      xrayLog: path.join(dir, 'xray.log')
+    };
+    const stateManager = {
+      paths: cfg.paths,
+      state: {
+        uuid: '00000000-0000-4000-8000-000000000099',
+        ssPassword: 'ss-password-test',
+        trojanPassword: 'trojan-password-test',
+        realityPrivateKey: 'SECRET_PRIVATE_KEY_VALUE_123456',
+        realityPublicKey: 'PUB_KEY_123456789012345678901234567890',
+        realityShortId: 'abcd1234',
+        realityShortIds: ['abcd1234'],
+        paths: { vlessWs: '/ws-v', vmessWs: '/ws-m', trojanWs: '/ws-t', xhttp: '/xh', grpcService: 'azg' }
+      },
+      save() {},
+      setRealityKeys(priv, pub) { this.state.realityPrivateKey = priv; this.state.realityPublicKey = pub; },
+      setLinks() {}
+    };
+
+    az.BkSettings.init(dir, cfg);
+    az.BkUsers.init(dir);
+    az.BkUsers.ensureOwner(stateManager.state.uuid);
+    az.BkTraffic.init(dir);
+
+    let renewedCalls = 0;
+    let acmeUrlBase = '';
+    const token = 'testTokenAbc1234567890';
+    let issuedCertPem = '';
+    let challengeServed = '';
+    let nonceCounter = 1;
+    let sentBadNonce = false;
+
+    const panel = az.createHttpPanel(cfg, stateManager, () => ({ singbox: true, xray: true }), () => 'cert.example.com', () => {});
+    panelSrv = panel.server;
+    await new Promise((r) => panelSrv.listen(0, '127.0.0.1', r));
+    const panelPort = panelSrv.address().port;
+
+    acmeSrv = http.createServer((req, res) => {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', async () => {
+        const nextNonce = () => 'nonce-' + (nonceCounter++);
+        res.setHeader('Replay-Nonce', nextNonce());
+        if (req.url === '/directory') {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({
+            newNonce: `${acmeUrlBase}/new-nonce`,
+            newAccount: `${acmeUrlBase}/new-acct`,
+            newOrder: `${acmeUrlBase}/new-order`
+          }));
+        }
+        if (req.url === '/new-nonce') { res.writeHead(204); return res.end(); }
+        if (!sentBadNonce && req.url === '/new-acct') {
+          sentBadNonce = true;
+          res.writeHead(400, { 'Content-Type': 'application/problem+json' });
+          return res.end(JSON.stringify({ type: 'urn:ietf:params:acme:error:badNonce', detail: 'retry nonce' }));
+        }
+        if (req.url === '/new-acct') {
+          res.setHeader('Location', `${acmeUrlBase}/acct/1`);
+          res.writeHead(201, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ status: 'valid' }));
+        }
+        if (req.url === '/new-order') {
+          res.setHeader('Location', `${acmeUrlBase}/order/1`);
+          res.writeHead(201, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({
+            status: 'pending',
+            authorizations: [`${acmeUrlBase}/authz/1`],
+            finalize: `${acmeUrlBase}/finalize/1`
+          }));
+        }
+        if (req.url === '/authz/1') {
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({
+            status: challengeServed ? 'valid' : 'pending',
+            identifier: { type: 'dns', value: 'cert.example.com' },
+            challenges: [{ type: 'http-01', token, url: `${acmeUrlBase}/chal/1` }]
+          }));
+        }
+        if (req.url === '/chal/1') {
+          const chRes = await httpRequest(panelPort, 'GET', `/.well-known/acme-challenge/${token}`);
+          assert.equal(chRes.status, 200);
+          challengeServed = chRes.body;
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ status: 'valid' }));
+        }
+        if (req.url === '/finalize/1') {
+          const jws = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+          const payload = JSON.parse(Buffer.from(jws.payload, 'base64url').toString('utf8'));
+          const csrPath = path.join(caDir, 'req.csr');
+          const outPath = path.join(caDir, 'issued.pem');
+          const extPath = path.join(caDir, 'san.ext');
+          fs.writeFileSync(csrPath, Buffer.from(payload.csr, 'base64url'));
+          fs.writeFileSync(extPath, 'subjectAltName=DNS:cert.example.com\n');
+          const signed = spawnSync('openssl', ['x509', '-req', '-inform', 'DER', '-in', csrPath, '-CA', caCert, '-CAkey', caKey, '-CAcreateserial', '-extfile', extPath, '-out', outPath, '-days', '90']);
+          assert.equal(signed.status, 0, String(signed.stderr || ''));
+          issuedCertPem = fs.readFileSync(outPath, 'utf8');
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          return res.end(JSON.stringify({ status: 'valid', certificate: `${acmeUrlBase}/cert/1` }));
+        }
+        if (req.url === '/cert/1') {
+          res.writeHead(200, { 'Content-Type': 'application/pem-certificate-chain' });
+          return res.end(issuedCertPem);
+        }
+        res.writeHead(404); res.end('not found');
+      });
+    });
+    await new Promise((r) => acmeSrv.listen(0, '127.0.0.1', r));
+    acmeUrlBase = `http://127.0.0.1:${acmeSrv.address().port}`;
+
+    az.BkCertManager.init(cfg, stateManager, {
+      directoryUrl: `${acmeUrlBase}/directory`,
+      onRenewed: () => { renewedCalls++; }
+    });
+
+    // Auth & CSRF guards on /api/cert*
+    assert.equal((await httpRequest(panelPort, 'GET', '/az/api/cert')).status, 401);
+    const login = await httpRequest(panelPort, 'POST', '/az/login', {
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Host: 'cert.example.com' },
+      body: 'password=' + encodeURIComponent('UnitTestPassword123!')
+    });
+    const cookie = (login.headers['set-cookie'] || [])[0].split(';')[0];
+    assert.equal((await httpRequest(panelPort, 'POST', '/az/api/cert/renew', {
+      headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    })).status, 403);
+
+    // Issue real CA-signed cert via ACME mock (includes badNonce retry + http-01 via Express + atomic write + onRenewed hook)
+    const issued = await az.BkCertManager.issueOrRenew({ domain: 'cert.example.com', email: 'admin@example.com', skipTempHttp: true, pollMs: 10 });
+    assert.equal(issued.ok, true);
+    assert.equal(sentBadNonce, true);
+    assert.ok(challengeServed.startsWith(token + '.'));
+    assert.equal(renewedCalls, 1);
+    assert.equal(issued.status.state, 'valid');
+    assert.equal(issued.status.trusted, true);
+    assert.equal(issued.status.selfSigned, false);
+    assert.equal(issued.status.matchesDomain, true);
+
+    // LinkGenerator must trust the CA-signed cert (insecure === false)
+    const lgTrusted = new az.LinkGenerator(cfg, stateManager.state, 'cert.example.com');
+    assert.equal(lgTrusted.insecure, false);
+
+    // GET /api/cert reflects trusted cert; POST /api/cert/self-signed replaces it cleanly
+    const certApi = JSON.parse((await httpRequest(panelPort, 'GET', '/az/api/cert', { headers: { Cookie: cookie } })).body);
+    assert.equal(certApi.ok, true);
+    assert.equal(certApi.cert.state, 'valid');
+
+    const selfApi = JSON.parse((await httpRequest(panelPort, 'POST', '/az/api/cert/self-signed', {
+      headers: { Cookie: cookie, 'X-BK-Req': '1', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ domain: 'cert.example.com' })
+    })).body);
+    assert.equal(selfApi.ok, true);
+    assert.equal(selfApi.cert.state, 'self-signed');
+    assert.equal(renewedCalls, 2);
+
+    // Settings UI contains certificate section & renew button
+    const html = fs.readFileSync(path.join(__dirname, '..', 'assets', 'panel-index.html'), 'utf8');
+    assert.ok(html.includes('id="azsCertSection"'));
+    assert.ok(html.includes('id="azCertRenewBtn"'));
+    assert.ok(html.includes('id="azCertSelfBtn"'));
+  } finally {
+    az.BkCertManager.stopScheduler();
+    if (panelSrv) await new Promise((r) => panelSrv.close(r));
+    if (acmeSrv) await new Promise((r) => acmeSrv.close(r));
+    if (prevPw === undefined) delete process.env.PANEL_PASSWORD; else process.env.PANEL_PASSWORD = prevPw;
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });

@@ -30,7 +30,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="/az-assets/app.css?v=4.0.8">
+  <link rel="stylesheet" href="/az-assets/app.css?v=4.0.9">
 </head>
 <body>
   <a href="#azMainContent" class="az-skip">پرش به محتوای اصلی</a>
@@ -44,7 +44,7 @@
             <img src="/az-assets/logo.png" alt="AZ Panel">
           </span>
           <span class="az-side-brandtext">
-            <b><span id="azBrandName">AZ Panel</span><button type="button" class="pg-ver-badge" id="azSideVer" title="بررسی بروزرسانی‌ها" dir="ltr">v4.0.8</button></b>
+            <b><span id="azBrandName">AZ Panel</span><button type="button" class="pg-ver-badge" id="azSideVer" title="بررسی بروزرسانی‌ها" dir="ltr">v4.0.9</button></b>
             <small id="azBrandTagline">پنل اختصاصی</small>
           </span>
         </a>
@@ -1328,6 +1328,49 @@
 
           <!-- Route: #/settings/security -->
           <div class="azb-pane" data-bpane="security">
+            <section class="az-subsec" id="azsCertSection">
+              <div class="az-subsec-head">
+                <div>
+                  <h4>گواهی SSL و HTTPS خودکار</h4>
+                  <small>دریافت و تمدید خودکار گواهی معتبر Let's Encrypt برای دامنه متصل به سرور (با پشتیبانی از HTTP-01 و TLS-ALPN-01).</small>
+                </div>
+                <span class="az-badge off" id="azCertBadge"><span class="az-dot idle"></span><span id="azCertBadgeTxt">در حال بررسی…</span></span>
+              </div>
+              <div class="az-kv-grid" id="azCertMetaGrid" style="margin-bottom:12px">
+                <div class="az-kv"><span>دامنه / CN</span><bdi dir="ltr"><b id="azCertSubject">—</b></bdi></div>
+                <div class="az-kv"><span>صادرکننده</span><b id="azCertIssuer">—</b></div>
+                <div class="az-kv"><span>اعتبار باقی‌مانده</span><b id="azCertDays">—</b></div>
+                <div class="az-kv"><span>تاریخ انقضا</span><bdi dir="ltr"><b id="azCertExpiry">—</b></bdi></div>
+              </div>
+              <div id="azCertErrBox" class="az-callout bad" hidden style="margin-bottom:12px"><span id="azCertErrTxt"></span></div>
+              <div class="az-form-grid">
+                <div class="az-field">
+                  <label for="azCertDomain">دامنه گواهی SSL <span class="opt">(اختیاری)</span></label>
+                  <input type="text" id="azCertDomain" dir="ltr" placeholder="panel.example.com" autocomplete="off">
+                  <span class="az-helper">اگر خالی باشد، از دامنه فعلی پنل استفاده می‌شود.</span>
+                </div>
+                <div class="az-field">
+                  <label for="azCertEmail">ایمیل اعلان Let's Encrypt <span class="opt">(اختیاری)</span></label>
+                  <input type="email" id="azCertEmail" dir="ltr" placeholder="admin@example.com" autocomplete="off">
+                </div>
+              </div>
+              <div class="az-toggle-grid az-toggle-grid--compact" style="margin:12px 0">
+                <label class="az-switch-card"><span><b>صدور و تمدید خودکار گواهی</b><small>در صورت نبود یا نزدیک شدن انقضا (کمتر از ۳۰ روز)، به‌صورت خودکار تمدید می‌شود.</small></span><input type="checkbox" id="azCertAuto" checked><i></i></label>
+              </div>
+              <div class="az-inline-btns">
+                <button type="button" class="az-btn az-btn--primary az-btn--sm" id="azCertRenewBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                  <span>صدور / تمدید خودکار گواهی</span>
+                </button>
+                <button type="button" class="az-btn az-btn--secondary az-btn--sm" id="azCertSaveBtn">
+                  <span>ذخیره تنظیمات گواهی</span>
+                </button>
+                <button type="button" class="az-btn az-btn--ghost az-btn--sm" id="azCertSelfBtn">
+                  <span>بازتولید گواهی Self-Signed</span>
+                </button>
+              </div>
+            </section>
+
             <section class="az-subsec">
               <div class="az-subsec-head"><h4>تغییر رمز عبور پنل</h4></div>
               <div class="az-form-grid">
@@ -1557,7 +1600,7 @@
           <span class="az-foot-dot" aria-hidden="true"></span>
           <span id="azFootTagline">پنل اختصاصی</span>
           <span class="az-foot-dot" aria-hidden="true"></span>
-          <bdi dir="ltr" style="font-family:var(--font-mono);font-size:11px">v4.0.8</bdi>
+          <bdi dir="ltr" style="font-family:var(--font-mono);font-size:11px">v4.0.9</bdi>
         </div>
         <span id="azFootTheme">طراحی PasarGuard · فونت محلی</span>
       </footer>
@@ -1876,6 +1919,6 @@
 
   <div id="bkToast" class="cinema-toast" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="/az-assets/app.js?v=4.0.8"></script>
+  <script src="/az-assets/app.js?v=4.0.9"></script>
 </body>
 </html>

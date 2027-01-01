@@ -1,6 +1,6 @@
 {
   "name": "az-panel",
-  "version": "4.0.8",
+  "version": "4.0.9",
   "description": "AZ Panel — single-port multi-protocol proxy multiplexer (sing-box 1.14 + Xray-core 26) with HTTPS panel/sub support, graphical browser subscription page, standard Subscription-Userinfo headers, Maia elevated default, gRPC StatsService traffic metering, and zero-quota SHA-256 self-updater.",
   "main": "index.js",
   "scripts": {
